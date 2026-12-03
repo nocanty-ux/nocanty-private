@@ -146,14 +146,14 @@ function Tabella({ titolo, colonne, righe, vuoto = 'Nessun dato.' }) {
   )
 }
 
-const NOMI_CTA = { iscriviti: 'Iscriviti gratis', trova_professionista: 'Trova un professionista', orientamento: 'Da dove iniziare', olga: 'Percorso con Antonio', chiama_112: 'Chiama 112', chiama_1522: 'Chiama 1522' }
-const NOMI_POS = { home_hero: 'home, in alto', home_professionisti: 'home, professionisti', pagina_professionisti: 'pagina Academy', orientamento: 'fine orientamento' }
+const NOMI_CTA = { iscriviti: 'Iscriviti alla newsletter', guida: 'Scarica la guida', coaching: 'Presenta il tuo progetto', academy: 'Scopri l’Academy', contatti: 'Contatti' }
+const NOMI_POS = { home_hero: 'home, in alto', blog: 'blog', academy: 'pagina Academy' }
 // Il percorso delle visitatrici: dal clic sui pulsanti alla richiesta a un professionista
 function Percorso({ a, cta }) {
+  // Azioni che il sito Nocanty segnala ad Analytics (solo quelle presenti)
   const passi = [
-    ['Clic sui pulsanti principali', a.cta_click], ['Orientamento iniziato', a.orientamento_inizio], ['Orientamento completato', a.orientamento_fine],
-    ['Iscrizioni', a.sign_up], ['Richieste al’Academy', a.richiesta_professionista],
-  ]
+    ['Clic sui pulsanti principali', a.cta_click], ['Moduli inviati (newsletter, guide, contatti)', a.generate_lead], ['Iscrizioni all’area riservata', a.sign_up],
+  ].filter(([, v]) => v).map(([l, v]) => [l, { persone: v.persone || 0, volte: v.volte || 0 }])
   const max = Math.max(1, ...passi.map(([, v]) => v.persone || v.volte))
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -165,7 +165,6 @@ function Percorso({ a, cta }) {
               <div className="h-2.5 rounded-full bg-gray-100"><div className="h-2.5 rounded-full" style={{ width: `${((v.persone || v.volte) / max) * 100}%`, background: '#AC4F61' }} /></div>
             </div>
           ))}
-          {a.orientamento_inizio.persone > 0 && <p className="pt-1 text-xs text-gray-500">Completano l'orientamento {pct(a.orientamento_fine.persone / a.orientamento_inizio.persone)} di chi lo inizia.</p>}
         </div>
       </Riquadro>
       <Riquadro titolo="Quali pulsanti cliccano" sotto="Clic per pulsante e posizione">
