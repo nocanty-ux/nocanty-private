@@ -179,7 +179,7 @@ export default function MarketingInAttesa({ incorporato = false }) {
     <div className="space-y-6">
       {cambiaFoto && <ScegliFotoUnsplash postIds={cambiaFoto.ids} suggerimento={cambiaFoto.foto_cerca || ''} onScelta={() => qc.invalidateQueries()} onChiudi={() => setCambiaFoto(null)} />}
       {!incorporato && <>
-        <PageHeader title={pubblico === 'professionisti' ? 'Da approvare · professionisti' : 'In attesa'} subtitle={pubblico === 'professionisti' ? 'Post, articoli, newsletter e post nei gruppi rivolti ail pubblico generale, da approvare uno per uno' : "Contenuti che aspettano la tua approvazione e iscritte alla lista d'attesa dell'app"} />
+        <PageHeader title={pubblico === 'professionisti' ? 'Da approvare · professionisti' : 'In attesa'} subtitle={pubblico === 'professionisti' ? 'Post, articoli, newsletter e post nei gruppi rivolti al’Academy, da approvare uno per uno' : "Contenuti che aspettano la tua approvazione e iscritte alla lista d'attesa dell'app"} />
         <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
           <Scheda id="contenuti" label="Da approvare" n={totContenuti} />
           {pubblico === 'clienti' && <Scheda id="vicina" label="Lista d'attesa Vicina" n={lista.length} />}

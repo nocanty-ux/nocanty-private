@@ -16,7 +16,7 @@ const dataIt = d => d ? new Date(d).toLocaleDateString('it-IT', { day: 'numeric'
 const Bollino = ({ stato }) => { const [t, c] = STATI[stato] || [stato, 'bg-gray-100 text-gray-700']; return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${c}`}>{t}</span> }
 const Numero = ({ n, label, nota }) => <div className="card p-4"><p className="text-2xl font-bold text-gray-900">{n}</p><p className="text-sm text-gray-600">{label}</p>{nota && <p className="mt-0.5 text-xs text-gray-400">{nota}</p>}</div>
 
-/** Persone → Contattil pubblico generale: chi non è ancora iscritto, solo con consenso (o invito personale singolo). */
+/** Persone → Contattl’Academy: chi non è ancora iscritto, solo con consenso (o invito personale singolo). */
 export function ContattiProfessionisti() {
   const qc = useQueryClient()
   const [cerca, setCerca] = useState(''); const [fonte, setFonte] = useState('')
@@ -29,7 +29,7 @@ export function ContattiProfessionisti() {
   const iscritti = righe.filter(r => ['iscritto', 'abbonato'].includes(r.stato)).length
   return (
     <div className="space-y-5">
-      <PageHeader title="Contattil pubblico generale" subtitle="Avvocati, mediatori, psicologi e altril pubblico generale non ancora iscritti. Le email partono solo a chi ha dato il consenso." />
+      <PageHeader title="Contattl’Academy" subtitle="Avvocati, mediatori, psicologi e altrl’Academy non ancora iscritti. Le email partono solo a chi ha dato il consenso." />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Numero n={righe.length} label="Contatti" nota={`${righe.filter(r => r.consenso_il).length} con il consenso registrato`} />
         <Numero n={righe.filter(r => r.stato === 'in_serie' || r.stato === 'invitato').length} label="Stanno ricevendo le email" />
@@ -130,8 +130,8 @@ export function ProSerie() {
   })
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title="Email di benvenuto" subtitle="Le 4 email ail pubblico generale non ancora iscritti" />
-      <p className="text-sm text-gray-600">Chi lascia l'email sul sito o arriva da una lista con consenso riceve queste 4 email in due settimane. Si fermano da sole appena si iscrive. I testi si modificano in <Link to="/dashboard/admin/marketing/email-automatiche" className="text-bordeaux-700 underline">Email automatiche</Link>, gruppo «Generale: benvenuto».</p>
+      <PageHeader title="Email di benvenuto" subtitle="Le 4 email al’Academy non ancora iscritti" />
+      <p className="text-sm text-gray-600">Chi lascia l'email sul sito o arriva da una lista con consenso riceve queste 4 email in due settimane. Si fermano da sole appena si iscrive. I testi si modificano in <Link to="/dashboard/admin/marketing/email-automatiche" className="text-bordeaux-700 underline">Email automatiche</Link>, gruppo «Academy: benvenuto».</p>
       {email.map(e => (
         <div key={e.evento} className="card flex items-center gap-4 p-4">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bordeaux-50 text-sm font-bold text-bordeaux-700">{e.ordine}</div>
@@ -151,8 +151,8 @@ export function ProNewsletter() {
   const STATO = { da_approvare: ['Da approvare', 'bg-amber-50 text-amber-700'], programmata: ['Programmata', 'bg-blue-50 text-blue-700'], inviata: ['Inviata', 'bg-emerald-50 text-emerald-700'], scartata: ['Scartata', 'bg-gray-100 text-gray-500'] }
   return (
     <div className="space-y-4">
-      <PageHeader title="Newsletter · professionisti" subtitle="Ail pubblico generale non ancora iscritti che hanno dato il consenso" />
-      <p className="max-w-3xl text-sm text-gray-600">Ogni 2 settimane l'IA prepara una newsletter per il pubblico generale: novità della piattaforma, quante richieste arrivano, consigli per farsi trovare. La approvi in <Link to="/dashboard/admin/marketing/pro/in-attesa" className="text-bordeaux-700 underline">Contenuti → Generale → Da approvare</Link>, come le altre. Va ai contatti con consenso che non si sono ancora iscritti.</p>
+      <PageHeader title="Newsletter · professionisti" subtitle="Al’Academy non ancora iscritti che hanno dato il consenso" />
+      <p className="max-w-3xl text-sm text-gray-600">Ogni 2 settimane l'IA prepara una newsletter per l’Academy: novità della piattaforma, quante richieste arrivano, consigli per farsi trovare. La approvi in <Link to="/dashboard/admin/marketing/pro/in-attesa" className="text-bordeaux-700 underline">Contenuti → Academy → Da approvare</Link>, come le altre. Va ai contatti con consenso che non si sono ancora iscritti.</p>
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-gray-100 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-3">Newsletter</th><th className="px-4 py-3">Data</th><th className="px-4 py-3">Stato</th><th className="px-4 py-3 text-right">Inviate</th><th className="px-4 py-3 text-right">Aperte</th><th className="px-4 py-3 text-right">Clic</th></tr></thead>
@@ -195,7 +195,7 @@ export function ProCollega({ soloPremio = false }) {
   }
   if (soloPremio) return (
     <div className="max-w-3xl space-y-5">
-      <PageHeader title="Invita un collega" subtitle="Il premio per il pubblico generale che portano un collega" />
+      <PageHeader title="Invita un collega" subtitle="Il premio per l’Academy che portano un collega" />
       <div className="card space-y-3 p-6">
         <p className="text-sm text-gray-600">Ogni professionista iscritto ha nella sua area un link personale «Invita un collega». Quando un collega arriva dal link, si iscrive e paga l'abbonamento, chi l'ha invitato riceve dei mesi gratis, aggiunti da soli al suo abbonamento.</p>
         <div className="flex items-end gap-3">
@@ -208,7 +208,7 @@ export function ProCollega({ soloPremio = false }) {
   )
   return (
     <div className="space-y-5">
-      <PageHeader title="Invita un collega" subtitle="Colleghi arrivati dal link personale deil pubblico generale iscritti. Il premio si imposta in Impostazioni marketing → Generale." />
+      <PageHeader title="Invita un collega" subtitle="Colleghi arrivati dal link personale del’Academy iscritti. Il premio si imposta in Impostazioni marketing → Academy." />
       <div className="grid grid-cols-3 gap-4 md:max-w-3xl">
         <Numero n={inviti.length} label="Colleghi arrivati dal link" />
         <Numero n={inviti.filter(i => i.stato === 'abbonato').length} label="Hanno l'abbonamento" />
@@ -242,9 +242,9 @@ export function ProPubblicita() {
   const copia = t => { navigator.clipboard.writeText(t); toast.success('Copiato') }
   return (
     <div className="space-y-5">
-      <PageHeader title="Pubblicità" subtitle="Campagne a pagamento rivolte ail pubblico generale, con link tracciato" />
+      <PageHeader title="Pubblicità" subtitle="Campagne a pagamento rivolte al’Academy, con link tracciato" />
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-3xl text-sm text-gray-600">Le campagne a pagamento si creano e si pagano su LinkedIn o Google. Qui l'IA prepara i testi e il link tracciato da usare: così vedi quantil pubblico generale ha portato ogni campagna e quanto è costato ognuno.</p>
+        <p className="max-w-3xl text-sm text-gray-600">Le campagne a pagamento si creano e si pagano su LinkedIn o Google. Qui l'IA prepara i testi e il link tracciato da usare: così vedi quantl’Academy ha portato ogni campagna e quanto è costato ognuno.</p>
         <button onClick={() => setNuova(true)} className="btn-primary inline-flex items-center gap-2 text-sm"><Plus className="h-4 w-4" />Nuova campagna</button>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -290,7 +290,7 @@ function NuovaCampagna({ onChiudi, onFatto }) {
   )
 }
 
-/** Risultati → Generale → Panoramica: come va il marketing verso il pubblico generale, settimana per settimana */
+/** Risultati → Academy → Panoramica: come va il marketing verso l’Academy, settimana per settimana */
 export function ProPanoramica() {
   const { data: sett = [] } = useQuery({
     queryKey: ['mkt-ia-numeri'],
@@ -301,7 +301,7 @@ export function ProPanoramica() {
   const fonti = Object.entries(contatti.reduce((o, c) => ({ ...o, [c.fonte]: (o[c.fonte] || 0) + 1 }), {}))
   return (
     <div className="space-y-5">
-      <PageHeader title="Risultati · professionisti" subtitle="Ultime 8 settimane: contatti, iscrizioni e abbonamenti deil pubblico generale" />
+      <PageHeader title="Risultati · professionisti" subtitle="Ultime 8 settimane: contatti, iscrizioni e abbonamenti del’Academy" />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Numero n={somma('contatti_professionisti')} label="Contatti nuovi" nota="hanno lasciato l'email o arrivano da una lista" />
         <Numero n={somma('iscrizioni_professionisti')} label="Candidature" />

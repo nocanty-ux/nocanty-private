@@ -9,15 +9,15 @@ import { CANALI, LINGUE_CONTENUTI, formatQuando } from '@/lib/marketing'
 import PianoSettimana from './PianoSettimana'
 
 const OBIETTIVI_PRO = [
-  { id: 'candidature', label: 'Candidature deil pubblico generale', nota: 'quantil pubblico generale si candidano, e da quale contenuto arrivano' },
+  { id: 'candidature', label: 'Candidature del’Academy', nota: 'quantl’Academy si candidano, e da quale contenuto arrivano' },
   { id: 'abbonamenti', label: 'Abbonamenti', nota: 'professionisti verificati che attivano l\'abbonamento' },
   { id: 'contatti', label: 'Contatti con consenso', nota: 'professionisti che lasciano l\'email per ricevere informazioni' },
-  { id: 'visite', label: 'Visite alla pagina per il pubblico generale', nota: 'quanti arrivano su Diventa professionista' },
+  { id: 'visite', label: 'Visite alla pagina per l’Academy', nota: 'quanti arrivano su Diventa professionista' },
 ]
 const BASE_PRO = { attivo: false, obiettivi: { candidature: 'alta', abbonamenti: 'alta', contatti: 'media', visite: 'media' }, limiti: { articoli: 1, newsletter: 1, post_giorno: 1, post_settimana: 2 }, note: '' }
 const OBIETTIVI_CLIENTI = [
   { id: 'iscrizioni', label: 'Iscrizioni gratuite', nota: 'quante persone si iscrivono, e da quale contenuto arrivano' },
-  { id: 'richieste', label: 'Richieste ail pubblico generale', nota: 'contatti concreti con un professionista' },
+  { id: 'richieste', label: 'Richieste al’Academy', nota: 'contatti concreti con un professionista' },
   { id: 'visite', label: 'Visite da Google e dai social', nota: 'quante persone arrivano sul sito' },
   { id: 'consulenze', label: 'Consulenze e percorsi con Antonio', nota: 'vendite di consulenza e percorso' },
 ]
@@ -84,7 +84,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
   return (
     <div className="space-y-6 max-w-5xl">
       <PageHeader title={pro ? 'Marketing automatico prof IA' : 'Marketing automatico IA'} subtitle={pro
-        ? "Il marketing verso avvocati, mediatori, psicologi e gli altril pubblico generale. Ogni venerdì l'IA scrive post, articoli e newsletter per loro. Tu approvi."
+        ? "Il marketing verso avvocati, mediatori, psicologi e gli altrl’Academy. Ogni venerdì l'IA scrive post, articoli e newsletter per loro. Tu approvi."
         : "Ogni venerdì l'IA scrive articoli, post e newsletter della settimana. Tu approvi. Con l'interruttore scegli chi decide giorni e orari."} />
 
       {/* Interruttore */}
@@ -96,7 +96,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
           <p className="font-semibold text-gray-900">{v.attivo ? 'Decide l\'IA' : 'Decidi tu'}</p>
           <p className="text-sm text-gray-500">{v.attivo
             ? `L'IA legge i risultati e sceglie argomenti, canali, giorni e orari per arrivare agli obiettivi, negli orari liberi del calendario unico. Il piano arriva il lunedì alle 6:37. Ogni contenuto lo approvi tu.`
-            : `L'IA scrive i contenuti negli orari del calendario segnati ${pro ? 'Generale' : 'Imprenditori'}. Ogni contenuto lo approvi tu; le tue cose le aggiungi da Contenuti.`}</p>
+            : `L'IA scrive i contenuti negli orari del calendario segnati ${pro ? 'Academy' : 'Imprenditori'}. Ogni contenuto lo approvi tu; le tue cose le aggiungi da Contenuti.`}</p>
         </div>
         <button type="button" role="switch" aria-checked={v.attivo} disabled={salva.isPending}
           onClick={() => { const n = { ...v, attivo: !v.attivo }; setV(n); salva.mutate(n) }}
@@ -107,7 +107,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
       </div>
 
       {/* Spento: il calendario lo decidi tu */}
-      {/* Un solo calendario per imprenditori e pubblico generale: così due post non escono insieme sullo stesso social */}
+      {/* Un solo calendario per imprenditori e Academy: così due post non escono insieme sullo stesso social */}
       <PianoSettimana evidenzia={pubblico} />
 
       {/* Piano della settimana */}
@@ -156,7 +156,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
       {/* I contenuti si approvano in un posto solo: Contenuti → Da approvare */}
       <Link to={pro ? '/dashboard/admin/marketing/pro/in-attesa' : '/dashboard/admin/marketing/in-attesa'} className="card p-4 flex items-center gap-3 hover:shadow-md transition-shadow">
         <FileText className="w-5 h-5" style={{ color: '#ac4f61' }} />
-        <span className="flex-1 text-sm text-gray-700">I contenuti scritti dall'IA (e i tuoi) si approvano uno per uno in <strong>Contenuti → {pro ? 'Generale' : 'Imprenditori'} → Da approvare</strong>.</span>
+        <span className="flex-1 text-sm text-gray-700">I contenuti scritti dall'IA (e i tuoi) si approvano uno per uno in <strong>Contenuti → {pro ? 'Academy' : 'Imprenditori'} → Da approvare</strong>.</span>
         <span className="text-sm font-medium" style={{ color: '#ac4f61' }}>Apri →</span>
       </Link>
 
@@ -194,7 +194,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
                 onChange={e => imposta('limiti', { ...v.limiti, [k]: Math.max(min, Math.min(max, Number(e.target.value) || 0)) })} />
             </div>
           ))}
-          <p className="text-xs text-gray-400 border-t border-gray-100 pt-3">I post vanno solo sui canali collegati in Impostazioni → Canali social.{pro && ' Il pubblico generale pubblicano meno: al massimo la metà dei post delgli imprenditori, e mai a meno di 2 ore da un post per gli imprenditori.'}</p>
+          <p className="text-xs text-gray-400 border-t border-gray-100 pt-3">I post vanno solo sui canali collegati in Impostazioni → Canali social.{pro && ' L’Academy pubblicano meno: al massimo la metà dei post delgli imprenditori, e mai a meno di 2 ore da un post per gli imprenditori.'}</p>
         </div>
       </div>
       <button onClick={() => salva.mutate(v)} disabled={salva.isPending} className="btn-primary">Salva obiettivi e limiti</button>

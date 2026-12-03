@@ -722,7 +722,7 @@ export default function AdminBlogEditor() {
                         <label className="block text-xs font-medium uppercase tracking-wider text-gray-600">Per chi è</label>
                         <select value={pubblico} onChange={e => setPubblico(e.target.value)} className="input mt-2 text-sm">
                             <option value="clienti">Imprenditori (donne che si separano)</option>
-                            <option value="professionisti">Generale</option>
+                            <option value="professionisti">Academy</option>
                         </select>
                     </div>
 

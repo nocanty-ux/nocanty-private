@@ -147,12 +147,12 @@ function Tabella({ titolo, colonne, righe, vuoto = 'Nessun dato.' }) {
 }
 
 const NOMI_CTA = { iscriviti: 'Iscriviti gratis', trova_professionista: 'Trova un professionista', orientamento: 'Da dove iniziare', olga: 'Percorso con Antonio', chiama_112: 'Chiama 112', chiama_1522: 'Chiama 1522' }
-const NOMI_POS = { home_hero: 'home, in alto', home_professionisti: 'home, professionisti', pagina_professionisti: 'pagina Generale', orientamento: 'fine orientamento' }
+const NOMI_POS = { home_hero: 'home, in alto', home_professionisti: 'home, professionisti', pagina_professionisti: 'pagina Academy', orientamento: 'fine orientamento' }
 // Il percorso delle visitatrici: dal clic sui pulsanti alla richiesta a un professionista
 function Percorso({ a, cta }) {
   const passi = [
     ['Clic sui pulsanti principali', a.cta_click], ['Orientamento iniziato', a.orientamento_inizio], ['Orientamento completato', a.orientamento_fine],
-    ['Iscrizioni', a.sign_up], ['Richieste ail pubblico generale', a.richiesta_professionista],
+    ['Iscrizioni', a.sign_up], ['Richieste al’Academy', a.richiesta_professionista],
   ]
   const max = Math.max(1, ...passi.map(([, v]) => v.persone || v.volte))
   return (

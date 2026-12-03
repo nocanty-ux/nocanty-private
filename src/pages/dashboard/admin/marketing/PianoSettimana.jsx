@@ -20,7 +20,7 @@ const ora = x => x.split('|')[0]
 const diPro = x => x.endsWith('|pro')
 const conPubblico = (o, pro) => (pro ? `${o}|pro` : o)
 
-/** Calendario unico delle uscite: per ogni giorno e canale gli orari, ognuno con il suo pubblico (Clienti o Generale).
+/** Calendario unico delle uscite: per ogni giorno e canale gli orari, ognuno con il suo pubblico (Imprenditori o Academy).
  *  Lo segue il compito del lunedì per il pubblico che ha l'IA spenta; quello con l'IA accesa usa gli orari liberi. */
 export default function PianoSettimana({ evidenzia }) {
   const { data, refetch } = useQuery({
@@ -60,7 +60,7 @@ export default function PianoSettimana({ evidenzia }) {
     <div className="card p-5 space-y-3">
       <div>
         <label className="block text-sm font-semibold text-gray-900">Calendario unico delle uscite</label>
-        <p className="text-xs text-gray-500">Uno solo per imprenditori e pubblico generale, così due contenuti non escono insieme sullo stesso social. Per ogni orario scegli il pubblico: <span className="font-semibold text-bordeaux-700">I</span> imprenditori, <span className="font-semibold text-sky-700">G</span> generale (clicca la lettera per cambiarlo). Ogni venerdì l'IA scrive un contenuto per ogni orario; se per un pubblico decide l'IA, usa solo gli orari liberi. È lo stesso calendario in Marketing automatico IA e Generale IA.</p>
+        <p className="text-xs text-gray-500">Uno solo per imprenditori e Academy, così due contenuti non escono insieme sullo stesso social. Per ogni orario scegli il pubblico: <span className="font-semibold text-bordeaux-700">I</span> imprenditori, <span className="font-semibold text-sky-700">A</span> Academy (clicca la lettera per cambiarlo). Ogni venerdì l'IA scrive un contenuto per ogni orario; se per un pubblico decide l'IA, usa solo gli orari liberi. È lo stesso calendario in Marketing automatico IA e Academy IA.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -80,9 +80,9 @@ export default function PianoSettimana({ evidenzia }) {
                     <td key={c.id} className="py-1.5 px-1 text-center align-middle">
                       {orari(c.id, g).map((o, k) => (
                         <div key={k} className={`my-0.5 flex items-center justify-center gap-1 ${evidenzia && (diPro(o) !== (evidenzia === 'professionisti')) ? 'opacity-40' : ''}`}>
-                          <button type="button" title={diPro(o) ? 'Generale (clicca per Imprenditori)' : 'Imprenditori (clicca per Generale)'}
+                          <button type="button" title={diPro(o) ? 'Academy (clicca per Imprenditori)' : 'Imprenditori (clicca per Academy)'}
                             onClick={() => imposta(c.id, g, orari(c.id, g).map((x, j) => j === k ? conPubblico(ora(x), !diPro(x)) : x))}
-                            className={`h-6 w-6 rounded text-[11px] font-bold ${diPro(o) ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-bordeaux-700'}`}>{diPro(o) ? 'G' : 'I'}</button>
+                            className={`h-6 w-6 rounded text-[11px] font-bold ${diPro(o) ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-bordeaux-700'}`}>{diPro(o) ? 'A' : 'I'}</button>
                           <input type="time" value={ora(o)} title={conflitto(c.id, g, o) ? 'Meno di 2 ore da un orario dell\'altro pubblico' : stessoSocial(c.id, g, o) ? 'Stesso social e stesso giorno dell\'altro pubblico: meglio un altro giorno' : undefined}
                             className={`input !w-[6.5rem] !py-1 !px-1.5 text-sm ${conflitto(c.id, g, o) ? '!border-red-500 !ring-1 !ring-red-300' : stessoSocial(c.id, g, o) ? '!border-amber-400' : ''}`}
                             onChange={e => imposta(c.id, g, orari(c.id, g).map((x, j) => j === k ? conPubblico(e.target.value, diPro(x)) : x))} />
@@ -106,7 +106,7 @@ export default function PianoSettimana({ evidenzia }) {
           </tfoot>
         </table>
       </div>
-      {nConflitti > 0 && <p className="text-xs text-red-600">In rosso: post per imprenditori e pubblico generale a meno di 2 ore nello stesso giorno. Spostane uno: l'IA non li userebbe insieme. In giallo: stesso social e stesso giorno, meglio evitarlo.</p>}
+      {nConflitti > 0 && <p className="text-xs text-red-600">In rosso: post per imprenditori e Academy a meno di 2 ore nello stesso giorno. Spostane uno: l'IA non li userebbe insieme. In giallo: stesso social e stesso giorno, meglio evitarlo.</p>}
       <button onClick={() => salva.mutate()} disabled={salva.isPending || !data || nConflitti > 0} className="btn-primary">Salva piano</button>
     </div>
   )

@@ -58,7 +58,7 @@ export default function AdminLayout({ isManager = false }) {
     { id: 'marketing', titolo: 'Marketing', voci: [
       { to: `${base}/marketing/console`, icon: MonitorDot, label: 'Console marketing', permesso: 'marketing' },
       { to: `${base}/marketing/ia`, icon: Sparkles, label: 'Marketing automatico IA', permesso: 'marketing' },
-      { to: `${base}/marketing/ia-pro`, icon: Sparkles, label: 'Marketing automatico Generale IA', permesso: 'marketing' },
+      { to: `${base}/marketing/ia-pro`, icon: Sparkles, label: 'Marketing automatico Academy IA', permesso: 'marketing' },
       { to: `${base}/marketing/in-attesa`, icon: FileText, label: 'Contenuti', permesso: 'marketing', conta: 'contenuti', anche: ['/blog', '/marketing/social', '/marketing/email', '/marketing/email-automatiche', '/marketing/risorse', '/marketing/recensioni', '/marketing/pro/in-attesa', '/marketing/pro/blog', '/marketing/pro/social', '/marketing/pro/newsletter', '/marketing/pro/benvenuto'] },
       { to: `${base}/marketing/gruppi`, icon: Users, label: 'Gruppi e community', permesso: 'marketing', conta: 'gruppi', anche: ['/marketing/pro/gruppi'] },
       { to: `${base}/marketing`, icon: BarChart3, label: 'Risultati', end: true, permesso: 'marketing', anche: ['/marketing/statistiche', '/marketing/google', '/marketing/chi-paga', '/marketing/pro$', '/marketing/pro/collega', '/marketing/pro/pubblicita'] },

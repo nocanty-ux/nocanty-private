@@ -7,13 +7,13 @@ import { PageHeader } from '@/components/shared'
 
 const LINGUE = [['it', '🇮🇹 Italiano'], ['en', '🇬🇧 English'], ['fr', '🇫🇷 Français'], ['ru', '🇷🇺 Русский']]
 const GRUPPI = [
-  ['clienti', 'Algli imprenditori', Heart], ['tutti', 'Algli imprenditori e ail pubblico generale', Users],
+  ['clienti', 'Algli imprenditori', Heart], ['tutti', 'Algli imprenditori e al’Academy', Users],
   ['newsletter', 'A tutte gli iscritti alla newsletter', Mail],
   ['contatti', 'A chi chiede una guida gratuita (senza account)', Download],
   ['serie', "Serie di newsletter per chi ha lasciato l'email (portano all'iscrizione)", Send],
   ['dopo', "Dopo l'iscrizione: chi si ferma a metà, consulenza, recensioni, passaparola", Gift],
-  ['professionisti', 'Ail pubblico generale', Briefcase],
-  ['serie_pro', 'Generale: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
+  ['professionisti', 'Al’Academy', Briefcase],
+  ['serie_pro', 'Academy: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
   ['staff', 'Allo staff', ShieldCheck],
 ]
 const VAR = { nome: 'nome di chi riceve', con: "l'altra persona", quando: 'data e ora', prodotto: 'cosa ha comprato', titolo: 'titolo', fino: 'data di scadenza', importo: 'importo', guida: 'titolo della guida', estratto: "riassunto dell'articolo", sconto: 'percentuale di sconto', voto: 'stelle', messaggio: "il messaggio scritto nell'invito", mesi: 'mesi gratis' }

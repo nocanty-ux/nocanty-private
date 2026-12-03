@@ -35,7 +35,7 @@ export default function MarketingChiPaga() {
               <p className="mt-2 text-sm text-gray-600">Iscritte con il link di un'amica: <strong>{d?.passaparola?.invitate ?? 0}</strong> · hanno pagato: <strong>{d?.passaparola?.paganti ?? 0}</strong></p>
             </div>
             <div className="card p-5">
-              <h2 className="font-semibold text-gray-900">Generale</h2>
+              <h2 className="font-semibold text-gray-900">Academy</h2>
               {!(d?.professionisti || []).length ? <p className="mt-2 text-sm text-gray-400">Nessun professionista nel periodo.</p> : (
                 <ul className="mt-2 space-y-1 text-sm text-gray-700">{d.professionisti.map(p => <li key={p.fonte}>{NOMI[p.fonte] || p.fonte}: {p.iscritti} iscritti, {p.abbonati} abbonati</li>)}</ul>
               )}

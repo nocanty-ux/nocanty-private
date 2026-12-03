@@ -30,7 +30,7 @@ export default function MarketingStatistiche() {
   }))
   const etG = d => giornoBreve(d.g)
   const etGl = (d, lungo) => giornoBreve(d.g, lungo)
-  const sIsc = [{ k: 'clienti', label: 'Imprenditori', colore: COLORI.bordeaux }, { k: 'professionisti', label: 'Generale', colore: COLORI.viola }]
+  const sIsc = [{ k: 'clienti', label: 'Imprenditori', colore: COLORI.bordeaux }, { k: 'professionisti', label: 'Academy', colore: COLORI.viola }]
 
   return (
     <div className="space-y-6">
@@ -46,7 +46,7 @@ export default function MarketingStatistiche() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
-        {[['Iscrizioni', iscrizioni.length], ['Imprenditori', clienti], ['Generale', iscrizioni.length - clienti], ['Visite per iscrizione', iscrizioni.length ? Math.round(tot / iscrizioni.length) : '—']].map(([l, v]) => (
+        {[['Iscrizioni', iscrizioni.length], ['Imprenditori', clienti], ['Academy', iscrizioni.length - clienti], ['Visite per iscrizione', iscrizioni.length ? Math.round(tot / iscrizioni.length) : '—']].map(([l, v]) => (
           <div key={l} className="card p-5"><p className="text-sm text-gray-500">{l}</p><p className="mt-2 text-2xl font-bold text-gray-900">{typeof v === 'number' ? v.toLocaleString('it-IT') : v}</p></div>
         ))}
       </div>

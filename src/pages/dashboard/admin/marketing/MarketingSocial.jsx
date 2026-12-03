@@ -39,7 +39,7 @@ export default function MarketingSocial() {
   return (
     <div className="space-y-5">
       {cambiaFoto && <ScegliFotoUnsplash postIds={post.filter(x => x.piano_id === cambiaFoto.piano_id && x.canale === cambiaFoto.canale && x.programmato_il === cambiaFoto.programmato_il).map(x => x.id)} suggerimento={cambiaFoto.foto_cerca || ''} onScelta={() => qc.invalidateQueries({ queryKey: ['mkt-post'] })} onChiudi={() => setCambiaFoto(null)} />}
-      <PageHeader title={pubblico === 'professionisti' ? 'Post social · professionisti' : 'Post social'} subtitle={pubblico === 'professionisti' ? 'I post rivolti ad avvocati, mediatori, psicologi e agli altril pubblico generale. Escono solo quelli approvati.' : 'Ogni articolo diventa più post, distribuiti nei giorni seguenti. Escono solo quelli approvati.'} />
+      <PageHeader title={pubblico === 'professionisti' ? 'Post social · professionisti' : 'Post social'} subtitle={pubblico === 'professionisti' ? 'I post rivolti ad avvocati, mediatori, psicologi e agli altrl’Academy. Escono solo quelli approvati.' : 'Ogni articolo diventa più post, distribuiti nei giorni seguenti. Escono solo quelli approvati.'} />
 
       <div className="flex flex-wrap items-center gap-2">
         {['tutti', ...Object.keys(CANALI)].map(k => {
