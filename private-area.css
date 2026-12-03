@@ -140,3 +140,14 @@
 .private-area .check-problema{color:#b3412e}
 .private-area .check-avviso{color:var(--copper)}
 .private-area .check-ok{color:var(--green)}
+.private-area .plan-scroll{overflow-x:auto;margin:10px 0}
+.private-area .plan-grid{border-collapse:collapse;min-width:900px;font-size:.85rem}
+.private-area .plan-grid th,.private-area .plan-grid td{border:1px solid var(--line);padding:6px;vertical-align:top;text-align:left}
+.private-area .plan-grid thead th,.private-area .plan-grid tr:first-child th{background:var(--soft)}
+.private-area .plan-chip{display:flex;align-items:center;gap:3px;margin-bottom:4px;opacity:.55}
+.private-area .plan-chip.mine{opacity:1}
+.private-area .plan-chip input{padding:3px 4px;font-size:.8rem;width:88px}
+.private-area .plan-chip button,.private-area .plan-add{padding:2px 7px;font-size:.75rem;border-radius:6px}
+.private-area .plan-chip button:first-of-type{background:#f6d9d0;color:#7a2d1c;font-weight:700}
+.private-area .plan-chip.academy button:first-of-type{background:#d3e4f3;color:#1e4a70}
+.private-area .plan-warnings p{margin:4px 0;font-size:.9rem}

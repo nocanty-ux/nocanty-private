@@ -20,10 +20,8 @@ const areaSections = {
   ['Resoconto', 'Capire in 10 secondi se il marketing va.', ['Stato', 'Aspetta te', 'Agente di controllo']]
  ],
  'mk-ia': [
-  ['Impostazioni', 'Pubblico Imprenditori: chi decide giorni e orari, obiettivi, limiti e indicazioni per l’IA.', ['Interruttore', 'Calendario unico', 'Obiettivi e limiti']]
- ],
- 'mk-ia-academy': [
-  ['Impostazioni', 'Pubblico Academy: chi decide giorni e orari, obiettivi, limiti e indicazioni per l’IA.', ['Interruttore', 'Calendario unico', 'Obiettivi e limiti']]
+  ['Imprenditori', 'Pubblico Imprenditori: chi decide giorni e orari, obiettivi, limiti e indicazioni per l’IA.', ['Interruttore', 'Calendario unico', 'Obiettivi e limiti']],
+  ['Academy', 'Pubblico Academy: chi decide giorni e orari, obiettivi, limiti e indicazioni per l’IA.', ['Interruttore', 'Calendario unico', 'Obiettivi e limiti']]
  ],
  contenuti: [
   ['Da approvare', 'Tutto ciò che aspetta il tuo sì, giorno per giorno.', ['Contenuto', 'Canale e orario', 'Approva o scarta']],

@@ -76,6 +76,8 @@ function createNocantyApi(config, transport = fetch, storage = (() => { try { re
   saveMarketingAi: on => rpc('save_marketing_ai', {p_on: on}),
   requestMarketingCheck: () => rpc('request_marketing_check'),
   lastMarketingCheck: () => rpc('last_marketing_check'),
+  saveMarketingAudience: (audience, value) => rpc('save_marketing_audience', {p_audience: audience, p_value: value}),
+  saveMarketingPlan: value => rpc('save_marketing_plan', {p_value: value}),
   saveMarketingCycle: value => rpc('save_marketing_cycle', {p_value: value}),
   connectTicket: provider => rpc('connect_ticket', {p_provider: provider}),
   kbSave: (id, title, content, active, jobs) => rpc('kb_save', {p_id: id, p_title: title, p_content: content, p_active: active, p_jobs: jobs}),

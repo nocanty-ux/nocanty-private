@@ -602,7 +602,7 @@ function moduleSections(id) {
   else if (id === 'societa' && index === 0) content.append(companyTable());
   else if (id === 'iscritti' && index === 0) content.append(contactsCard());
   else if (id === 'marketing') content.append(marketingOverview(), marketingReviewPanel(true));
-  else if (id === 'mk-ia') content.append(cycleCard(), consoleCard());
+  else if (id === 'mk-ia') content.append(marketingAudiencePage(index === 1 ? 'academy' : 'imprenditori'));
   else if (id === 'contenuti' && index === 0) content.append(marketingReviewPanel(false));
   else if (id === 'contenuti' && index === 1) content.append(articlesPanel());
   else if (id === 'contenuti' && index === 2) content.append(socialPanel());

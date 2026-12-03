@@ -16,8 +16,7 @@ const groups = [
  // Area Marketing sul modello delle specifiche (dicembre 2026): due pubblici, Imprenditori e Academy.
  ['Marketing', [
   ['marketing','Console marketing','◩','Resoconto: cosa è attivo, cosa aspetta te, l’agente di controllo','Resoconto'],
-  ['mk-ia','Marketing automatico IA','✧','Imprenditori: chi decide, calendario unico, obiettivi e limiti','Impostazioni'],
-  ['mk-ia-academy','Marketing automatico Academy IA','✧','Academy: chi decide, calendario unico, obiettivi e limiti','Impostazioni'],
+  ['mk-ia','Marketing automatico IA','✧','Chi decide, calendario unico, obiettivi e limiti per Imprenditori e Academy','Imprenditori','Academy'],
   ['contenuti','Contenuti','▤','Da approvare, articoli, post, newsletter, email automatiche','Da approvare','Articoli del blog','Post social','Newsletter','Email automatiche'],
   ['gruppi','Gruppi e community','◎','Telegram automatico; Facebook, WhatsApp e LinkedIn a mano','Da pubblicare','Trovati dall’IA','Gruppi','Collegati'],
   ['risultati','Risultati','▥','Visite, iscrizioni, provenienza, chi paga','Panoramica','Statistiche','Chi paga','Google'],

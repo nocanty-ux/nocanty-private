@@ -630,3 +630,153 @@ function marketingOverview() {
  run(show);
  return wrap;
 }
+
+/* ---------- Marketing automatico IA (Imprenditori) e Academy IA: chi decide, calendario unico, obiettivi e limiti ---------- */
+const audienceNames = {imprenditori: 'Imprenditori', academy: 'Academy'};
+const planChannels = [['blog','Blog'],['newsletter','Newsletter'],['facebook','Facebook'],['instagram','Instagram'],['linkedin','LinkedIn'],['tiktok','TikTok'],['x','X'],['telegram','Telegram']];
+const planDays = ['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
+const goalLabels = {
+ imprenditori: [['iscrizioni','Iscrizioni alla newsletter'],['candidature','Idee presentate da valutare'],['visite','Visite da Google e social'],['contatti','Messaggi dal sito']],
+ academy: [['iscrizioni_academy','Iscrizioni all’Academy'],['guida','Download della guida gratuita'],['visite_academy','Visite alle pagine Academy'],['paganti','Corsi pagati']]
+};
+const weightOptions = [['alta','Alta'],['media','Media'],['bassa','Bassa'],['no','Non conta']];
+const minutesOf = time => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
+// Controlli dal vivo del calendario: rosso = due pubblici a meno di 2 ore lo stesso giorno (non si salva), giallo = stesso social, stesso giorno.
+function planWarnings(plan) {
+ const red = [], yellow = [];
+ for (let day = 1; day <= 7; day++) {
+  const slots = [];
+  for (const [channel] of planChannels) for (const value of plan[channel]?.[day] || []) {
+   const [time, who] = value.split('|');
+   slots.push({channel, time, academy: who === 'academy'});
+  }
+  const social = slots.filter(slot => !['blog', 'newsletter'].includes(slot.channel));
+  for (const a of social.filter(slot => !slot.academy)) for (const b of social.filter(slot => slot.academy)) {
+   if (Math.abs(minutesOf(a.time) - minutesOf(b.time)) < 120) red.push(planDays[day - 1] + ': Imprenditori ' + a.time + ' (' + a.channel + ') e Academy ' + b.time + ' (' + b.channel + ') a meno di 2 ore.');
+   else if (a.channel === b.channel) yellow.push(planDays[day - 1] + ': tutti e due i pubblici su ' + a.channel + '.');
+  }
+ }
+ return {red: [...new Set(red)], yellow: [...new Set(yellow)]};
+}
+function planEditor(initial, audience) {
+ const plan = JSON.parse(JSON.stringify(initial || {}));
+ const card = section('Calendario unico delle uscite');
+ card.append(node('p', 'Uguale per i due pubblici. In ogni casella gli orari di uscita (ora di Lugano); il pulsantino I o A dice per chi è: Imprenditori o Academy. Un clic lo cambia.'));
+ const table = node('table', ''); table.className = 'plan-grid';
+ const warnings = node('div', ''); warnings.className = 'plan-warnings';
+ const totals = node('p', '');
+ const save = node('button', 'Salva piano'); save.type = 'button'; save.className = 'primary';
+ function draw() {
+  table.replaceChildren();
+  const head = node('tr', '');
+  head.append(node('th', ''));
+  for (const [, label] of planChannels) head.append(node('th', label));
+  table.append(head);
+  planDays.forEach((dayName, i) => {
+   const day = String(i + 1);
+   const row = node('tr', '');
+   row.append(node('th', dayName));
+   for (const [channel] of planChannels) {
+    const cell = node('td', '');
+    const list = plan[channel]?.[day] || [];
+    list.forEach((value, index) => {
+     const [time, who] = value.split('|');
+     const chip = node('span', ''); chip.className = 'plan-chip' + (who === 'academy' ? ' academy' : '') + ((who === 'academy') === (audience === 'academy') ? ' mine' : '');
+     const timeInput = node('input', ''); timeInput.type = 'time'; timeInput.value = time;
+     timeInput.addEventListener('change', () => { list[index] = timeInput.value + (who === 'academy' ? '|academy' : ''); dirty = true; check(); });
+     const tag = node('button', who === 'academy' ? 'A' : 'I'); tag.type = 'button'; tag.title = who === 'academy' ? 'Academy: clic per Imprenditori' : 'Imprenditori: clic per Academy';
+     tag.addEventListener('click', () => { list[index] = time + (who === 'academy' ? '' : '|academy'); dirty = true; draw(); });
+     const remove = node('button', '×'); remove.type = 'button'; remove.title = 'Togli';
+     remove.addEventListener('click', () => { list.splice(index, 1); if (!list.length) delete plan[channel][day]; dirty = true; draw(); });
+     chip.append(timeInput, tag, remove);
+     cell.append(chip);
+    });
+    const add = node('button', '+'); add.type = 'button'; add.className = 'plan-add'; add.title = 'Aggiungi un orario';
+    add.addEventListener('click', () => {
+     plan[channel] = plan[channel] || {};
+     plan[channel][day] = plan[channel][day] || [];
+     plan[channel][day].push('09:00' + (audience === 'academy' ? '|academy' : ''));
+     dirty = true; draw();
+    });
+    cell.append(add);
+    row.append(cell);
+   }
+   table.append(row);
+  });
+  check();
+ }
+ function check() {
+  const {red, yellow} = planWarnings(plan);
+  warnings.replaceChildren(...red.map(text => { const p = node('p', text); p.className = 'check-problema'; return p; }), ...yellow.map(text => { const p = node('p', text + ' Si può, ma è sconsigliato.'); p.className = 'check-avviso'; return p; }));
+  save.disabled = red.length > 0;
+  const count = academy => {
+   const n = {blog: 0, newsletter: 0, post: 0};
+   for (const [channel] of planChannels) for (const values of Object.values(plan[channel] || {})) for (const value of values) {
+    if ((value.endsWith('|academy')) !== academy) continue;
+    if (channel === 'blog') n.blog++; else if (channel === 'newsletter') n.newsletter++; else n.post++;
+   }
+   return n.blog + ' articoli, ' + n.newsletter + ' email, ' + n.post + ' post';
+  };
+  totals.textContent = 'Imprenditori: ' + count(false) + ' · Academy: ' + count(true) + ' a settimana.';
+ }
+ save.addEventListener('click', () => run(async () => {
+  await api.saveMarketingPlan(plan);
+  dirty = false;
+  feedback.textContent = 'Piano salvato: vale dal prossimo giro settimanale.';
+ }, save));
+ const scroll = node('div', ''); scroll.className = 'plan-scroll'; scroll.append(table);
+ const actions = node('div', ''); actions.className = 'review-actions'; actions.append(save);
+ card.append(scroll, warnings, totals, actions);
+ draw();
+ return card;
+}
+function marketingAudiencePage(audience) {
+ const wrap = node('div', '');
+ async function show() {
+  const settings = await api.marketingSettings();
+  const all = settings.audiences && !Array.isArray(settings.audiences) ? settings.audiences : {};
+  const value = all[audience] || {decide: 'ia', obiettivi: {}, limiti: {articoli: 1, newsletter: 1, post_giorno: 1, post_settimana: 2}, note: ''};
+  const children = [];
+  // Interruttore: chi decide giorni e orari per questo pubblico.
+  const toggleCard = section('Chi decide giorni e orari · ' + audienceNames[audience]);
+  const toggle = node('input', ''); toggle.type = 'checkbox'; toggle.checked = value.decide === 'ia';
+  const toggleLabel = labeled(toggle.checked ? 'Decide l’IA' : 'Decidi tu', toggle); toggleLabel.classList.add('site-check', 'ai-switch');
+  toggleCard.append(toggleLabel, node('p', toggle.checked
+   ? 'L’IA legge i risultati e sceglie argomenti, canali, giorni e orari, solo negli orari liberi del calendario. Scrive l’IA e approvi tu.'
+   : 'L’IA scrive un contenuto per ogni orario del calendario segnato per questo pubblico. Scrive l’IA e approvi tu.'));
+  children.push(toggleCard);
+  children.push(planEditor(settings.plan, audience));
+  const goalsCard = section('Obiettivi, indicazioni e limiti');
+  goalsCard.append(node('p', toggle.checked ? 'L’IA dà più peso agli obiettivi più importanti e non supera i limiti.' : 'Valgono quando decide l’IA; i limiti valgono sempre.'));
+  const form = node('div', ''); form.className = 'site-form';
+  const goals = goalLabels[audience].map(([id, label]) => { const select = choice(weightOptions, value.obiettivi?.[id] || 'media'); form.append(labeled(label, select)); return [id, select]; });
+  const note = textArea(value.note, 3, 2000); note.placeholder = 'Facoltativo. Per esempio: questo mese puntiamo sulle idee nel settore benessere.';
+  const number = (current, max) => { const input = textInput(String(current ?? 0)); input.type = 'number'; input.min = '0'; input.max = String(max); return input; };
+  const articles = number(value.limiti?.articoli, 5), newsletter = number(value.limiti?.newsletter, 1), perDay = number(value.limiti?.post_giorno, 3);
+  const perWeek = audience === 'academy' ? number(value.limiti?.post_settimana ?? 2, 7) : null;
+  form.append(labeled('Indicazioni per l’IA', note), labeled('Articoli a settimana (0–5)', articles), labeled(audience === 'academy' ? 'Newsletter ogni 2 settimane (0–1)' : 'Newsletter a settimana (0–1)', newsletter), labeled('Post al giorno per canale (0–3)', perDay));
+  if (perWeek) form.append(labeled('Post a settimana per canale (0–7)', perWeek));
+  const actions = node('div', ''); actions.className = 'review-actions';
+  const collect = decide => ({decide, obiettivi: Object.fromEntries(goals.map(([id, select]) => [id, select.value])), note: note.value,
+   limiti: {articoli: Number(articles.value), newsletter: Number(newsletter.value), post_giorno: Number(perDay.value), ...(perWeek ? {post_settimana: Number(perWeek.value)} : {})}});
+  toggle.addEventListener('change', () => run(async () => {
+   await api.saveMarketingAudience(audience, collect(toggle.checked ? 'ia' : 'io'));
+   dirty = false;
+   feedback.textContent = toggle.checked ? 'Ora decide l’IA: il primo piano arriva al prossimo giro settimanale.' : 'Ora decidi tu: l’IA segue il tuo calendario.';
+   await show();
+  }));
+  actions.append(button('Salva obiettivi e limiti', async () => {
+   await api.saveMarketingAudience(audience, collect(toggle.checked ? 'ia' : 'io'));
+   dirty = false;
+   feedback.textContent = 'Obiettivi e limiti salvati.';
+  }, 'primary'));
+  goalsCard.append(form, actions);
+  children.push(goalsCard);
+  const go = section('Da approvare');
+  go.append(node('p', 'I contenuti si approvano in Contenuti → Da approvare.'), routeLink('contenuti', 'Vai a Da approvare'));
+  children.push(go);
+  wrap.replaceChildren(...children);
+ }
+ run(show);
+ return wrap;
+}
