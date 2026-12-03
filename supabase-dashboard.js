@@ -189,7 +189,19 @@ function renderNavigation() {
  for (const [group, entries] of groups) {
   const matches = entries.filter(([id, name]) => visible.has(id) && name.toLocaleLowerCase('it').includes(query));
   if (!matches.length) continue;
-  if (group) navigation.append(node('h2', group));
+  // Reparto (titolo) e, sotto, le sue voci rientrate in un blocco; un reparto con una sola voce omonima resta una voce sola.
+  const single = matches.length === 1 && matches[0][1] === group;
+  let holder = navigation;
+  if (group && !single) {
+   const block = node('div', '');
+   block.className = 'nav-group';
+   block.append(node('h2', group));
+   const list = node('div', '');
+   list.className = 'nav-items';
+   block.append(list);
+   navigation.append(block);
+   holder = list;
+  }
   for (const [id, name, icon] of matches) {
    const link = node('a', '');
    link.href = '#' + id;
@@ -199,7 +211,8 @@ function renderNavigation() {
    label.className = 'nav-name';
    link.append(symbol, label);
    if (id === activeRoute) link.setAttribute('aria-current', 'page');
-   navigation.append(link);
+   if (holder === navigation) link.className = 'nav-top';
+   holder.append(link);
   }
  }
  if (!navigation.children.length) navigation.append(node('p', 'Nessun modulo trovato.'));

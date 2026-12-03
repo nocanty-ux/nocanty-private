@@ -11,6 +11,12 @@
 .private-area .workspace{min-width:0}
 .private-area nav h2{font-size:.7rem;line-height:1.6}
 .private-area nav a{padding:10px;font-size:.875rem}
+.private-area nav .nav-top{font-weight:600;color:var(--text);margin-top:6px}
+.private-area nav .nav-top[aria-current]{color:var(--copper)}
+.private-area nav .nav-group{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.private-area nav .nav-group h2{margin:0 10px 6px;font:700 .78rem system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.private-area nav .nav-items{margin-left:18px;padding-left:8px;border-left:1px solid var(--line)}
+.private-area nav .nav-items a{padding:7px 10px;font-size:.85rem}
 .private-area nav a .nav-name{flex:1}
 .private-area .status-label{font-size:.75rem;padding:5px 9px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .private-area .status-label.live{color:var(--green)}
