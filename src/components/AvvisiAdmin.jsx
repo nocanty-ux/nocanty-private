@@ -7,8 +7,8 @@ import { supabase } from '@/lib/supabase'
 /**
  * Avvisi dello staff, in alto a destra:
  *  - obiettivo verde: le cose belle (iscritte, professionisti, newsletter, guide, pagamenti, traguardi)
- *  - triangolo giallo: le cose da fare; spariscono da sole quando sono fatte
- *  - megafono rosso: le cose urgenti (e una striscia rossa in cima alla pagina)
+ *  - triangolo giallo: le cose da fare entro 48 ore; spariscono da sole quando sono fatte
+ *  - megafono rosso: le cose da fare entro 24 ore e i guasti (e una striscia rossa in cima alla pagina)
  */
 export function useAvvisi() {
   return useQuery({
@@ -72,9 +72,9 @@ export default function AvvisiAdmin() {
   const vistoOra = () => { const t = Date.now(); setViste(t); try { localStorage.setItem('df-novita-viste', String(t)) } catch { /* facoltativo */ } }
   return (
     <div className="flex items-center gap-2.5">
-      <Tendina icona={Target} colore="#15803d" sfondo="#16a34a" n={nuove} etichetta="Cose belle" titolo="Obiettivi raggiunti e novità (ultimi 30 giorni)" vuoto="Ancora niente: arriveranno!" voci={novita} alApri={vistoOra} />
-      <Tendina icona={AlertTriangle} colore="#ca8a04" sfondo="#eab308" n={daFare.length} etichetta="Da fare" titolo="Da fare" vuoto="Tutto fatto." voci={daFare} mostraQuando={false} />
-      <Tendina icona={Megaphone} colore="#dc2626" sfondo="#dc2626" n={urgenti.length} etichetta="Urgenti" titolo="Urgenti: da fare subito" vuoto="Niente di urgente." voci={urgenti} mostraQuando={false} />
+      <Tendina icona={Target} colore="#15803d" sfondo="#16a34a" n={nuove} etichetta="Traguardi raggiunti" titolo="Traguardi raggiunti e novità (ultimi 30 giorni)" vuoto="Ancora niente: arriveranno!" voci={novita} alApri={vistoOra} />
+      <Tendina icona={AlertTriangle} colore="#ca8a04" sfondo="#eab308" n={daFare.length} etichetta="Da fare entro 48 ore" titolo="Da fare entro 48 ore" vuoto="Niente in scadenza nelle prossime 48 ore." voci={daFare} mostraQuando={false} />
+      <Tendina icona={Megaphone} colore="#dc2626" sfondo="#dc2626" n={urgenti.length} etichetta="Da fare entro 24 ore" titolo="Urgenti: da fare entro 24 ore" vuoto="Niente di urgente." voci={urgenti} mostraQuando={false} />
     </div>
   )
 }
