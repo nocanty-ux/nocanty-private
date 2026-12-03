@@ -279,3 +279,78 @@ function socialPanel() {
  run(show);
  return wrap;
 }
+
+/* ---------- Marketing → Risultati: Google Analytics + Iscritti ---------- */
+const channelLabels = {'Organic Search': 'Google e motori di ricerca', Direct: 'Diretto (indirizzo scritto o salvato)', Referral: 'Altri siti',
+ 'Organic Social': 'Social', Email: 'Email e newsletter', 'Paid Search': 'Annunci a pagamento', Unassigned: 'Non attribuito', 'Organic Video': 'Video'};
+const formLabels = {newsletter: 'Newsletter', guida: 'Guida gratuita', 'avviso-libro': 'Avviso libro', candidatura: 'Candidatura', contatto: 'Messaggio', 'invito-cria': 'Invito Cria', '(not set)': '—'};
+function simpleTable(titles, rows) {
+ const wrapper = node('div', '');
+ wrapper.className = 'table-scroll';
+ if (!rows.length) { wrapper.append(node('p', 'Ancora nessun dato in questo periodo.')); return wrapper; }
+ const table = node('table', '');
+ const head = node('tr', '');
+ for (const title of titles) head.append(node('th', title));
+ const thead = node('thead', '');
+ thead.append(head);
+ const body = node('tbody', '');
+ for (const cells of rows) {
+  const row = node('tr', '');
+  for (const cell of cells) row.append(node('td', String(cell)));
+  body.append(row);
+ }
+ table.append(thead, body);
+ wrapper.append(table);
+ return wrapper;
+}
+function resultsPanel() {
+ const wrap = node('div', '');
+ let days = 28;
+ async function show() {
+  wrap.replaceChildren(node('p', 'Caricamento dei risultati…'));
+  const [ga, contacts] = await Promise.all([api.fn('nocanty-risultati', {days}).catch(error => ({connected: true, error: error.message})), api.contacts()]);
+  const since = Date.now() - days * 86400000;
+  const recent = contacts.filter(contact => new Date(contact.created_at).getTime() >= since);
+  const children = [];
+  const period = section('Periodo');
+  const choose = choice([['7', 'Ultimi 7 giorni'], ['28', 'Ultimi 28 giorni'], ['90', 'Ultimi 90 giorni'], ['365', 'Ultimo anno']], String(days));
+  choose.addEventListener('change', () => { days = Number(choose.value); run(show); });
+  period.append(choose);
+  children.push(period);
+  const metrics = node('div', '');
+  metrics.className = 'area-metrics';
+  const leads = (ga.leads || []).reduce((sum, row) => sum + row.eventCount, 0);
+  metrics.append(metric('Persone', ga.totals?.activeUsers ?? '—'), metric('Visite', ga.totals?.sessions ?? '—'),
+   metric('Nuovi iscritti', recent.length), metric('Iscrizioni e contatti misurati', ga.connected && !ga.error ? leads : '—'));
+  children.push(metrics);
+  if (!ga.connected) {
+   const card = section('Google Analytics');
+   card.append(node('p', 'Il sito misura già le visite (con il consenso del visitatore). Manca il collegamento per leggerle qui: appena è attivo compaiono provenienza, pagine più lette e da dove arrivano gli iscritti.'));
+   children.push(card);
+  } else if (ga.error) {
+   const card = section('Google Analytics');
+   card.append(node('p', 'I dati di Google Analytics non sono disponibili in questo momento: ' + ga.error));
+   children.push(card);
+  } else {
+   const sources = section('Da dove arrivano le visite');
+   sources.append(simpleTable(['Canale', 'Fonte', 'Visite', 'Persone'], ga.sources.map(row => [channelLabels[row.sessionDefaultChannelGroup] || row.sessionDefaultChannelGroup, row.sessionSource, row.sessions, row.activeUsers])));
+   const leadCard = section('Chi si iscrive o scrive, e da dove arriva');
+   leadCard.append(simpleTable(['Fonte della visita', 'Modulo', 'Quante volte'], ga.leads.map(row => [row.sessionSource, formLabels[row['customEvent:form_name']] || row['customEvent:form_name'], row.eventCount])));
+   const pages = section('Pagine più lette');
+   pages.append(simpleTable(['Pagina', 'Visualizzazioni'], ga.pages.map(row => [row.pagePath, row.screenPageViews])));
+   children.push(sources, leadCard, pages);
+  }
+  const lists = new Map();
+  for (const contact of recent) for (const list of contact.lists) lists.set(list, (lists.get(list) || 0) + 1);
+  const sourcesDb = new Map();
+  for (const contact of recent) sourcesDb.set(contact.source || '—', (sourcesDb.get(contact.source || '—') || 0) + 1);
+  const db = section('Nuovi iscritti nel periodo');
+  db.append(node('p', 'Contati direttamente negli Iscritti, anche quando il visitatore non ha accettato le statistiche.'),
+   simpleTable(['Lista', 'Persone'], [...lists].sort((a, b) => b[1] - a[1])),
+   simpleTable(['Modulo di provenienza', 'Persone'], [...sourcesDb].sort((a, b) => b[1] - a[1])));
+  children.push(db);
+  wrap.replaceChildren(...children);
+ }
+ run(show);
+ return wrap;
+}

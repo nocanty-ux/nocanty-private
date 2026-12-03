@@ -22,7 +22,7 @@ const areaSections = {
   ['Newsletter', 'Le newsletter inviate e programmate.', ['Oggetto', 'Destinatari con consenso', 'Aperture e clic']],
   ['Email automatiche', 'Le email che partono da sole quando succede qualcosa.', ['Evento', 'Testo', 'Interruttore']],
   ['Social e gruppi', 'Canali collegati e gruppi dove pubblicare a mano.', ['Canale', 'Collegamento', 'Post da pubblicare']],
-  ['Risultati', 'Chi arriva, chi si iscrive, chi paga.', ['Visite', 'Iscrizioni', 'Provenienza di chi paga']]
+  ['Risultati', 'Chi arriva, da dove, e chi si iscrive.', ['Visite', 'Iscrizioni', 'Provenienza']]
  ],
  ia: [
   ['Lavori', 'Quale IA fa ogni lavoro.', ['Lavoro', 'Modello', 'Limite di spesa']],

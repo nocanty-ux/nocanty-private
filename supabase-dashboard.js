@@ -160,7 +160,7 @@ function coachingCard(company, data, admin) {
 }
 function statusFor(id) {
  if (['dashboard', 'coaching', 'iscritti', 'articoli', 'messaggi'].includes(id)) return ['Operativo', 'live'];
- if (id === 'marketing') return ['Console, approvazioni e social', 'live'];
+ if (id === 'marketing') return ['Console, approvazioni, social e risultati', 'live'];
  return ['In costruzione', 'build'];
 }
 function statusElement(id) {
@@ -534,6 +534,7 @@ function moduleSections(id) {
   else if (id === 'marketing' && index === 0) content.append(marketingReviewPanel(true), consoleCard());
   else if (id === 'marketing' && index === 1) content.append(marketingReviewPanel(false));
   else if (id === 'marketing' && index === 4) content.append(socialPanel());
+  else if (id === 'marketing' && index === 5) content.append(resultsPanel());
   else if (id === 'articoli') content.append(articlesPanel());
   else if (id === 'messaggi') content.append(messagesPanel());
   else content.append(plannedPanel(id, definitions[index]));

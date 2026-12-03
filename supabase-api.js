@@ -20,6 +20,8 @@ function createNocantyApi(config, transport = fetch) {
  const table = (method, path, data, extra = {}) => request('/rest/v1/' + path, data, true, method, {Prefer: 'return=representation', ...extra});
  return {
   table,
+  // Funzioni del server Supabase (per esempio i Risultati da Google Analytics), con la sessione dell'utente.
+  fn: (name, data = {}) => request('/functions/v1/' + name, data),
   async login(email, password) {
    const result = await request('/auth/v1/token?grant_type=password', {email,password}, false);
    if (!result?.access_token) throw new Error('Sessione Supabase non disponibile.');
