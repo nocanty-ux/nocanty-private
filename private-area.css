@@ -129,3 +129,5 @@
 .social-item img{width:160px;height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .channel-checks{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:12px 0}
 @media (max-width:640px){.social-item{grid-template-columns:1fr}.social-item img{width:100%;height:auto}}
+
+.private-area .item-cover{display:block;width:100%;max-width:640px;aspect-ratio:3/2;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin:8px 0 12px}

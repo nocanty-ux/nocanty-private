@@ -511,6 +511,13 @@ function itemCard(item, refresh) {
  const body = node('div', item.body);
  body.className = 'review-body';
  card.append(meta, title);
+ if (item.kind === 'article') {
+  if (item.extra?.cover) {
+   const cover = node('img', '');
+   cover.src = item.extra.cover; cover.alt = 'Copertina dell’articolo'; cover.className = 'item-cover'; cover.loading = 'lazy';
+   card.append(cover);
+  } else card.append(node('p', 'Copertina: ChatGPT la sta preparando, compare qui a breve.'));
+ }
  if (item.excerpt) card.append(node('p', item.excerpt));
  card.append(body);
  if (item.status === 'failed' && item.result) card.append(node('p', 'Motivo: ' + item.result));
