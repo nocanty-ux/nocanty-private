@@ -28,7 +28,7 @@ async function fetchIscrizioni() {
 
 const VUOTO = { stato: 'da_contattare', post_settimana: '', piattaforma: 'facebook', nome: '', link: '', lingua: 'it', luogo: '', iscritti: '', privacy: 'privato', regole: '', note: '' }
 
-/** Gruppi e community (Facebook, Telegram, WhatsApp…): Olga partecipa con il suo profilo, l'IA scrive i post, lei li pubblica. */
+/** Gruppi e community (Facebook, Telegram, WhatsApp…): Antonio partecipa con il suo profilo, l'IA scrive i post, lei li pubblica. */
 export default function MarketingGruppi() {
   const qc = useQueryClient()
   const [scheda, setScheda] = useState('pubblicare')
@@ -38,7 +38,7 @@ export default function MarketingGruppi() {
   const pro = pubblico === 'professionisti'
   const { data: gruppiTutti = [] } = useQuery({ queryKey: ['mkt-gruppi'], queryFn: fetchGruppi })
   const { data: postTutti = [] } = useQuery({ queryKey: ['mkt-post-gruppi'], queryFn: fetchPost })
-  // Ogni pubblico ha i suoi gruppi: quelli delle clienti e quelli dei professionisti
+  // Ogni pubblico ha i suoi gruppi: quelli delgli imprenditori e quelli deil pubblico generale
   const gruppi = gruppiTutti.filter(g => (g.pubblico || 'clienti') === pubblico)
   const post = postTutti.filter(p => (p.gruppo?.pubblico || 'clienti') === pubblico)
   const { data: iscritte = {} } = useQuery({ queryKey: ['mkt-gruppi-iscritte'], queryFn: fetchIscrizioni })
@@ -96,7 +96,7 @@ export default function MarketingGruppi() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <PageHeader title={pro ? 'Gruppi dei professionisti' : 'Gruppi e community'}
+      <PageHeader title={pro ? 'Gruppi deil pubblico generale' : 'Gruppi e community'}
         subtitle={pro ? "Gruppi LinkedIn e Facebook di avvocati, mediatori, psicologi…, ordini e associazioni. L'IA li cerca ogni lunedì e scrive i post; tu li approvi e li pubblichi con «Copia e apri»." : "Facebook, Telegram, WhatsApp e altri gruppi, nostri o di altri. L'IA scrive i post nella lingua di ogni gruppo e tu li approvi. Nei gruppi e canali Telegram collegati escono da soli; negli altri li pubblichi tu con «Copia e apri» (quei social non permettono di farlo con un programma)."}
         action={<div className="flex flex-wrap gap-2">
           <Link to="/dashboard/admin/marketing/collegamenti" className="btn-secondary text-sm inline-flex items-center gap-1.5"><Link2 className="w-4 h-4" />Collega nuovo gruppo</Link>

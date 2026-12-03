@@ -721,8 +721,8 @@ export default function AdminBlogEditor() {
                     <div className="card p-5">
                         <label className="block text-xs font-medium uppercase tracking-wider text-gray-600">Per chi è</label>
                         <select value={pubblico} onChange={e => setPubblico(e.target.value)} className="input mt-2 text-sm">
-                            <option value="clienti">Clienti (donne che si separano)</option>
-                            <option value="professionisti">Professionisti</option>
+                            <option value="clienti">Imprenditori (donne che si separano)</option>
+                            <option value="professionisti">Generale</option>
                         </select>
                     </div>
 

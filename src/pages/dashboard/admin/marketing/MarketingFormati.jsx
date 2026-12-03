@@ -9,7 +9,7 @@ import { usaPubblico } from '@/components/admin/SchedeMarketing'
 // I 4 modelli grafici (api/slide.js): l'IA li alterna secondo le percentuali di ogni social
 export const STILI_GRAFICI = [
   { id: 'foto', label: 'Foto vera + titolo', spiega: 'Foto scelta in base al tema, con il titolo sopra' },
-  { id: 'olga', label: 'Olga + frase', spiega: 'Una foto di Olga con un suo pensiero' },
+  { id: 'olga', label: 'Antonio + frase', spiega: 'Una foto di Antonio con un suo pensiero' },
   { id: 'carosello', label: 'Carosello', spiega: '5–7 slide di consigli, la prima con foto' },
   { id: 'citazione', label: 'Frase su bordeaux', spiega: 'Una frase grande sui colori del sito' },
 ]
@@ -53,7 +53,7 @@ export default function MarketingFormati() {
       try { return JSON.parse(data?.valore || '{}') } catch { return {} }
     },
   })
-  const { data: fotoOlga = [] } = useQuery({
+  const { data: fotoAntonio = [] } = useQuery({
     queryKey: ['foto-olga'],
     queryFn: async () => (await supabase.storage.from('risorse').list('olga', { sortBy: { column: 'created_at', order: 'desc' } })).data?.filter(f => f.name !== '.emptyFolderPlaceholder') || [],
   })
@@ -91,7 +91,7 @@ export default function MarketingFormati() {
 
   return (
     <div className="max-w-5xl space-y-5">
-      <PageHeader title={pro ? 'Formati dei post · professionisti' : 'Formati dei post'} subtitle={pro ? "Come devono essere fatti i post per i professionisti, social per social. L'IA li rilegge ogni lunedì." : "Come deve essere fatto ogni post, social per social. L'IA rilegge queste regole ogni lunedì quando prepara la settimana."} action={<button onClick={salva} className="btn-primary">Salva</button>} />
+      <PageHeader title={pro ? 'Formati dei post · professionisti' : 'Formati dei post'} subtitle={pro ? "Come devono essere fatti i post per il pubblico generale, social per social. L'IA li rilegge ogni lunedì." : "Come deve essere fatto ogni post, social per social. L'IA rilegge queste regole ogni lunedì quando prepara la settimana."} action={<button onClick={salva} className="btn-primary">Salva</button>} />
 
       <div className="card p-6">
         <h2 className="font-semibold text-gray-900">I 4 modelli grafici</h2>
@@ -109,14 +109,14 @@ export default function MarketingFormati() {
       <div className="card p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-semibold text-gray-900">Foto di Olga</h2>
-            <p className="mt-1 text-sm text-gray-600">Le usa il modello «Olga + frase». Meglio foto verticali, luminose, con il viso ben visibile. Più foto ci sono, meno si ripetono.</p>
+            <h2 className="font-semibold text-gray-900">Foto di Antonio</h2>
+            <p className="mt-1 text-sm text-gray-600">Le usa il modello «Antonio + frase». Meglio foto verticali, luminose, con il viso ben visibile. Più foto ci sono, meno si ripetono.</p>
           </div>
           <label className="btn-secondary inline-flex cursor-pointer items-center gap-2 text-sm"><Upload className="h-4 w-4" />{carico ? 'Carico…' : 'Carica foto'}<input type="file" accept="image/*" multiple className="hidden" onChange={caricaFoto} /></label>
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          {fotoOlga.length === 0 && <p className="flex items-center gap-2 text-sm text-gray-500"><ImageIcon className="h-4 w-4" />Nessuna foto caricata: finché è vuoto si usa la foto di Olga del sito.</p>}
-          {fotoOlga.map(x => (
+          {fotoAntonio.length === 0 && <p className="flex items-center gap-2 text-sm text-gray-500"><ImageIcon className="h-4 w-4" />Nessuna foto caricata: finché è vuoto si usa la foto di Antonio del sito.</p>}
+          {fotoAntonio.map(x => (
             <div key={x.name} className="group relative">
               <img src={urlFoto(x.name)} alt="" className="h-28 w-24 rounded-lg border border-gray-200 object-cover" />
               <button onClick={() => togliFoto(x.name)} title="Togli" className="absolute right-1 top-1 hidden rounded bg-white/90 p-1 text-red-600 group-hover:block"><Trash2 className="h-3.5 w-3.5" /></button>

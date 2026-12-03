@@ -11,7 +11,7 @@ const LINGUE = { it: '🇮🇹 Italiano', en: '🇬🇧 English', fr: '🇫🇷 
 const vuota = tipo => ({ tipo, lingua: 'it', titolo: '', autore: '', testo: '', copertina_url: '', link: '', durata: '', consenso: false, pubblicato: false, ordine: 0 })
 const AIUTO = {
   testimonianza: { autore: 'Chi la racconta (es. «Anna, 38 anni, Milano» o «Testimonianza anonima»)', testo: 'La storia, con le sue parole' },
-  lettera: { autore: 'Firma (es. «Olga»)', testo: 'Il testo della lettera' },
+  lettera: { autore: 'Firma (es. «Antonio»)', testo: 'Il testo della lettera' },
   audiolibro: { autore: 'Autore o voce', testo: 'Descrizione breve' },
 }
 

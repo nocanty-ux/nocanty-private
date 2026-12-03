@@ -27,7 +27,7 @@ export const SEZIONI_MARKETING = {
   },
   gruppi: {
     clienti: [{ to: `${B}/marketing/gruppi`, label: 'Gruppi degli imprenditori' }],
-    professionisti: [{ to: `${P}/gruppi`, label: 'Gruppi dell’Academy' }],
+    professionisti: [{ to: `${P}/gruppi`, label: 'Gruppi del pubblico generale' }],
   },
   risultati: {
     clienti: [
@@ -60,7 +60,7 @@ export const SEZIONI_MARKETING = {
   },
 }
 
-/** Pubblico della pagina aperta: le pagine /marketing/pro/… e quelle in comune aperte con ?p=pro sono dei professionisti */
+/** Pubblico della pagina aperta: le pagine /marketing/pro/… e quelle in comune aperte con ?p=pro sono deil pubblico generale */
 export function usaPubblico() {
   const { pathname, search } = useLocation()
   return pathname.startsWith(P) || new URLSearchParams(search).get('p') === 'pro' ? 'professionisti' : 'clienti'
@@ -78,7 +78,7 @@ export default function SchedeMarketing({ sezione, children }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-xl bg-gray-100 p-1">
-          {[['clienti', 'Imprenditori', Heart], ['professionisti', 'Academy', Briefcase]].map(([k, l, I]) => (
+          {[['clienti', 'Imprenditori', Heart], ['professionisti', 'Generale', Briefcase]].map(([k, l, I]) => (
             <Link key={k} to={SEZIONI_MARKETING[sezione][k][0].to}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ${pubblico === k ? (k === 'clienti' ? 'bg-white text-bordeaux-700 shadow-sm' : 'bg-white text-sky-700 shadow-sm') : 'text-gray-500 hover:text-gray-800'}`}>
               <I className="h-4 w-4" />{l}

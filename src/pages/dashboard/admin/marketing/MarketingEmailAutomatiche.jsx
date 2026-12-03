@@ -7,17 +7,17 @@ import { PageHeader } from '@/components/shared'
 
 const LINGUE = [['it', '🇮🇹 Italiano'], ['en', '🇬🇧 English'], ['fr', '🇫🇷 Français'], ['ru', '🇷🇺 Русский']]
 const GRUPPI = [
-  ['clienti', 'Alle clienti', Heart], ['tutti', 'Alle clienti e ai professionisti', Users],
-  ['newsletter', 'A tutte le iscritte alla newsletter', Mail],
+  ['clienti', 'Algli imprenditori', Heart], ['tutti', 'Algli imprenditori e ail pubblico generale', Users],
+  ['newsletter', 'A tutte gli iscritti alla newsletter', Mail],
   ['contatti', 'A chi chiede una guida gratuita (senza account)', Download],
   ['serie', "Serie di newsletter per chi ha lasciato l'email (portano all'iscrizione)", Send],
   ['dopo', "Dopo l'iscrizione: chi si ferma a metà, consulenza, recensioni, passaparola", Gift],
-  ['professionisti', 'Ai professionisti', Briefcase],
-  ['serie_pro', 'Professionisti: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
+  ['professionisti', 'Ail pubblico generale', Briefcase],
+  ['serie_pro', 'Generale: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
   ['staff', 'Allo staff', ShieldCheck],
 ]
 const VAR = { nome: 'nome di chi riceve', con: "l'altra persona", quando: 'data e ora', prodotto: 'cosa ha comprato', titolo: 'titolo', fino: 'data di scadenza', importo: 'importo', guida: 'titolo della guida', estratto: "riassunto dell'articolo", sconto: 'percentuale di sconto', voto: 'stelle', messaggio: "il messaggio scritto nell'invito", mesi: 'mesi gratis' }
-const ESEMPIO = { nome: 'Lucia', con: 'Avv. Maria Rossi', quando: 'venerdì 27 novembre, 10:30', prodotto: 'Consulenza con Olga', titolo: 'Domanda sui documenti', fino: '28 dicembre 2026', importo: '49,00 €', guida: 'I documenti da preparare prima di separarti', estratto: 'Cosa cambia per il permesso di soggiorno quando ti separi, e cosa fare subito.', sconto: '10%', voto: '5', messaggio: 'Ciao, con Divorzio Facile aiutiamo donne che si separano a trovare professionisti seri: mi piacerebbe che ci fossi anche tu.', mesi: '1' }
+const ESEMPIO = { nome: 'Lucia', con: 'Avv. Maria Rossi', quando: 'venerdì 27 novembre, 10:30', prodotto: 'Consulenza con Antonio', titolo: 'Domanda sui documenti', fino: '28 dicembre 2026', importo: '49,00 €', guida: 'I documenti da preparare prima di separarti', estratto: 'Cosa cambia per il permesso di soggiorno quando ti separi, e cosa fare subito.', sconto: '10%', voto: '5', messaggio: 'Ciao, con Divorzio Facile aiutiamo donne che si separano a trovare professionisti seri: mi piacerebbe che ci fossi anche tu.', mesi: '1' }
 const riempi = t => (t || '').replace(/\{([a-z_]+)\}/g, (_, k) => ESEMPIO[k] ?? '')
 
 function Interruttore({ acceso, onChange, disabled }) {

@@ -43,7 +43,7 @@ export default function MarketingPassaparola() {
         <h2 className="font-semibold text-gray-900">Eventi nelle email</h2>
         <label className="flex items-start gap-3 text-sm text-gray-700">
           <input type="checkbox" checked={(v.eventi_in_email ?? 'si') !== 'no'} onChange={e => setV(x => ({ ...x, eventi_in_email: e.target.checked ? 'si' : 'no' }))} className="mt-0.5" />
-          <span>Aggiungi in fondo alle newsletter e alle email il riquadro «Eventi». A chi non è iscritta dice che sono riservati alle iscritte e invita a iscriversi; alle iscritte propone di farsi avvisare.</span>
+          <span>Aggiungi in fondo alle newsletter e alle email il riquadro «Eventi». A chi non è iscritta dice che sono riservati algli iscritti e invita a iscriversi; algli iscritti propone di farsi avvisare.</span>
         </label>
       </div>
       <button onClick={salva} className="btn-primary">Salva</button>

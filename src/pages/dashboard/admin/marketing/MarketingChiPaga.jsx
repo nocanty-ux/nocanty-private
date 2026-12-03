@@ -7,14 +7,14 @@ const NOMI = { diretto: 'Diretto (scrive l\'indirizzo)', google: 'Google', faceb
 const euro = n => Number(n || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })
 const perc = (a, b) => b ? `${Math.round((a / b) * 100)}%` : '–'
 
-/** Marketing → Chi paga: da dove arrivano le clienti che pagano (fonte e pagina del primo contatto). Lo legge anche l'IA. */
+/** Marketing → Chi paga: da dove arrivano gli imprenditori che pagano (fonte e pagina del primo contatto). Lo legge anche l'IA. */
 export default function MarketingChiPaga() {
   const [giorni, setGiorni] = useState(90)
   const { data: d, isLoading } = useQuery({ queryKey: ['chi-paga', giorni], queryFn: async () => (await supabase.rpc('marketing_chi_paga', { p_giorni: giorni })).data })
   const tot = d?.totale || {}
   return (
     <div className="space-y-6">
-      <PageHeader title="Chi paga" subtitle="Da dove arrivano le clienti che pagano, non solo le visite. Ogni settimana lo legge anche l'IA per decidere su cosa puntare." />
+      <PageHeader title="Chi paga" subtitle="Da dove arrivano gli imprenditori che pagano, non solo le visite. Ogni settimana lo legge anche l'IA per decidere su cosa puntare." />
       <div className="flex gap-2">
         {[[30, '30 giorni'], [90, '3 mesi'], [365, '1 anno']].map(([g, l]) => (
           <button key={g} onClick={() => setGiorni(g)} className={`rounded-full px-4 py-1.5 text-sm font-medium ${giorni === g ? 'bg-bordeaux-700 text-white' : 'bg-white text-gray-600 ring-1 ring-gray-200'}`}>{l}</button>
@@ -35,7 +35,7 @@ export default function MarketingChiPaga() {
               <p className="mt-2 text-sm text-gray-600">Iscritte con il link di un'amica: <strong>{d?.passaparola?.invitate ?? 0}</strong> · hanno pagato: <strong>{d?.passaparola?.paganti ?? 0}</strong></p>
             </div>
             <div className="card p-5">
-              <h2 className="font-semibold text-gray-900">Professionisti</h2>
+              <h2 className="font-semibold text-gray-900">Generale</h2>
               {!(d?.professionisti || []).length ? <p className="mt-2 text-sm text-gray-400">Nessun professionista nel periodo.</p> : (
                 <ul className="mt-2 space-y-1 text-sm text-gray-700">{d.professionisti.map(p => <li key={p.fonte}>{NOMI[p.fonte] || p.fonte}: {p.iscritti} iscritti, {p.abbonati} abbonati</li>)}</ul>
               )}

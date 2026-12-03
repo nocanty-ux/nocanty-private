@@ -15,7 +15,7 @@ const STATI = {
   programmata: ['Programmata', 'bg-blue-100 text-blue-700'], in_invio: ['In invio', 'bg-blue-100 text-blue-700'],
   inviata: ['Inviata', 'bg-green-100 text-green-700'], scartata: ['Scartata', 'bg-gray-100 text-gray-500'],
 }
-const DESTINATARI = { clienti: 'Clienti', professionisti: 'Professionisti', tutti: 'Clienti e professionisti' }
+const DESTINATARI = { clienti: 'Imprenditori', professionisti: 'Generale', tutti: 'Imprenditori e professionisti' }
 const perc = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—')
 
 function useIscritti() {
@@ -42,10 +42,10 @@ function Elenco() {
   const tot = inviate.reduce((a, c) => ({ n: a.n + c.n_inviate, o: a.o + c.n_aperte, k: a.k + c.n_click }), { n: 0, o: 0, k: 0 })
   return (
     <div className="space-y-6">
-      <PageHeader title="Email" subtitle="Newsletter alle iscritte che hanno dato il consenso. Claude prepara quella della settimana, tu approvi."
+      <PageHeader title="Email" subtitle="Newsletter algli iscritti che hanno dato il consenso. Claude prepara quella della settimana, tu approvi."
         action={<button className="btn-primary inline-flex items-center gap-2 text-sm" onClick={() => navigate('nuova')}><Plus className="w-4 h-4" />Nuova email</button>} />
       <div className="grid gap-4 sm:grid-cols-4">
-        {[['Iscritte alla newsletter', `${iscritti.clienti ?? 0} / ${iscritti.totale_clienti ?? 0}`], ['Professionisti iscritti', `${iscritti.professionisti ?? 0} / ${iscritti.totale_professionisti ?? 0}`],
+        {[['Iscritte alla newsletter', `${iscritti.clienti ?? 0} / ${iscritti.totale_clienti ?? 0}`], ['Generale iscritti', `${iscritti.professionisti ?? 0} / ${iscritti.totale_professionisti ?? 0}`],
           ['Aperture medie', perc(tot.o, tot.n)], ['Clic medi', perc(tot.k, tot.n)]].map(([l, v]) => (
           <div key={l} className="card p-5"><p className="text-sm text-gray-500">{l}</p><p className="mt-2 text-2xl font-bold text-gray-900">{v}</p>
             {l === 'Iscritte alla newsletter' && <Link to="../../newsletter" relative="path" className="mt-1 inline-block text-xs text-brand-700 hover:underline">+ {iscritti.soloEmail ?? 0} solo email · vedi l'elenco</Link>}</div>

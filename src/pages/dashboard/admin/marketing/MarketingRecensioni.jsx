@@ -27,7 +27,7 @@ export default function MarketingRecensioni() {
   })
   return (
     <div className="space-y-5">
-      <PageHeader title="Recensioni" subtitle="Arrivano il giorno dopo la consulenza con Olga. Le approvi qui: se la cliente ha dato il consenso puoi pubblicarle sul sito, dove diventano testimonianze (Home e Risorse)." />
+      <PageHeader title="Recensioni" subtitle="Arrivano il giorno dopo la consulenza con Antonio. Le approvi qui: se la cliente ha dato il consenso puoi pubblicarle sul sito, dove diventano testimonianze (Home e Risorse)." />
       {conteggi.tot > 0 && <p className="flex items-center gap-2 text-sm text-gray-600"><Stelle n={Math.round(conteggi.media)} /> media {conteggi.media} su {conteggi.tot} recensioni</p>}
       <div className="flex flex-wrap gap-2">
         {STATI.map(([s, l]) => (
@@ -77,7 +77,7 @@ function Scheda({ r }) { // eslint-disable-line react/prop-types
           <p className="mt-2 text-sm text-gray-500">{r.pubblicabile ? <>Si può pubblicare, firmata «{r.firma || 'Anonima'}»</> : <span className="inline-flex items-center gap-1"><Lock className="h-3.5 w-3.5" />Non vuole che sia pubblicata</span>}</p>
         </>
       )}
-      {r.voto <= 2 && r.stato === 'in_attesa' && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Recensione bassa: meglio che Olga le scriva di persona prima di decidere.{r.persona?.email && <> <a href={`mailto:${r.persona.email}`} className="font-medium underline">Scrivile</a></>}</p>}
+      {r.voto <= 2 && r.stato === 'in_attesa' && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Recensione bassa: meglio che Antonio le scriva di persona prima di decidere.{r.persona?.email && <> <a href={`mailto:${r.persona.email}`} className="font-medium underline">Scrivile</a></>}</p>}
       {r.stato === 'in_attesa' && (
         <div className="mt-4 flex flex-wrap gap-2">
           {r.pubblicabile && r.testo && (modifica

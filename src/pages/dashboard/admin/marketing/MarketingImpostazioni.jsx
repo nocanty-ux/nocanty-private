@@ -36,12 +36,12 @@ export default function MarketingImpostazioni() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <PageHeader title={pro ? 'Regole per i contenuti · professionisti' : 'Impostazioni marketing'} subtitle={pro ? "Le regole che l'IA segue quando scrive per avvocati, mediatori, psicologi e gli altri professionisti" : "Le regole che l'IA segue quando scrive articoli, post e newsletter"}
+      <PageHeader title={pro ? 'Regole per i contenuti · professionisti' : 'Impostazioni marketing'} subtitle={pro ? "Le regole che l'IA segue quando scrive per avvocati, mediatori, psicologi e gli altril pubblico generale" : "Le regole che l'IA segue quando scrive articoli, post e newsletter"}
         action={!pro && <button onClick={() => rigenera.mutate()} disabled={rigenera.isPending} className="btn-secondary text-sm inline-flex items-center gap-2"><RefreshCw className="w-4 h-4" />Ricostruisci il sito ora</button>} />
 
       <div className="card p-5 space-y-2">
         <label className="block text-sm font-semibold text-gray-900">Linee editoriali</label>
-        <p className="text-xs text-gray-500">{pro ? 'Tono professionale, cosa offriamo ai professionisti, cosa non promettere. L\'IA le rilegge ogni lunedì prima di scrivere per i professionisti.' : 'Tono, temi da trattare o evitare, a chi parliamo. L\'IA le rilegge ogni lunedì prima di scrivere.'}</p>
+        <p className="text-xs text-gray-500">{pro ? 'Tono professionale, cosa offriamo ail pubblico generale, cosa non promettere. L\'IA le rilegge ogni lunedì prima di scrivere per il pubblico generale.' : 'Tono, temi da trattare o evitare, a chi parliamo. L\'IA le rilegge ogni lunedì prima di scrivere.'}</p>
         <textarea className="input min-h-[260px] text-sm" value={v[LINEE] || ''} onChange={e => setV({ ...v, [LINEE]: e.target.value })} />
       </div>
 
