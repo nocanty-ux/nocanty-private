@@ -65,6 +65,7 @@ async function run(operation, control, loginAttempt = false) {
 }
 const worksheetLabels = {
  6: ['Quali azioni concrete realizzerai, entro quando e con quali responsabilità?', 'Come verificherai i progressi e come affronterai ostacoli e correzioni?'],
+ 1: ['Quale mercato ricco hai individuato e quanto vale la spesa che già esiste?', 'Quali segnali mostrano che la domanda c’è già e perché pensi di poterci entrare?'],
  2: ['Quale micronicchia hai scelto?', 'Perché vale la pena approfondirla?'],
  3: ['Quale problema concreto vuoi risolvere per la tua micronicchia?', 'Quale soluzione proponi e come verificherai che funzioni?'],
  5: ['Come raggiungerai i clienti della micronicchia e con quale offerta?', 'Quali passaggi porteranno dalla prima richiesta alla vendita e come ne misurerai i risultati?'],
@@ -118,6 +119,19 @@ function workEditor(company, record, admin) {
  if (admin) action('Richiedi modifica', 'return');
  return box;
 }
+function archiveList(archive) {
+ const box = node('details', '');
+ box.className = 'work-archive';
+ box.append(node('summary', 'Schede approvate (' + archive.length + ')'));
+ for (const entry of archive) {
+  const item = node('section', '');
+  const [first, second] = worksheetLabels[entry.stage] || ['', ''];
+  item.append(node('h3', entry.stage + ' · ' + (phases[entry.stage - 1] || '')),
+   node('strong', first), node('p', entry.description), node('strong', second), node('p', entry.rationale));
+  box.append(item);
+ }
+ return box;
+}
 function coachingCard(company, data, admin) {
  const card = section('Business Coaching');
  if (!data.coaching.length) card.append(node('p', 'Nessun percorso assegnato.'));
@@ -140,6 +154,7 @@ function coachingCard(company, data, admin) {
   }
   card.append(row);
   if (hasWorksheet && (admin || data.role === 'client')) card.append(workEditor(company, record, admin));
+  if (record.archive?.length) card.append(archiveList(record.archive));
  }
  return card;
 }

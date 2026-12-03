@@ -30,7 +30,7 @@ function createNocantyApi(config, transport = fetch) {
   companies: () => rpc('companies'),
   dashboard: company => rpc('dashboard', {p_company: company}),
   addContact: (company, name) => rpc('add_contact', {p_company: company,p_name: name}),
-  editWork: (company, record, action, description, rationale, feedback) => rpc({2: 'edit_niche', 3: 'edit_solution', 4: 'edit_structure', 5: 'edit_commercial', 6: 'edit_action'}[record.stage], {
+  editWork: (company, record, action, description, rationale, feedback) => rpc({1: 'edit_market', 2: 'edit_niche', 3: 'edit_solution', 4: 'edit_structure', 5: 'edit_commercial', 6: 'edit_action'}[record.stage], {
    p_company: company, p_user: record.user_id, p_action: action, p_revision: record.work?.revision ?? 0,
    p_description: description, p_rationale: rationale, p_feedback: feedback
   }),

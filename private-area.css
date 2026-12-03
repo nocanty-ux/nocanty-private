@@ -77,3 +77,9 @@
 @media(max-width:760px){.private-area .shell{display:block}.private-area #private-sidebar{display:none;position:fixed;top:75px;left:0;width:min(88vw,300px);height:calc(100dvh - 75px);z-index:5;box-shadow:10px 0 50px #0005}.private-area #private-sidebar.open{display:flex}.private-area #area-menu{display:block}.private-area header{position:sticky;top:0;z-index:6;min-height:75px;background:var(--bg);padding:10px 15px}.private-area #area-crumb{display:none}.private-area main{padding:22px 16px}.private-area .area-metrics{grid-template-columns:1fr}.private-area .page-heading{display:block}.private-area .page-heading>span{display:inline-block;margin-top:10px}.private-area .access-layout{grid-template-columns:1fr;padding:25px 20px;gap:25px}.private-area .access-intro h1{font-size:2.8rem}.private-area .access-rule,.private-area .access-caption{display:none}.private-area #sign-in{padding:25px}.private-area .row{flex-wrap:wrap}.private-area .controls{gap:6px}.private-area .controls select{max-width:160px}}
 
 @media(max-width:400px){.private-area .controls{flex-wrap:nowrap}.private-area .controls select{max-width:130px;padding:10px 6px}.private-area .controls button{padding:10px}.private-area #area-menu{padding:10px}}
+.work-archive { margin-top: 1rem; border-top: 1px solid var(--line, rgba(127,127,127,.25)); padding-top: .75rem; }
+.work-archive summary { cursor: pointer; font-weight: 600; }
+.work-archive section { margin-top: 1rem; }
+.work-archive h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.work-archive strong { display: block; margin-top: .5rem; font-size: .9rem; }
+.work-archive p { margin: .25rem 0 0; white-space: pre-wrap; }
