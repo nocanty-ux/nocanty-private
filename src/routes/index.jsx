@@ -56,7 +56,7 @@ const router = createBrowserRouter([
       { path: 'allarmi', element: <AdminAllarmi /> },
       { path: 'newsletter', element: <AdminNewsletter /> },
       { path: 'messaggi', element: C('Messaggi dal sito') },
-      { path: 'idee', element: C('Idee da valutare') },
+      { path: 'idee', element: C('Coaching', 'I progetti che le persone ti propongono dal sito, da valutare.') },
       { path: 'academy', element: C('Academy') },
       // Amministrazione
       { path: 'contabilita', element: C('Incassi e pagamenti') },
