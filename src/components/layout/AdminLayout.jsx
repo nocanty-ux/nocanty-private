@@ -15,7 +15,7 @@ import { getInitials, fullName } from '@/lib/utils'
 import { UserCog, ShieldOff, Mail, Sparkles, FileText, MonitorDot, Lightbulb, GraduationCap, Bot, Video, FolderOpen } from 'lucide-react'
 import { puo } from '@/lib/permessi'
 
-function NavItem({ to, icon: Icon, label, end = false, anche, n = 0 }) {
+function NavItem({ to, icon: Icon, label, end = false, anche, n = 0, giallo = 0 }) {
   const { pathname } = useLocation()
   const base = to.replace(/\/(marketing.*|blog.*)$/, '')
   const extra = (anche || []).some(p => pathname === base + p || pathname.startsWith(base + p + '/'))
@@ -29,7 +29,8 @@ function NavItem({ to, icon: Icon, label, end = false, anche, n = 0 }) {
     >
       <Icon className="w-4 h-4 shrink-0" />
       <span className="flex-1">{label}</span>
-      {n > 0 && <span className="ml-auto min-w-[1.25rem] rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-white">{n > 99 ? '99+' : n}</span>}
+      {giallo > 0 && <span className="ml-auto min-w-[1.25rem] rounded-full bg-amber-400 px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-amber-950">{giallo}</span>}
+      {n > 0 && <span className={`${giallo > 0 ? 'ml-1' : 'ml-auto'} min-w-[1.25rem] rounded-full ${to.endsWith('/allarmi') ? 'bg-red-600' : 'bg-bordeaux-700'} px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-white`}>{n > 99 ? '99+' : n}</span>}
     </NavLink>
   )
 }
@@ -121,7 +122,7 @@ export default function AdminLayout({ isManager = false }) {
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {gruppiVisibili.map((g, i) => {
-          if (!g.titolo) return g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} />)
+          if (!g.titolo) return g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} giallo={contatori[v.conta + '_gialli'] || 0} />)
           const contieneAttiva = g.voci.some(attiva)
           const aperto = contieneAttiva || !chiusi.includes(g.id)
           return (
@@ -132,7 +133,7 @@ export default function AdminLayout({ isManager = false }) {
                   {!aperto && g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0) > 0 && <span className="rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white normal-case tracking-normal">{g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0)}</span>}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${aperto ? '' : '-rotate-90'} ${contieneAttiva ? 'opacity-30' : ''}`} />
               </button>
-              {aperto && <div className="mt-0.5 space-y-0.5">{g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} />)}</div>}
+              {aperto && <div className="mt-0.5 space-y-0.5">{g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} giallo={contatori[v.conta + '_gialli'] || 0} />)}</div>}
             </div>
           )
         })}
