@@ -56,13 +56,13 @@ export default function AdminLayout({ isManager = false }) {
       { to: `${base}/contabilita`, icon: Wallet, label: 'Incassi e pagamenti', permesso: 'contabilita' },
     ] },
     { id: 'marketing', titolo: 'Marketing', voci: [
-      { to: `${base}/marketing/console`, icon: MonitorDot, label: 'Console marketing', permesso: 'marketing' },
-      { to: `${base}/marketing/ia`, icon: Sparkles, label: 'Marketing automatico IA', permesso: 'marketing' },
+      { to: `${base}/marketing/console`, icon: MonitorDot, label: 'Console marketing', permesso: 'marketing', conta: 'console' },
+      { to: `${base}/marketing/ia`, icon: Sparkles, label: 'Marketing automatico IA', permesso: 'marketing', conta: 'ia' },
       { to: `${base}/marketing/ia-pro`, icon: Sparkles, label: 'Marketing automatico Academy IA', permesso: 'marketing' },
       { to: `${base}/marketing/in-attesa`, icon: FileText, label: 'Contenuti', permesso: 'marketing', conta: 'contenuti', anche: ['/blog', '/marketing/social', '/marketing/email', '/marketing/email-automatiche', '/marketing/risorse', '/marketing/recensioni', '/marketing/pro/in-attesa', '/marketing/pro/blog', '/marketing/pro/social', '/marketing/pro/newsletter', '/marketing/pro/benvenuto'] },
       { to: `${base}/marketing/gruppi`, icon: Users, label: 'Gruppi e community', permesso: 'marketing', conta: 'gruppi', anche: ['/marketing/pro/gruppi'] },
       { to: `${base}/marketing`, icon: BarChart3, label: 'Risultati', end: true, permesso: 'marketing', anche: ['/marketing/statistiche', '/marketing/google', '/marketing/chi-paga', '/marketing/pro$', '/marketing/pro/collega', '/marketing/pro/pubblicita'] },
-      { to: `${base}/marketing/impostazioni`, icon: SlidersHorizontal, label: 'Impostazioni marketing', permesso: 'marketing', anche: ['/marketing/canali', '/marketing/collegamenti', '/marketing/passaparola', '/marketing/formati', '/marketing/pro/regole', '/marketing/pro/formati', '/marketing/pro/premio'] },
+      { to: `${base}/marketing/impostazioni`, icon: SlidersHorizontal, label: 'Impostazioni marketing', permesso: 'marketing', conta: 'impostazioni', anche: ['/marketing/canali', '/marketing/collegamenti', '/marketing/passaparola', '/marketing/formati', '/marketing/pro/regole', '/marketing/pro/formati', '/marketing/pro/premio'] },
     ] },
     { id: 'ia', titolo: 'IA', voci: [
       { to: `${base}/ia`, icon: Bot, label: 'IA e crediti', permesso: 'impostazioni' },
