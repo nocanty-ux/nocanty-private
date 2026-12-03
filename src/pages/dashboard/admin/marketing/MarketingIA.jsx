@@ -187,14 +187,25 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
             <h2 className="text-base font-semibold text-gray-900">Quanto al massimo</h2>
             <p className="text-xs text-gray-500">L'IA decide quanto e quando pubblicare, senza superare questi limiti.</p>
           </div>
-          {[['articoli', 'Articoli a settimana', 0, 5], ['newsletter', pro ? 'Newsletter ogni 2 settimane' : 'Newsletter a settimana', 0, 1], ['post_giorno', 'Post al giorno per canale', 0, 3], ...(pro ? [['post_settimana', 'Post a settimana per canale', 0, 7]] : [])].map(([k, l, min, max]) => (
+          {[['articoli', 'Articoli a settimana', 0, 5], ['newsletter', pro ? 'Newsletter ogni 2 settimane' : 'Newsletter a settimana', 0, 1], ...(pro ? [['post_settimana', 'Post a settimana per canale', 0, 7]] : [])].map(([k, l, min, max]) => (
             <div key={k} className="flex items-center gap-3 border-t border-gray-100 pt-3">
               <p className="flex-1 text-sm text-gray-900">{l}</p>
               <input type="number" min={min} max={max} className="input !w-20 text-sm text-center" value={v.limiti[k]}
                 onChange={e => imposta('limiti', { ...v.limiti, [k]: Math.max(min, Math.min(max, Number(e.target.value) || 0)) })} />
             </div>
           ))}
-          <p className="text-xs text-gray-400 border-t border-gray-100 pt-3">I post vanno solo sui canali collegati in Impostazioni → Canali social.{pro && ' L’Academy pubblicano meno: al massimo la metà dei post delgli imprenditori, e mai a meno di 2 ore da un post per gli imprenditori.'}</p>
+          <p className="border-t border-gray-100 pt-3 text-sm font-medium text-gray-900">Post al giorno, social per social</p>
+          {[['facebook', 'Facebook'], ['instagram', 'Instagram'], ['linkedin', 'LinkedIn'], ['tiktok', 'TikTok']].map(([k, l]) => {
+            const val = v.limiti.post_canale?.[k] ?? v.limiti.post_giorno ?? 1
+            return (
+              <div key={k} className="flex items-center gap-3 border-t border-gray-100 pt-3">
+                <p className="flex-1 text-sm text-gray-900">{l}</p>
+                <input type="number" min={0} max={5} className="input !w-20 text-sm text-center" value={val}
+                  onChange={e => imposta('limiti', { ...v.limiti, post_canale: { ...(v.limiti.post_canale || {}), [k]: Math.max(0, Math.min(5, Number(e.target.value) || 0)) } })} />
+              </div>
+            )
+          })}
+          <p className="text-xs text-gray-400 border-t border-gray-100 pt-3">0 = nessun post su quel social. I post vanno solo sui canali collegati in Impostazioni → Canali social.{pro && ' L’Academy pubblica meno: al massimo la metà dei post degli Imprenditori, e mai a meno di 2 ore da un post per gli Imprenditori.'}</p>
         </div>
       </div>
       <button onClick={() => salva.mutate(v)} disabled={salva.isPending} className="btn-primary">Salva obiettivi e limiti</button>

@@ -243,6 +243,7 @@ Deno.serve(async req => {
       // Lingue attive: la prima è la principale (articoli e newsletter in tutte; social nelle lingue del canale)
       lingue: LINGUE,
       // modalita "ia": l'IA decide argomenti, canali, giorni e orari; "calendario": segue piano_settimana deciso da Antonio
+      // limiti.post_canale = { facebook, instagram, linkedin, tiktok }: post al giorno su ciascun social (se manca vale post_giorno; 0 = niente post lì)
       modalita: ia.attivo ? 'ia' : 'calendario',
       marketing_ia: ia,
       // Lo stesso per l'Academy (pubblico «professionisti»): interruttore, obiettivi, limiti (anche post_settimana per canale), note
@@ -404,10 +405,10 @@ Deno.serve(async req => {
     const nArt = new Set(arts.map(a => a.gruppo)).size
     if (lim.articoli != null && nArt > Number(lim.articoli)) errori.push(`${nome}: troppi articoli (${nArt}, massimo ${lim.articoli} a settimana)`)
     if (lim.newsletter != null && nl && Number(lim.newsletter) < 1) errori.push(`${nome}: la newsletter è disattivata nei limiti`)
-    if (lim.post_giorno != null) {
+    if (lim.post_giorno != null || lim.post_canale) {
       const conta: Record<string, number> = {}
       for (const p of posts) { const k = `${p.canale}|${String(p.programmato_il).slice(0, 10)}|${p.lingua}`; conta[k] = (conta[k] || 0) + 1 }
-      for (const [k, n] of Object.entries(conta)) if (n > Number(lim.post_giorno)) errori.push(`${nome}: troppi post (${n} su ${k.replaceAll('|', ' ')}, massimo ${lim.post_giorno} al giorno per canale)`)
+      for (const [k, n] of Object.entries(conta)) { const m = Number(lim.post_canale?.[k.split('|')[0]] ?? lim.post_giorno); if (n > m) errori.push(`${nome}: troppi post (${n} su ${k.replaceAll('|', ' ')}, massimo ${m} al giorno su questo social)`) }
     }
     if (lim.post_settimana != null) {
       const conta: Record<string, number> = {}
