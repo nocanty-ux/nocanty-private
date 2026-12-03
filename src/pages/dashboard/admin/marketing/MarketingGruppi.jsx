@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { usaPubblico } from '@/components/admin/SchedeMarketing'
 import { formatQuando } from '@/lib/marketing'
-import BadgePiattaforma from '@/components/admin/BadgePiattaforma'
+import BadgePiattaforma, { coloreSocial } from '@/components/admin/BadgePiattaforma'
 import { PIATTAFORME, LINGUE_GRUPPI, STATI_GRUPPO, messaggioAmministratore } from '@/lib/gruppi'
 
 async function fetchGruppi() {
@@ -125,7 +125,7 @@ export default function MarketingGruppi() {
             const pronto = new Date(p.dal) <= new Date()
             const auto = p.gruppo?.collegato
             return (
-              <div key={p.id} className="card p-4 space-y-3">
+              <div key={p.id} className="card p-4 space-y-3" style={coloreSocial(p.gruppo?.piattaforma)}>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <BadgePiattaforma piattaforma={p.gruppo?.piattaforma} />
                   <span className="font-semibold text-gray-900">{p.gruppo?.nome}</span>
@@ -191,7 +191,7 @@ export default function MarketingGruppi() {
           </div>
           {proposti.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Nessun gruppo nuovo da valutare. La prossima ricerca è lunedì.</div>}
           {proposti.map(g => (
-            <div key={g.id} className="card p-4 flex flex-wrap items-start gap-3">
+            <div key={g.id} className="card p-4 flex flex-wrap items-start gap-3" style={coloreSocial(g.piattaforma)}>
               <div className="flex-1 min-w-[240px]">
                 <div className="flex flex-wrap items-center gap-2"><BadgePiattaforma piattaforma={g.piattaforma} />
                 <a href={g.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-gray-900 hover:text-bordeaux-700">{g.nome}<ExternalLink className="w-3 h-3" /></a></div>
@@ -249,7 +249,7 @@ export default function MarketingGruppi() {
                 <tbody className="divide-y divide-gray-100">
                   {elenco.map(g => (
                     <Fragment key={g.id}>
-                      <tr className="align-top">
+                      <tr className="align-top" style={coloreSocial(g.piattaforma)}>
                         <td className="px-4 py-3">
                           <div className="mb-1"><BadgePiattaforma piattaforma={g.piattaforma} extra={g.telegram_tipo} /></div>
                           <a href={g.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-gray-900 hover:text-bordeaux-700">{g.nome}<ExternalLink className="w-3 h-3" /></a>

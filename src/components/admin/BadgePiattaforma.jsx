@@ -12,6 +12,9 @@ const STILE = {
   altro: { Icona: Users, colore: '#4b5563', sfondo: '#f3f4f6' },
 }
 
+/** Colori del social: bordo e sfondo leggero delle schede dei gruppi */
+export const coloreSocial = p => { const { colore, sfondo } = STILE[p] || STILE.altro; return { borderLeft: `4px solid ${colore}`, backgroundColor: sfondo + '66' } }
+
 /** Etichetta colorata con l'icona del social a cui appartiene un gruppo. */
 export default function BadgePiattaforma({ piattaforma, extra }) { // eslint-disable-line react/prop-types
   const { Icona, colore, sfondo } = STILE[piattaforma] || STILE.altro
