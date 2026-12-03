@@ -225,43 +225,88 @@ function labPanel() {
  return wrap;
 }
 
-/* ---------- Post social ---------- */
+/* ---------- Post social: impostazioni dei post quotidiani, account collegati, calendario ---------- */
+const kindNames = {articolo: 'Dall’articolo', grafico: 'Grafico', scritta: 'Scritta'};
+const outcomeText = {collegato: 'Account collegati.', rifiutato: 'Collegamento annullato su Facebook.', 'non-valido': 'Collegamento scaduto: riprova.',
+ 'manca-app': 'Manca l’app Meta sul sito: va creata prima di collegare.', errore: 'Collegamento non riuscito: riprova.'};
+function socialDailyCard(settings) {
+ const daily = settings.social_daily || {enabled: true, channels: ['facebook'], auto_publish: true, graphic: {per_day: 1, time: '07:30'}, text: {per_day: 1, time: '18:30'}};
+ const card = section('Post quotidiani');
+ card.append(node('p', 'Ogni giorno l’IA prepara da sola i post: il mattino uno grafico (immagine di ChatGPT), la sera uno di sola scritta su sfondo. Firma: logo AN e #nocanty.'));
+ const form = node('div', '');
+ form.className = 'limits-form';
+ const enabled = node('input', ''); enabled.type = 'checkbox'; enabled.checked = daily.enabled;
+ const auto = node('input', ''); auto.type = 'checkbox'; auto.checked = daily.auto_publish;
+ const number = value => { const input = textInput(String(value)); input.type = 'number'; input.min = '0'; input.max = '3'; return input; };
+ const time = value => { const input = textInput(value); input.type = 'time'; return input; };
+ const gCount = number(daily.graphic.per_day), gTime = time(daily.graphic.time), tCount = number(daily.text.per_day), tTime = time(daily.text.time);
+ const channelBoxes = Object.entries(socialLabels).map(([id, label]) => {
+  const box = node('input', ''); box.type = 'checkbox'; box.checked = daily.channels.includes(id);
+  const wrapLabel = labeled(label, box); wrapLabel.classList.add('site-check');
+  return [id, box, wrapLabel];
+ });
+ const e = labeled('Attivi', enabled); e.classList.add('site-check');
+ const a = labeled('Escono da soli, senza approvazione', auto); a.classList.add('site-check');
+ form.append(labeled('Grafici al giorno', gCount), labeled('Orario dei grafici', gTime), labeled('Scritte al giorno', tCount), labeled('Orario delle scritte', tTime));
+ const channels = node('div', ''); channels.className = 'channel-checks'; channels.append(node('strong', 'Dove escono'), ...channelBoxes.map(([, , label]) => label));
+ const actions = node('div', ''); actions.className = 'review-actions';
+ actions.append(button('Salva', async () => {
+  await api.saveSocialDaily({enabled: enabled.checked, auto_publish: auto.checked, channels: channelBoxes.filter(([, box]) => box.checked).map(([id]) => id),
+   graphic: {per_day: Number(gCount.value), time: gTime.value}, text: {per_day: Number(tCount.value), time: tTime.value}});
+  dirty = false;
+  feedback.textContent = 'Impostazioni salvate: valgono dai prossimi post preparati.';
+ }, 'primary'));
+ card.append(e, a, form, channels, actions);
+ return card;
+}
 function socialPanel() {
  const wrap = node('div', '');
  async function show() {
-  const [posts, accounts] = await Promise.all([
-   api.table('GET', 'social_posts?select=id,channel,body,scheduled_at,status,error,blog_posts(title_it)&order=scheduled_at.asc&limit=500'),
-   api.table('GET', 'social_accounts?select=channel,status')
+  const [posts, accounts, settings] = await Promise.all([
+   api.table('GET', 'social_posts?select=id,kind,channel,body,image_url,scheduled_at,status,error,note,blog_posts(title_it)&order=scheduled_at.desc&limit=200'),
+   api.table('GET', 'social_accounts?select=channel,account_name,status'),
+   api.marketingSettings()
   ]);
-  const card = section('Post per i social');
-  card.append(node('p', 'Per ogni articolo pubblicato l’IA scrive un post diverso per ogni social. Tu approvi, poi esce da solo all’orario indicato.'));
-  card.append(node('p', accounts.length ? 'Account collegati: ' + accounts.map(account => socialLabels[account.channel] || account.channel).join(', ') + '.' : 'Nessun account social collegato: i post usciranno quando li colleghiamo.'));
-  if (!posts.length) card.append(node('p', 'Nessun post in calendario.'));
+  const outcome = new URLSearchParams(location.search).get('esito');
+  if (outcome) { feedback.textContent = outcomeText[outcome] || ''; history.replaceState(null, '', location.pathname + location.hash); }
+  const connect = section('Account collegati');
+  connect.append(node('p', accounts.length ? accounts.map(account => (socialLabels[account.channel] || account.channel) + ': ' + (account.account_name || '') + (account.status === 'connected' ? '' : ' (' + account.status + ')')).join(' · ') : 'Nessun account collegato: i post si preparano ma non possono uscire.'));
+  connect.append(button(accounts.some(account => account.channel === 'facebook') ? 'Ricollega Facebook e Instagram' : 'Collega Facebook e Instagram', async () => {
+   const ticket = await api.connectTicket('meta');
+   location.href = 'https://www.nocanty.com/api/public/oauth/meta/start?ticket=' + encodeURIComponent(ticket);
+  }, 'primary'));
+  const list = section('Calendario dei post');
+  if (!posts.length) list.append(node('p', 'Nessun post in calendario.'));
   for (const post of posts) {
    const item = node('article', '');
-   item.className = 'review-item';
-   const meta = node('p', [socialLabels[post.channel] || post.channel, siteDate.format(new Date(post.scheduled_at)), socialStatusLabels[post.status] || post.status].join(' · '));
+   item.className = 'review-item social-item';
+   if (post.image_url) { const img = node('img', ''); img.src = post.image_url; img.alt = ''; img.loading = 'lazy'; item.append(img); }
+   const text = node('div', '');
+   const meta = node('p', [kindNames[post.kind] || '', socialLabels[post.channel] || post.channel, siteDate.format(new Date(post.scheduled_at)), socialStatusLabels[post.status] || post.status].filter(Boolean).join(' · '));
    meta.className = 'review-meta';
    const body = node('div', post.body);
    body.className = 'review-body';
-   item.append(meta, node('h3', post.blog_posts?.title_it || 'Articolo'), body);
-   if (post.status === 'error' && post.error) item.append(node('p', 'Motivo: ' + post.error));
+   text.append(meta);
+   if (post.blog_posts?.title_it) text.append(node('h3', post.blog_posts.title_it));
+   text.append(body);
+   if (post.status === 'error' && post.error) text.append(node('p', 'Motivo: ' + post.error));
+   if (post.note) text.append(node('p', post.note));
    if (['needs_approval', 'scheduled', 'error'].includes(post.status)) {
     const actions = node('div', '');
     actions.className = 'review-actions';
     if (post.status !== 'scheduled') actions.append(button('Approva', async () => {
-     await api.table('PATCH', 'social_posts?id=eq.' + post.id, {status: 'scheduled', error: null});
+     await api.table('PATCH', 'social_posts?id=eq.' + post.id, {status: 'scheduled', error: null, note: null});
      await show();
     }, 'primary'));
     actions.append(button('Correggi', () => {
-     const text = textArea(post.body, 8);
+     const area = textArea(post.body, 8);
      const when = textInput(toZoneInput(new Date(post.scheduled_at)));
      when.type = 'datetime-local';
-     body.replaceWith(labeled('Testo', text));
+     body.replaceWith(labeled('Testo', area));
      actions.replaceChildren(labeled('Uscita (ora di Lugano)', when), button('Salva e approva', async () => {
       const date = fromZoneInput(when.value);
-      if (!text.value.trim() || !date) { feedback.textContent = 'Servono testo e data validi.'; return; }
-      await api.table('PATCH', 'social_posts?id=eq.' + post.id, {body: text.value, scheduled_at: date.toISOString(), status: 'scheduled', error: null});
+      if (!area.value.trim() || !date) { feedback.textContent = 'Servono testo e data validi.'; return; }
+      await api.table('PATCH', 'social_posts?id=eq.' + post.id, {body: area.value, scheduled_at: date.toISOString(), status: 'scheduled', error: null, note: null});
       dirty = false;
       await show();
      }, 'primary'));
@@ -270,11 +315,12 @@ function socialPanel() {
      await api.table('DELETE', 'social_posts?id=eq.' + post.id);
      await show();
     }, 'danger'));
-    item.append(actions);
+    text.append(actions);
    }
-   card.append(item);
+   item.append(text);
+   list.append(item);
   }
-  wrap.replaceChildren(card);
+  wrap.replaceChildren(connect, socialDailyCard(settings), list);
  }
  run(show);
  return wrap;

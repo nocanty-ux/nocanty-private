@@ -119,3 +119,7 @@
 .spend-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 14px}
 .spend-bar span{display:block;height:100%;background:var(--copper)}
 .site-field textarea,.review-item textarea{display:block;padding:.75rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;resize:vertical}
+.social-item{display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:start}
+.social-item img{width:160px;height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.channel-checks{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:12px 0}
+@media (max-width:640px){.social-item{grid-template-columns:1fr}.social-item img{width:100%;height:auto}}
