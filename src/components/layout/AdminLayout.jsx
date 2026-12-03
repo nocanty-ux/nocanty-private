@@ -51,7 +51,6 @@ export default function AdminLayout({ isManager = false }) {
       { to: `${base}/newsletter`, icon: Mail, label: 'Iscritti email e newsletter', permesso: 'marketing' },
       { to: `${base}/messaggi`, icon: MessageSquare, label: 'Messaggi dal sito', permesso: 'clienti', conta: 'messaggi' },
       { to: `${base}/idee`, icon: Lightbulb, label: 'Idee da valutare', permesso: 'clienti', conta: 'idee' },
-      { to: `${base}/academy`, icon: GraduationCap, label: 'Academy', permesso: 'clienti' },
     ] },
     { id: 'amministrazione', titolo: 'Amministrazione', voci: [
       { to: `${base}/contabilita`, icon: Wallet, label: 'Incassi e pagamenti', permesso: 'contabilita' },
@@ -70,6 +69,7 @@ export default function AdminLayout({ isManager = false }) {
       { to: `${base}/knowledge-base`, icon: Library, label: 'Knowledge Base', permesso: 'impostazioni' },
     ] },
     { id: 'prodotti', titolo: 'Prodotti', voci: [
+      { to: `${base}/academy`, icon: GraduationCap, label: 'Academy', permesso: 'clienti' },
       { to: `${base}/corsi`, icon: BookOpen, label: 'Corsi', permesso: 'vendite' },
       { to: `${base}/videoconferenze`, icon: Video, label: 'Videoconferenze', permesso: 'calendario' },
     ] },
