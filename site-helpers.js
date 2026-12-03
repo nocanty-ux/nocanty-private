@@ -79,5 +79,5 @@ function labInput(form) {
  return {slug, public_copy: copy, image_url: image, status: form.status === 'published' ? 'published' : 'draft'};
 }
 const socialLabels = {linkedin: 'LinkedIn', instagram: 'Instagram', facebook: 'Facebook', x: 'X', tiktok: 'TikTok'};
-const socialStatusLabels = {needs_approval: 'Da approvare', scheduled: 'Programmato', publishing: 'In invio', published: 'Pubblicato', error: 'Errore'};
+const socialStatusLabels = {needs_approval: 'Da approvare', scheduled: 'Programmato', publishing: 'In invio', published: 'Pubblicato', error: 'Errore', expired: 'Scaduto: non approvato in tempo'};
 if (typeof module !== 'undefined') module.exports = {toZoneInput, fromZoneInput, slugify, articleState, articleInput, labInput, labLocales, labFields};

@@ -417,15 +417,63 @@ function consoleCard() {
    run(async () => {
     await api.saveMarketingSettings(decide.value, Number(articles.value), Number(newsletters.value), Number(posts.value));
     dirty = false;
-    feedback.textContent = 'Limiti salvati: l’IA li userà dal prossimo giro del lunedì.';
+    feedback.textContent = 'Limiti salvati: l’IA li userà dal prossimo giro settimanale.';
    }, save);
   });
-  card.append(node('p', 'L’IA prepara i contenuti ogni lunedì e non supera questi numeri. Tutto arriva da approvare prima di uscire.'), form);
+  card.append(node('p', 'L’IA prepara i contenuti nel giro settimanale e non supera questi numeri. Tutto arriva da approvare prima di uscire.'), form);
+ });
+ return card;
+}
+// Giro settimanale: quando l'IA prepara, entro quando approvare, da quando si esce.
+const weekdayNames = ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'];
+function cycleCard() {
+ const card = section('Giro settimanale');
+ const status = node('p', 'Caricamento delle impostazioni…');
+ card.append(status);
+ run(async () => {
+  const settings = await api.marketingSettings();
+  const cycle = settings.cycle || {prepare_day: 5, prepare_time: '09:00', approve_day: 7, approve_time: '23:59', start_day: 1};
+  status.textContent = 'L’IA prepara articoli, newsletter e post della settimana dopo; tu approvi entro la scadenza. Ciò che non è approvato in tempo non esce.';
+  const form = node('form', '');
+  form.className = 'limits-form';
+  function dayField(label, value) {
+   const wrap = node('label', label);
+   const select = node('select', '');
+   weekdayNames.forEach((name, i) => { const option = node('option', name); option.value = String(i + 1); select.append(option); });
+   select.value = String(value);
+   select.addEventListener('change', () => { dirty = true; });
+   wrap.append(select); form.append(wrap);
+   return select;
+  }
+  function timeField(label, value) {
+   const wrap = node('label', label);
+   const input = node('input', ''); input.type = 'time'; input.value = value; input.required = true;
+   input.addEventListener('input', () => { dirty = true; });
+   wrap.append(input); form.append(wrap);
+   return input;
+  }
+  const prepareDay = dayField('L’IA prepara il', cycle.prepare_day);
+  const prepareTime = timeField('alle', cycle.prepare_time);
+  const approveDay = dayField('Approvi entro il', cycle.approve_day);
+  const approveTime = timeField('alle', cycle.approve_time);
+  const startDay = dayField('Si esce da', cycle.start_day);
+  const save = node('button', 'Salva');
+  save.type = 'submit';
+  form.append(save);
+  form.addEventListener('submit', event => {
+   event.preventDefault();
+   run(async () => {
+    await api.saveMarketingCycle({prepare_day: Number(prepareDay.value), prepare_time: prepareTime.value, approve_day: Number(approveDay.value), approve_time: approveTime.value, start_day: Number(startDay.value)});
+    dirty = false;
+    feedback.textContent = 'Giro settimanale salvato: vale dal prossimo giro.';
+   }, save);
+  });
+  card.append(form);
  });
  return card;
 }
 const kindLabels = {article: 'Articolo del blog', newsletter: 'Newsletter', post: 'Post'};
-const statusLabels = {waiting: 'Da approvare', approved: 'Approvato: esce da solo', discarded: 'Scartato', sent: 'Uscito', failed: 'Non uscito'};
+const statusLabels = {waiting: 'Da approvare', approved: 'Approvato: esce da solo', discarded: 'Scartato', sent: 'Uscito', failed: 'Non uscito', expired: 'Scaduto: non approvato in tempo'};
 const whenFormat = new Intl.DateTimeFormat('it-IT', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich'});
 function pipelineCard(items, state) {
  const card = section('Questa settimana');
@@ -444,7 +492,7 @@ function pipelineCard(items, state) {
  }
  card.append(row, node('p', state.run_requested
   ? 'Preparazione richiesta: l’IA scrive i contenuti entro una decina di minuti.'
-  : 'L’IA prepara i contenuti ogni lunedì dalle 07:00' + (state.last_run ? ' (ultimo giro: settimana ' + state.last_run.split('-W')[1] + ')' : '') + '.'));
+  : 'L’IA prepara i contenuti nel giro settimanale (giorni e scadenza qui sotto)' + (state.last_run ? ' (ultimo giro: settimana ' + state.last_run.split('-W')[1] + ')' : '') + '.'));
  if (!state.run_requested) {
   const button = node('button', 'Prepara adesso la settimana');
   button.addEventListener('click', () => run(async () => {
@@ -503,7 +551,7 @@ function marketingReviewPanel(withPipeline) {
    if (withPipeline) children.push(pipelineCard(items, state));
    const list = section(withPipeline ? 'Calendario' : 'Da approvare');
    const shown = withPipeline ? items : items.filter(item => item.status === 'waiting' || item.status === 'approved');
-   if (!shown.length) list.append(node('p', withPipeline ? 'Nessun contenuto in calendario.' : 'Niente da approvare. Il prossimo giro dell’IA è lunedì alle 07:00.'));
+   if (!shown.length) list.append(node('p', withPipeline ? 'Nessun contenuto in calendario.' : 'Niente da approvare. I prossimi contenuti arrivano al giro settimanale.'));
    for (const item of shown) list.append(itemCard(item, load));
    children.push(list);
    wrap.replaceChildren(...children);
@@ -548,7 +596,7 @@ function moduleSections(id) {
   else if (id === 'coaching' && index === 1) content.append(labPanel());
   else if (id === 'societa' && index === 0) content.append(companyTable());
   else if (id === 'iscritti' && index === 0) content.append(contactsCard());
-  else if (id === 'marketing' && index === 0) content.append(marketingReviewPanel(true), consoleCard());
+  else if (id === 'marketing' && index === 0) content.append(marketingReviewPanel(true), cycleCard(), consoleCard());
   else if (id === 'marketing' && index === 1) content.append(marketingReviewPanel(false));
   else if (id === 'marketing' && index === 4) content.append(socialPanel());
   else if (id === 'marketing' && index === 5) content.append(resultsPanel());

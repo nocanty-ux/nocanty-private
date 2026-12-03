@@ -232,7 +232,7 @@ const outcomeText = {collegato: 'Account collegati.', rifiutato: 'Collegamento a
 function socialDailyCard(settings) {
  const daily = settings.social_daily || {enabled: true, channels: ['facebook'], auto_publish: true, graphic: {per_day: 1, time: '07:30'}, text: {per_day: 1, time: '18:30'}};
  const card = section('Post quotidiani');
- card.append(node('p', 'Ogni giorno l’IA prepara da sola i post: il mattino uno grafico (immagine di ChatGPT), la sera uno di sola scritta su sfondo. Firma: logo AN e #nocanty.'));
+ card.append(node('p', 'Nel giro settimanale l’IA prepara i post di ogni giorno della settimana: il mattino uno grafico (immagine di ChatGPT), la sera uno di sola scritta su sfondo. Firma: logo AN e #nocanty. Giorni del giro e scadenza si cambiano in Marketing → Console.'));
  const form = node('div', '');
  form.className = 'limits-form';
  const enabled = node('input', ''); enabled.type = 'checkbox'; enabled.checked = daily.enabled;
