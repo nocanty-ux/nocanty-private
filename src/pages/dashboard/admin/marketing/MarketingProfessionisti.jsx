@@ -129,7 +129,7 @@ export function ProSerie() {
     queryFn: async () => (await supabase.from('email_automatiche').select('evento, attiva, titolo, quando, ordine').eq('gruppo', 'serie_pro').order('ordine')).data || [],
   })
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <PageHeader title="Email di benvenuto" subtitle="Le 4 email al’Academy non ancora iscritti" />
       <p className="text-sm text-gray-600">Chi lascia l'email sul sito o arriva da una lista con consenso riceve queste 4 email in due settimane. Si fermano da sole appena si iscrive. I testi si modificano in <Link to="/dashboard/admin/marketing/email-automatiche" className="text-bordeaux-700 underline">Email automatiche</Link>, gruppo «Academy: benvenuto».</p>
       {email.map(e => (
@@ -194,7 +194,7 @@ export function ProCollega({ soloPremio = false }) {
     toast.success('Salvato'); qc.invalidateQueries({ queryKey: ['inviti-colleghi'] })
   }
   if (soloPremio) return (
-    <div className="max-w-3xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Invita un collega" subtitle="Il premio per l’Academy che portano un collega" />
       <div className="card space-y-3 p-6">
         <p className="text-sm text-gray-600">Ogni professionista iscritto ha nella sua area un link personale «Invita un collega». Quando un collega arriva dal link, si iscrive e paga l'abbonamento, chi l'ha invitato riceve dei mesi gratis, aggiunti da soli al suo abbonamento.</p>

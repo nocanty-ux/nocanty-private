@@ -196,18 +196,18 @@ export default function AdminLayout({ isManager = false }) {
       )}
 
       {/* Main */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <BarraDashboard titolo={"Area privata"} onMenu={() => setSidebarOpen(true)} />
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6">
           {vietata ? (
             <div className="card p-10 text-center max-w-lg mx-auto mt-10">
               <ShieldOff className="w-10 h-10 mx-auto text-gray-300" />
               <p className="mt-3 font-semibold text-gray-900">Non hai accesso a questa sezione</p>
               <p className="text-sm text-gray-500 mt-1">Chiedi a un admin completo di darti il permesso da Team e ruoli.</p>
             </div>
-          ) : <Outlet />}
+          ) : <div className="mx-auto w-full max-w-[1600px] min-w-0"><Outlet /></div>}
         </main>
       </div>
     </div>

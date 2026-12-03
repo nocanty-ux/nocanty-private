@@ -95,7 +95,7 @@ export default function MarketingGruppi() {
   )
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <PageHeader title={pro ? 'Gruppi del’Academy' : 'Gruppi e community'}
         subtitle={pro ? "Gruppi LinkedIn e Facebook di avvocati, mediatori, psicologi…, ordini e associazioni. L'IA li cerca ogni lunedì e scrive i post; tu li approvi e li pubblichi con «Copia e apri»." : "Facebook, Telegram, WhatsApp e altri gruppi, nostri o di altri. L'IA scrive i post nella lingua di ogni gruppo e tu li approvi. Nei gruppi e canali Telegram collegati escono da soli; negli altri li pubblichi tu con «Copia e apri» (quei social non permettono di farlo con un programma)."}
         action={<div className="flex flex-wrap gap-2">

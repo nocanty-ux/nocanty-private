@@ -15,7 +15,7 @@ export default function MarketingCollegamenti() {
   })
   const aggiorna = () => { ['mkt-gruppi', 'admin-contatori'].forEach(k => qc.invalidateQueries({ queryKey: [k] })) }
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <PageHeader title="Gruppi Telegram e altri" subtitle="Collega i gruppi e i canali dove i post possono uscire da soli. I risultati li vedi in Marketing → Gruppi e community → Collegati." />
       <Collegamenti gruppi={gruppi} aggiorna={aggiorna} />
     </div>

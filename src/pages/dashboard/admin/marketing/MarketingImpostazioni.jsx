@@ -35,7 +35,7 @@ export default function MarketingImpostazioni() {
   })
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       <PageHeader title={pro ? 'Regole per i contenuti · professionisti' : 'Impostazioni marketing'} subtitle={pro ? "Le regole che l'IA segue quando scrive per avvocati, mediatori, psicologi e gli altrl’Academy" : "Le regole che l'IA segue quando scrive articoli, post e newsletter"}
         action={!pro && <button onClick={() => rigenera.mutate()} disabled={rigenera.isPending} className="btn-secondary text-sm inline-flex items-center gap-2"><RefreshCw className="w-4 h-4" />Ricostruisci il sito ora</button>} />
 

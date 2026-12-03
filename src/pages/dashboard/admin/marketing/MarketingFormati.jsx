@@ -90,7 +90,7 @@ export default function MarketingFormati() {
   }
 
   return (
-    <div className="max-w-5xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title={pro ? 'Formati dei post · professionisti' : 'Formati dei post'} subtitle={pro ? "Come devono essere fatti i post per l’Academy, social per social. L'IA li rilegge ogni lunedì." : "Come deve essere fatto ogni post, social per social. L'IA rilegge queste regole ogni lunedì quando prepara la settimana."} action={<button onClick={salva} className="btn-primary">Salva</button>} />
 
       <div className="card p-6">

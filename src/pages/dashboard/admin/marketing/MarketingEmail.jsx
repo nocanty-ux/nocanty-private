@@ -141,7 +141,7 @@ function Editor({ id }) {
   })
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <Link to=".." relative="path" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900"><ArrowLeft className="w-4 h-4" />Tutte le email</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">

@@ -82,7 +82,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
     : [['iscrizioni', 'Iscrizioni'], ['richieste', 'Richieste'], ['visite', 'Visite'], ['consulenze', 'Consulenze'], ['usciti', 'Contenuti usciti']]
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6">
       <PageHeader title={pro ? 'Marketing automatico prof IA' : 'Marketing automatico IA'} subtitle={pro
         ? "Il marketing verso avvocati, mediatori, psicologi e gli altrl’Academy. Ogni venerdì l'IA scrive post, articoli e newsletter per loro. Tu approvi."
         : "Ogni venerdì l'IA scrive articoli, post e newsletter della settimana. Tu approvi. Con l'interruttore scegli chi decide giorni e orari."} />

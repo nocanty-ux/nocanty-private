@@ -23,7 +23,7 @@ export default function MarketingPassaparola() {
   }
   const campo = (k, props) => <input value={v[k] ?? ''} onChange={e => setV(x => ({ ...x, [k]: e.target.value }))} className="input" {...props} />
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Passaparola, recensioni, eventi" subtitle="Le regole del dopo-iscrizione. Le email collegate le trovi in Email automatiche, gruppo «Dopo l'iscrizione»." />
       <div className="card space-y-4 p-6">
         <h2 className="font-semibold text-gray-900">Passaparola</h2>
