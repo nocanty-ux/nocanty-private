@@ -89,3 +89,15 @@
 .limits-form label{display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--muted)}
 .limits-form input,.limits-form select{width:100%}
 .limits-form button{justify-self:start}
+.pipeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line,#352d26);border-radius:10px;overflow:hidden;margin:.75rem 0}
+.pipeline div{padding:12px 14px;border-right:1px solid var(--line,#352d26)}
+.pipeline div:last-child{border-right:0}
+.pipeline b{display:block;font:2rem Georgia,serif}
+.pipeline small{color:var(--muted,#b5a89a)}
+.review-item{border:1px solid var(--line,#352d26);border-radius:10px;padding:14px 16px;margin-top:12px}
+.review-meta{font-size:.82rem;color:var(--muted,#b5a89a);margin:0 0 6px}
+.review-item h3{margin:0 0 6px}
+.review-body{white-space:pre-wrap;max-height:220px;overflow:auto;font-size:.9rem;border-top:1px solid var(--line,#352d26);padding-top:8px}
+.review-item input,.review-item textarea{width:100%;margin:6px 0}
+.review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media (max-width:600px){.pipeline{grid-template-columns:repeat(2,1fr)}}

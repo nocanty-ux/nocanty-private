@@ -30,6 +30,9 @@ function createNocantyApi(config, transport = fetch) {
   companies: () => rpc('companies'),
   dashboard: company => rpc('dashboard', {p_company: company}),
   contacts: () => rpc('contacts'),
+  marketingItems: () => rpc('marketing_items'),
+  reviewItem: (id, action, title, body) => rpc('review_item', {p_id: id, p_action: action, p_title: title || null, p_body: body || null}),
+  requestMarketingRun: () => rpc('request_marketing_run'),
   marketingSettings: () => rpc('marketing_settings'),
   saveMarketingSettings: (decide, articles, newsletters, posts) => rpc('save_marketing_settings', {
    p_decide: decide, p_articles: articles, p_newsletters: newsletters, p_posts: posts

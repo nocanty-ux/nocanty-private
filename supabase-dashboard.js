@@ -450,6 +450,94 @@ function consoleCard() {
  });
  return card;
 }
+const kindLabels = {article: 'Articolo del blog', newsletter: 'Newsletter', post: 'Post'};
+const statusLabels = {waiting: 'Da approvare', approved: 'Approvato: esce da solo', discarded: 'Scartato', sent: 'Uscito', failed: 'Non uscito'};
+const whenFormat = new Intl.DateTimeFormat('it-IT', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich'});
+function pipelineCard(items, state) {
+ const card = section('Questa settimana');
+ const counts = [
+  ['Aspetta te', items.filter(item => item.status === 'waiting').length],
+  ['In coda', items.filter(item => item.status === 'approved').length],
+  ['Uscito', items.filter(item => item.status === 'sent').length],
+  ['Non uscito', items.filter(item => item.status === 'failed').length]
+ ];
+ const row = node('div', '');
+ row.className = 'pipeline';
+ for (const [label, count] of counts) {
+  const cell = node('div', '');
+  cell.append(node('b', String(count)), node('small', label));
+  row.append(cell);
+ }
+ card.append(row, node('p', state.run_requested
+  ? 'Preparazione richiesta: l’IA scrive i contenuti entro una decina di minuti.'
+  : 'L’IA prepara i contenuti ogni lunedì dalle 07:00' + (state.last_run ? ' (ultimo giro: settimana ' + state.last_run.split('-W')[1] + ')' : '') + '.'));
+ if (!state.run_requested) {
+  const button = node('button', 'Prepara adesso la settimana');
+  button.addEventListener('click', () => run(async () => {
+   await api.requestMarketingRun();
+   button.replaceWith(node('p', 'Fatto: tra una decina di minuti trovi i contenuti in «Da approvare».'));
+  }, button));
+  card.append(button);
+ }
+ return card;
+}
+function itemCard(item, refresh) {
+ const card = node('article', '');
+ card.className = 'review-item';
+ const meta = node('p', kindLabels[item.kind] + ' · ' + whenFormat.format(new Date(item.scheduled_at)) + ' · ' + statusLabels[item.status]);
+ meta.className = 'review-meta';
+ const title = node('h3', item.title);
+ const body = node('div', item.body);
+ body.className = 'review-body';
+ card.append(meta, title);
+ if (item.excerpt) card.append(node('p', item.excerpt));
+ card.append(body);
+ if (item.status === 'failed' && item.result) card.append(node('p', 'Motivo: ' + item.result));
+ if (item.status === 'waiting' || item.status === 'approved') {
+  const actions = node('div', '');
+  actions.className = 'review-actions';
+  const approve = node('button', item.status === 'waiting' ? 'Approva' : 'Approvato');
+  approve.disabled = item.status === 'approved';
+  const edit = node('button', 'Correggi');
+  const discard = node('button', 'Scarta');
+  approve.addEventListener('click', () => run(async () => { await api.reviewItem(item.id, 'approve'); refresh(); }, approve));
+  discard.addEventListener('click', () => run(async () => { await api.reviewItem(item.id, 'discard'); refresh(); }, discard));
+  edit.addEventListener('click', () => {
+   const titleInput = node('input', '');
+   titleInput.value = item.title;
+   const bodyInput = node('textarea', '');
+   bodyInput.value = item.body;
+   bodyInput.rows = 14;
+   const save = node('button', 'Salva e approva');
+   save.addEventListener('click', () => run(async () => { await api.reviewItem(item.id, 'edit', titleInput.value, bodyInput.value); refresh(); }, save));
+   title.replaceWith(titleInput);
+   body.replaceWith(bodyInput);
+   actions.replaceChildren(save);
+  });
+  actions.append(approve, edit, discard);
+  card.append(actions);
+ }
+ return card;
+}
+function marketingReviewPanel(withPipeline) {
+ const wrap = node('div', '');
+ function load() {
+  run(async () => {
+   const state = await api.marketingItems();
+   const items = state.items;
+   const children = [];
+   if (withPipeline) children.push(pipelineCard(items, state));
+   const list = section(withPipeline ? 'Calendario' : 'Da approvare');
+   const shown = withPipeline ? items : items.filter(item => item.status === 'waiting' || item.status === 'approved');
+   if (!shown.length) list.append(node('p', withPipeline ? 'Nessun contenuto in calendario.' : 'Niente da approvare. Il prossimo giro dell’IA è lunedì alle 07:00.'));
+   for (const item of shown) list.append(itemCard(item, load));
+   children.push(list);
+   wrap.replaceChildren(...children);
+  });
+ }
+ load();
+ return wrap;
+}
 function sitePanelCard(title, copy, path) {
  const card = section(title);
  card.append(node('p', copy));
@@ -496,7 +584,8 @@ function moduleSections(id) {
   if (id === 'crm' && index === 0) content.append(crmCard(select.value, activeData.contacts));
   else if (id === 'societa' && index === 0) content.append(companyTable());
   else if (id === 'iscritti' && index === 0) content.append(contactsCard());
-  else if (id === 'marketing' && index === 0) content.append(consoleCard());
+  else if (id === 'marketing' && index === 0) content.append(marketingReviewPanel(true), consoleCard());
+  else if (id === 'marketing' && index === 1) content.append(marketingReviewPanel(false));
   else if (id === 'marketing' && index === 4) content.append(socialCalendarCard());
   else if (id === 'articoli') content.append(sitePanelCard('Articoli del blog', 'Per ora gli articoli si scrivono e si pubblicano dal pannello del sito. Arriveranno qui con il reparto Marketing.', '/articoli'));
   else if (id === 'messaggi') content.append(sitePanelCard('Messaggi', 'Per ora i messaggi del sito si leggono dal pannello del sito. Arriveranno qui insieme agli iscritti.', '/messaggi'));
