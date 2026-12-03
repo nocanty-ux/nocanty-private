@@ -514,7 +514,7 @@ function itemCard(item, refresh) {
  if (item.kind === 'article') {
   if (item.extra?.cover) {
    const cover = node('img', '');
-   cover.src = item.extra.cover; cover.alt = 'Copertina dell’articolo'; cover.className = 'item-cover'; cover.loading = 'lazy';
+   cover.src = item.extra.cover; cover.alt = 'Copertina dell’articolo'; cover.className = 'item-cover zoomable'; cover.loading = 'lazy';
    card.append(cover);
   } else card.append(node('p', 'Copertina: ChatGPT la sta preparando, compare qui a breve.'));
  }
@@ -746,4 +746,19 @@ navigation.addEventListener('click', event => {
 document.querySelector('.skip-link').addEventListener('click', event => {
  event.preventDefault();
  document.querySelector('#main').focus();
+});
+
+// Clic su un'immagine (post o copertina): si apre grande; si chiude con un clic o con Esc.
+const viewer = document.createElement('dialog');
+viewer.className = 'image-viewer';
+const viewerImage = document.createElement('img');
+viewer.append(viewerImage);
+document.body.append(viewer);
+viewer.addEventListener('click', () => viewer.close());
+document.addEventListener('click', event => {
+ const image = event.target.closest?.('img.zoomable');
+ if (!image) return;
+ viewerImage.src = image.src;
+ viewerImage.alt = image.alt;
+ viewer.showModal();
 });

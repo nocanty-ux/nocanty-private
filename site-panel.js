@@ -280,7 +280,7 @@ function socialPanel() {
   for (const post of posts) {
    const item = node('article', '');
    item.className = 'review-item social-item';
-   if (post.image_url) { const img = node('img', ''); img.src = post.image_url; img.alt = ''; img.loading = 'lazy'; item.append(img); }
+   if (post.image_url) { const img = node('img', ''); img.src = post.image_url; img.alt = 'Immagine del post'; img.loading = 'lazy'; img.className = 'zoomable'; item.append(img); }
    const text = node('div', '');
    const meta = node('p', [kindNames[post.kind] || '', socialLabels[post.channel] || post.channel, siteDate.format(new Date(post.scheduled_at)), socialStatusLabels[post.status] || post.status].filter(Boolean).join(' · '));
    meta.className = 'review-meta';
