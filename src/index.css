@@ -1,0 +1,270 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-gray-200;
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-900 font-sans antialiased;
+    background-color: #f6efe5;
+  }
+
+  h1 {
+    @apply text-2xl font-bold tracking-tight;
+  }
+
+  h2 {
+    @apply text-xl font-semibold tracking-tight;
+  }
+
+  h3 {
+    @apply text-lg font-semibold;
+  }
+}
+
+@layer components {
+
+  /* Card base */
+  .card {
+    @apply bg-white rounded-lg border shadow-sm;
+    border-color: #e6d6c6;
+  }
+
+  /* Input base */
+  .input {
+    @apply w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:opacity-50 disabled:cursor-not-allowed;
+    border-color: #e6d6c6;
+    --tw-ring-color: #c27a4a;
+  }
+
+  /* Button base */
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    --tw-ring-color: #c27a4a;
+  }
+
+  /* Bottoni */
+  .btn-primary {
+    @apply btn text-white;
+    background-color: #834520;
+  }
+
+  .btn-primary:hover {
+    background-color: #6f3a1a;
+  }
+
+  .btn-secondary {
+    @apply btn bg-white border;
+    color: #834520;
+    border-color: #834520;
+  }
+
+  .btn-secondary:hover {
+    background-color: #f6ece2;
+  }
+
+  .btn-accent {
+    @apply btn text-white;
+    background-color: #c27a4a;
+  }
+
+  .btn-accent:hover {
+    background-color: #a8653a;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .btn-ghost {
+    @apply btn text-gray-600;
+  }
+
+  .btn-ghost:hover {
+    background-color: #f6ece2;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-green {
+    @apply badge bg-green-100 text-green-800;
+  }
+
+  .badge-yellow {
+    @apply badge bg-yellow-100 text-yellow-800;
+  }
+
+  .badge-red {
+    @apply badge bg-red-100 text-red-800;
+  }
+
+  .badge-blue {
+    @apply badge bg-blue-100 text-blue-800;
+  }
+
+  .badge-gray {
+    @apply badge bg-gray-100 text-gray-800;
+  }
+
+  .badge-purple {
+    @apply badge text-white;
+    background-color: #c27a4a;
+  }
+
+  .badge-pink {
+    @apply badge text-white;
+    background-color: #834520;
+  }
+
+  /* Sidebar */
+  .sidebar-link {
+    @apply flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-gray-600 transition-colors;
+  }
+
+  .sidebar-link:hover {
+    background-color: #f6ece2;
+    color: #834520;
+  }
+
+  .sidebar-link-active {
+    @apply sidebar-link font-semibold;
+    background-color: #f1dfcd;
+    color: #834520;
+  }
+
+  /* Blog content (rendering articoli) */
+  .blog-content h2 {
+    @apply mt-12 mb-4 text-2xl md:text-3xl font-light text-ink-900 leading-tight;
+  }
+
+  .blog-content h3 {
+    @apply mt-10 mb-3 text-xl md:text-2xl font-medium text-ink-900 leading-snug;
+  }
+
+  .blog-content p {
+    @apply my-5 text-base md:text-lg leading-relaxed text-ink-800;
+  }
+
+  .blog-content strong {
+    @apply font-medium text-ink-900;
+  }
+
+  .blog-content em {
+    @apply italic;
+  }
+
+  .blog-content a {
+    @apply text-bordeaux-700 underline underline-offset-2 transition-colors;
+  }
+
+  .blog-content a:hover {
+    @apply text-bordeaux-800;
+  }
+
+  .blog-content ul,
+  .blog-content ol {
+    @apply my-5 space-y-2 pl-6 text-base md:text-lg text-ink-800;
+  }
+
+  .blog-content ul {
+    list-style: disc;
+  }
+
+  .blog-content ol {
+    list-style: decimal;
+  }
+
+  .blog-content li {
+    @apply leading-relaxed;
+  }
+
+  .blog-content blockquote {
+    @apply my-8 border-l-2 border-bordeaux-600 pl-5 font-serif text-lg md:text-xl italic text-ink-900 leading-relaxed;
+  }
+
+  .blog-content img {
+    @apply my-8 rounded-2xl border border-rose-100 max-w-full h-auto;
+  }
+
+  .blog-content hr {
+    @apply my-12 border-0 h-px bg-rose-200;
+  }
+
+  .blog-content code {
+    @apply rounded bg-lavender-50 px-1.5 py-0.5 font-mono text-sm text-bordeaux-800;
+  }
+
+  .blog-content pre {
+    @apply my-6 overflow-x-auto rounded-2xl bg-ink-900 p-5 text-sm text-rose-100;
+  }
+
+  .blog-content pre code {
+    @apply bg-transparent p-0 text-rose-100;
+  }
+}
+
+/* Scrollbar custom */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #e6d6c6;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #834520;
+}
+
+@layer utilities {
+
+  /* Smooth scroll per i link interni della vetrina */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Selezione testo coerente col brand */
+  ::selection {
+    background-color: #f1dfcd;
+    color: #4a2410;
+  }
+}
+/* ── Tema scuro delle aree riservate (classe tema-scuro su <html>, la mette la barra delle dashboard) ── */
+html.tema-scuro { color-scheme: dark; }
+html.tema-scuro body, html.tema-scuro .bg-gray-50, html.tema-scuro .bg-cream { background-color: #121110 !important; }
+html.tema-scuro .bg-white, html.tema-scuro .card { background-color: #1c1916 !important; }
+html.tema-scuro .card { border-color: #3a3140 !important; box-shadow: none; }
+html.tema-scuro .bg-gray-100 { background-color: #2a2430 !important; }
+html.tema-scuro .bg-rose-50, html.tema-scuro .bg-rose-50\/50, html.tema-scuro .bg-rose-50\/60 { background-color: #2b1f27 !important; }
+html.tema-scuro .text-gray-900, html.tema-scuro .text-ink-900, html.tema-scuro h1, html.tema-scuro h2, html.tema-scuro h3 { color: #f3eef2 !important; }
+html.tema-scuro .text-gray-800, html.tema-scuro .text-gray-700, html.tema-scuro .text-ink-700 { color: #ddd5db !important; }
+html.tema-scuro .text-gray-600, html.tema-scuro .text-gray-500 { color: #b3a9b1 !important; }
+html.tema-scuro .text-gray-400 { color: #8d8390 !important; }
+html.tema-scuro .border-gray-100, html.tema-scuro .border-gray-200, html.tema-scuro .divide-gray-100 > * + *, html.tema-scuro .border-b, html.tema-scuro .border-r, html.tema-scuro .border-t { border-color: #3a3140 !important; }
+html.tema-scuro .input, html.tema-scuro input, html.tema-scuro select, html.tema-scuro textarea { background-color: #241f29 !important; color: #f3eef2 !important; border-color: #4a3f50 !important; }
+html.tema-scuro .hover\:bg-gray-50:hover, html.tema-scuro .hover\:bg-gray-100:hover { background-color: #2a2430 !important; }
+html.tema-scuro .btn-secondary { background-color: transparent !important; color: #e2a578 !important; border-color: #6b4a35 !important; }
+html.tema-scuro .shadow-sm, html.tema-scuro .shadow-lg, html.tema-scuro .shadow-xl { box-shadow: 0 1px 2px rgba(0,0,0,.5) !important; }
+html.tema-scuro thead.bg-gray-50, html.tema-scuro thead .bg-gray-50, html.tema-scuro tr.bg-gray-50 { background-color: #241f29 !important; }
+/* Riquadri con sfondo colorato chiaro (stati, avvisi): il testo resta scuro e leggibile */
+html.tema-scuro [style*="background"] :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-gray-600, .text-gray-500, h1, h2, h3) { color: #2b2326 !important; }
+html.tema-scuro :is(.bg-amber-50, .bg-green-50, .bg-blue-50, .bg-red-50, .bg-sky-50, .bg-emerald-50, .bg-yellow-50) :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-gray-600) { color: #2b2326 !important; }
+
+/* Striscia delle urgenze: una riga che scorre, si ferma col mouse sopra */
+@keyframes striscia-scorri { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.striscia-nastro { animation: striscia-scorri linear infinite; will-change: transform; }
+.striscia-scorre:hover .striscia-nastro { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .striscia-nastro { animation: none; } }

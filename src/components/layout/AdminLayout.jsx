@@ -1,0 +1,216 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import BarraDashboard from '@/components/layout/BarraDashboard'
+import TraduciArea from '@/i18n/TraduciArea'
+import { useLingua } from '@/i18n'
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import {
+  LayoutDashboard, Calendar, Users, Briefcase, HeadphonesIcon,
+  ShoppingBag, LogOut, Menu, X, ChevronDown, Wallet,
+  Bell, Settings, User, Receipt, TrendingUp, MessageSquare, BookOpen, Megaphone, Share2, BarChart3, Plug, SlidersHorizontal, Hourglass, Search, Zap, Library } from 'lucide-react'
+import { useAuth } from '@/context/AuthContext'
+import { toast } from 'sonner'
+import { getInitials, fullName } from '@/lib/utils'
+import { UserCog, ShieldOff, Mail, Sparkles, FileText, MonitorDot, Lightbulb, GraduationCap, Bot, Video, FolderOpen } from 'lucide-react'
+import { puo } from '@/lib/permessi'
+
+function NavItem({ to, icon: Icon, label, end = false, anche, n = 0 }) {
+  const { pathname } = useLocation()
+  const base = to.replace(/\/(marketing.*|blog.*)$/, '')
+  const extra = (anche || []).some(p => pathname === base + p || pathname.startsWith(base + p + '/'))
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        isActive || extra ? 'sidebar-link-active' : 'sidebar-link'
+      }
+    >
+      <Icon className="w-4 h-4 shrink-0" />
+      <span className="flex-1">{label}</span>
+      {n > 0 && <span className="ml-auto min-w-[1.25rem] rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-white">{n > 99 ? '99+' : n}</span>}
+    </NavLink>
+  )
+}
+
+export default function AdminLayout({ isManager = false }) {
+  const { lingua } = useLingua()
+  const { profile, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+
+  const base = isManager ? '/dashboard/manager' : '/dashboard/admin'
+
+  // Menu diviso in sezioni apribili: la sezione della pagina aperta resta sempre aperta
+  const gruppi = [
+    { voci: [{ to: base, icon: LayoutDashboard, label: 'Panoramica', end: true }] },
+    { id: 'persone', titolo: 'Persone', voci: [
+      { to: `${base}/newsletter`, icon: Mail, label: 'Iscritti email e newsletter', permesso: 'marketing' },
+      { to: `${base}/messaggi`, icon: MessageSquare, label: 'Messaggi dal sito', permesso: 'clienti', conta: 'messaggi' },
+      { to: `${base}/idee`, icon: Lightbulb, label: 'Idee da valutare', permesso: 'clienti', conta: 'idee' },
+      { to: `${base}/academy`, icon: GraduationCap, label: 'Academy', permesso: 'clienti' },
+    ] },
+    { id: 'amministrazione', titolo: 'Amministrazione', voci: [
+      { to: `${base}/contabilita`, icon: Wallet, label: 'Incassi e pagamenti', permesso: 'contabilita' },
+    ] },
+    { id: 'marketing', titolo: 'Marketing', voci: [
+      { to: `${base}/marketing/console`, icon: MonitorDot, label: 'Console marketing', permesso: 'marketing' },
+      { to: `${base}/marketing/ia`, icon: Sparkles, label: 'Marketing automatico IA', permesso: 'marketing' },
+      { to: `${base}/marketing/ia-pro`, icon: Sparkles, label: 'Marketing automatico Academy IA', permesso: 'marketing' },
+      { to: `${base}/marketing/in-attesa`, icon: FileText, label: 'Contenuti', permesso: 'marketing', conta: 'contenuti', anche: ['/blog', '/marketing/social', '/marketing/email', '/marketing/email-automatiche', '/marketing/risorse', '/marketing/recensioni', '/marketing/pro/in-attesa', '/marketing/pro/blog', '/marketing/pro/social', '/marketing/pro/newsletter', '/marketing/pro/benvenuto'] },
+      { to: `${base}/marketing/gruppi`, icon: Users, label: 'Gruppi e community', permesso: 'marketing', conta: 'gruppi', anche: ['/marketing/pro/gruppi'] },
+      { to: `${base}/marketing`, icon: BarChart3, label: 'Risultati', end: true, permesso: 'marketing', anche: ['/marketing/statistiche', '/marketing/google', '/marketing/chi-paga', '/marketing/pro$', '/marketing/pro/collega', '/marketing/pro/pubblicita'] },
+      { to: `${base}/marketing/impostazioni`, icon: SlidersHorizontal, label: 'Impostazioni marketing', permesso: 'marketing', anche: ['/marketing/canali', '/marketing/collegamenti', '/marketing/passaparola', '/marketing/formati', '/marketing/pro/regole', '/marketing/pro/formati', '/marketing/pro/premio'] },
+    ] },
+    { id: 'ia', titolo: 'IA', voci: [
+      { to: `${base}/ia`, icon: Bot, label: 'IA e crediti', permesso: 'impostazioni' },
+      { to: `${base}/knowledge-base`, icon: Library, label: 'Knowledge Base', permesso: 'impostazioni' },
+    ] },
+    { id: 'prodotti', titolo: 'Prodotti', voci: [
+      { to: `${base}/corsi`, icon: BookOpen, label: 'Corsi', permesso: 'vendite' },
+      { to: `${base}/videoconferenze`, icon: Video, label: 'Videoconferenze', permesso: 'calendario' },
+    ] },
+    { id: 'lavoro', titolo: 'Sito e lavoro', voci: [
+      { to: `${base}/agenda`, icon: Calendar, label: 'Agenda e prenotazioni', permesso: 'calendario' },
+      { to: `${base}/documenti`, icon: FolderOpen, label: 'Documenti', permesso: 'impostazioni' },
+      { to: `${base}/team`, icon: UserCog, label: 'Team e ruoli', permesso: 'team' },
+    ] },
+  ]
+  // Numerini del menu: cose da fare o da vedere (si aggiornano ogni minuto)
+  const { data: contatori = {} } = useQuery({
+    queryKey: ['admin-contatori'],
+    queryFn: async () => { const { data } = await supabase.rpc('admin_contatori'); return data || {} },
+    refetchInterval: 60000,
+  })
+  // Ogni persona vede solo le sezioni per cui ha il permesso
+  const gruppiVisibili = gruppi.map(g => ({ ...g, voci: g.voci.filter(v => !v.permesso || puo(profile, v.permesso)) })).filter(g => g.voci.length)
+  const { pathname } = useLocation()
+  const voceAperta = gruppi.flatMap(g => g.voci).filter(v => v.to !== base && (pathname === v.to || pathname.startsWith(v.to + '/'))).sort((a, b) => b.to.length - a.to.length)[0]
+  const vietata = voceAperta?.permesso && !puo(profile, voceAperta.permesso)
+  const [chiusi, setChiusi] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('nc-admin-menu-chiusi') || '[]') } catch { return [] }
+  })
+  const attiva = v => (v.end ? pathname === v.to : pathname === v.to || pathname.startsWith(v.to + '/'))
+    || (v.anche || []).some(p => p.endsWith('$') ? pathname === base + p.slice(0, -1) : pathname.startsWith(base + p))
+  const apriChiudi = id => setChiusi(c => {
+    const n = c.includes(id) ? c.filter(x => x !== id) : [...c, id]
+    try { localStorage.setItem('nc-admin-menu-chiusi', JSON.stringify(n)) } catch { /* facoltativo */ }
+    return n
+  })
+
+  async function handleSignOut() {
+    try {
+      await signOut()
+      navigate('/login')
+    } catch {
+      toast.error('Errore durante il logout')
+    }
+  }
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      {/* Logo */}
+      <div className="px-4 pt-5 border-b border-gray-100">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 pb-4"><img src="/logo-an.png" alt="Nocanty" className="h-9 w-auto" /><div><p className="text-sm font-semibold tracking-[0.18em] text-gray-900">NOCANTY</p><p className="text-[10px] tracking-[0.28em] text-gray-400">AREA PRIVATA</p></div></div>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        {gruppiVisibili.map((g, i) => {
+          if (!g.titolo) return g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} />)
+          const contieneAttiva = g.voci.some(attiva)
+          const aperto = contieneAttiva || !chiusi.includes(g.id)
+          return (
+            <div key={g.id} className={i ? 'pt-3' : ''}>
+              <button onClick={() => !contieneAttiva && apriChiudi(g.id)}
+                className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-600">
+                <span className="flex items-center gap-2">{g.titolo}
+                  {!aperto && g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0) > 0 && <span className="rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white normal-case tracking-normal">{g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0)}</span>}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${aperto ? '' : '-rotate-90'} ${contieneAttiva ? 'opacity-30' : ''}`} />
+              </button>
+              {aperto && <div className="mt-0.5 space-y-0.5">{g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} />)}</div>}
+            </div>
+          )
+        })}
+      </nav>
+
+      {/* User */}
+      <div className="px-3 py-3 border-t border-gray-100">
+        <div className="relative">
+          <button
+            onClick={() => setUserMenuOpen(v => !v)}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-gray-100 transition-colors"
+          >
+            <div className="w-8 h-8 bg-brand-100 rounded-full flex items-center justify-center shrink-0">
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
+              ) : (
+                <span className="text-brand-700 text-xs font-semibold">
+                  {getInitials(profile?.nome, profile?.cognome)}
+                </span>
+              )}
+            </div>
+            <div className="flex-1 min-w-0 text-left">
+              <p className="text-sm font-medium text-gray-900 truncate">{fullName(profile)}</p>
+              <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
+            </div>
+            <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
+          </button>
+
+          {userMenuOpen && (
+            <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-50">
+              <button
+                onClick={handleSignOut}
+                className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="w-4 h-4" />
+                Esci
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <TraduciArea key={lingua}>
+    <div className="flex h-screen bg-gray-50 overflow-hidden">
+      {/* Sidebar desktop */}
+      <aside className="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200 shrink-0">
+        <SidebarContent />
+      </aside>
+
+      {/* Sidebar mobile overlay */}
+      {sidebarOpen && (
+        <div className="lg:hidden fixed inset-0 z-40">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
+          <aside className="absolute left-0 top-0 bottom-0 w-60 bg-white z-50">
+            <SidebarContent />
+          </aside>
+        </div>
+      )}
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <BarraDashboard titolo={"Area privata"} onMenu={() => setSidebarOpen(true)} />
+
+        {/* Page content */}
+        <main className="flex-1 overflow-y-auto p-6">
+          {vietata ? (
+            <div className="card p-10 text-center max-w-lg mx-auto mt-10">
+              <ShieldOff className="w-10 h-10 mx-auto text-gray-300" />
+              <p className="mt-3 font-semibold text-gray-900">Non hai accesso a questa sezione</p>
+              <p className="text-sm text-gray-500 mt-1">Chiedi a un admin completo di darti il permesso da Team e ruoli.</p>
+            </div>
+          ) : <Outlet />}
+        </main>
+      </div>
+    </div>
+    </TraduciArea>
+  )
+}
