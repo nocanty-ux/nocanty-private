@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, EmptyState } from '@/components/shared'
 import { CANALI, LINGUE_CONTENUTI, STATI_MKT, fetchPostSocial, formatQuando } from '@/lib/marketing'
 import { useLingueAttive } from '@/lib/lingue'
+import GalleriaPost from '@/components/admin/GalleriaPost'
 
 /** Post social: anteprima come apparirà su ogni canale, approvazione e modifica. */
 export default function MarketingSocial() {
@@ -87,8 +88,7 @@ export default function MarketingSocial() {
                       {modifica
                         ? <textarea className="input mt-3 min-h-[140px] text-sm" value={testo} onChange={e => setTesto(e.target.value)} />
                         : <p className="mt-3 text-sm text-gray-800 whitespace-pre-line line-clamp-6">{p.testo}</p>}
-                      {p.immagine_url && <img src={p.immagine_url} alt="" className="mt-3 w-full rounded-lg object-contain bg-gray-50" />}
-                      {p.immagini?.length > 1 && <p className="mt-1 text-xs text-gray-500">Carosello di {p.immagini.length} immagini</p>}
+                      <GalleriaPost immagini={p.immagini?.length ? p.immagini : [p.immagine_url]} />
                       {p.errore && <p className="mt-3 flex items-start gap-1.5 text-xs text-red-600"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />{p.errore}</p>}
                     </div>
                     <div className="px-4 py-3 border-t border-gray-100 flex items-center gap-2">

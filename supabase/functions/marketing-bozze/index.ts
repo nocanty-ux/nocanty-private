@@ -59,7 +59,12 @@ function slide(param: Record<string, string | number | undefined>) {
 }
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-const LINGUE = ['it', 'en']
+// Lingue attive: Impostazioni marketing → Lingue (impostazioni_sito.lingue_attive); la prima è la principale
+let LINGUE = ['it', 'en']
+async function caricaLingue() {
+  const { data } = await db.from('impostazioni_sito').select('valore').eq('chiave', 'lingue_attive').maybeSingle()
+  try { const l = JSON.parse(data?.valore || 'null'); if (Array.isArray(l) && l.length) LINGUE = l } catch { /* resta il predefinito */ }
+}
 const CANALI = ['facebook', 'instagram', 'tiktok', 'linkedin']
 const LIMITI: Record<string, number> = { facebook: 2000, instagram: 2200, tiktok: 2200, linkedin: 3000 }
 const SITO = 'https://www.nocanty.com'
@@ -205,6 +210,7 @@ function controlla(testo: string, vietate: string[], min: number, max: number, c
 Deno.serve(async req => {
   const chiaveMk = Deno.env.get('CHIAVE_MARKETING')
   if (!chiaveMk || req.headers.get('x-chiave-marketing') !== chiaveMk) return risposta({ errore: 'Non autorizzato' }, 401)
+  await caricaLingue()
 
   // Coda delle richieste dal pannello (pulsante «Crea i post di questa settimana» in Canali social): le controlla il compito orario
   if (req.method === 'GET' && new URL(req.url).searchParams.get('richieste')) {
@@ -234,6 +240,8 @@ Deno.serve(async req => {
     ]) : [null, null, null, { data: null }]
     return risposta({
       oggi: new Date().toISOString(),
+      // Lingue attive: la prima è la principale (articoli e newsletter in tutte; social nelle lingue del canale)
+      lingue: LINGUE,
       // modalita "ia": l'IA decide argomenti, canali, giorni e orari; "calendario": segue piano_settimana deciso da Antonio
       modalita: ia.attivo ? 'ia' : 'calendario',
       marketing_ia: ia,
@@ -325,8 +333,8 @@ Deno.serve(async req => {
     if (a.estratto && a.estratto.length > 170) errori.push(`${id}: estratto oltre 170 caratteri (serve per Google)`)
     if (/<script|<iframe|on\w+=/i.test(a.contenuto || '')) errori.push(`${id}: HTML non ammesso (script/iframe/eventi)`)
   }
-  const gruppiIt = new Set(articoli.filter(a => a.lingua === 'it').map(a => a.gruppo))
-  for (const g of new Set(articoli.map(a => a.gruppo))) if (!gruppiIt.has(g)) errori.push(`gruppo ${g}: manca la versione italiana`)
+  const gruppiIt = new Set(articoli.filter(a => a.lingua === LINGUE[0]).map(a => a.gruppo))
+  for (const g of new Set(articoli.map(a => a.gruppo))) if (!gruppiIt.has(g)) errori.push(`gruppo ${g}: manca la versione nella lingua principale (${LINGUE[0]})`)
   for (const [i, p] of post.entries()) {
     const id = `post ${i + 1} (${p.canale}/${p.lingua})`
     if (!CANALI.includes(p.canale) || !LINGUE.includes(p.lingua) || !p.testo || !p.programmato_il) errori.push(`${id}: mancano canale, lingua, testo o programmato_il`)

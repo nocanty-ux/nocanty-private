@@ -9,6 +9,7 @@ import { PIATTAFORME, LINGUE_GRUPPI } from '@/lib/gruppi'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { CANALI, LINGUE_CONTENUTI, fetchArticoliMkt, fetchPostSocial, formatQuando } from '@/lib/marketing'
+import GalleriaPost from '@/components/admin/GalleriaPost'
 
 export async function fetchCampagneDaApprovare() {
   const { data, error } = await supabase.from('campagne_email').select('id, titolo, oggetto, programmata_il, stato, created_at, destinatari').eq('stato', 'da_approvare').order('programmata_il', { ascending: true })
@@ -145,7 +146,7 @@ export default function MarketingInAttesa({ incorporato = false }) {
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{c.label} · {formatQuando(p.programmato_il)} · {p.lingue.length} lingue</p>
                   <p className="text-sm text-gray-800 line-clamp-3 whitespace-pre-line">{p.testo}</p>
                 </div>
-                {p.immagine_url && <img src={p.immagine_url} alt="" className="h-24 w-24 shrink-0 rounded-lg object-cover ring-1 ring-gray-200" />}
+                <GalleriaPost piccola immagini={p.immagini?.length ? p.immagini : [p.immagine_url]} />
                 <div className="flex flex-col gap-1.5 shrink-0">
                   <button onClick={() => aggiorna.mutate({ tabella: 'post_social', ids: p.ids, stato: 'programmato', quando: p.programmato_il })} className="btn-primary text-xs px-3 py-2 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>
                   {['foto', 'carosello'].includes(p.stile) && <button onClick={() => setCambiaFoto(p)} className="btn-secondary text-xs px-3 py-2 inline-flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5" />Cambia foto</button>}

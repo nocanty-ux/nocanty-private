@@ -1,3 +1,4 @@
+import GalleriaPost from '@/components/admin/GalleriaPost'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -8,10 +9,10 @@ import { usaPubblico } from '@/components/admin/SchedeMarketing'
 
 // I 4 modelli grafici (api/slide.js): l'IA li alterna secondo le percentuali di ogni social
 export const STILI_GRAFICI = [
-  { id: 'foto', label: 'Foto vera + titolo', spiega: 'Foto scelta in base al tema, con il titolo sopra' },
+  { id: 'foto', label: 'Foto simbolica + frase', spiega: 'Una foto vera scelta sul tema, con una frase in italiano sopra' },
   { id: 'olga', label: 'Antonio + frase', spiega: 'Una foto di Antonio con un suo pensiero' },
   { id: 'carosello', label: 'Carosello', spiega: '5–7 slide di consigli, la prima con foto' },
-  { id: 'citazione', label: 'Frase su bordeaux', spiega: 'Una frase grande sui colori del sito' },
+  { id: 'citazione', label: 'Frase su sfondo scuro', spiega: 'Una frase grande sui colori Nocanty' },
 ]
 const SOCIAL = [
   { id: 'facebook', label: 'Facebook', formati: ['191x100', '1x1', '4x5'] },
@@ -37,7 +38,11 @@ export const FORMATI_DEFAULT_PRO = {
 const ESEMPI = {
   foto: 'stile=foto&foto=https%3A%2F%2Fimages.unsplash.com%2Fphoto-1500530855697-b586d89ba3ee%3Fw%3D1080%26h%3D1350%26fit%3Dcrop&titolo=Il%20mercato%20viene%20prima%20dell%27idea',
   olga: 'stile=olga&titolo=Non%20devi%20decidere%20tutto%20oggi.%20Devi%20solo%20fare%20il%20primo%20passo.',
-  carosello: 'stile=testo&n=2&tot=6&titolo=1.%20Il%20mercato%20ricco&testo=Chi%20ha%20davvero%20il%20problema%20e%20spende%20gi%C3%A0%20per%20risolverlo%3F',
+  carosello: [
+    'stile=foto&n=1&tot=3&foto=https%3A%2F%2Fimages.unsplash.com%2Fphoto-1469474968028-56623f02e42e%3Fw%3D1080%26h%3D1350%26fit%3Dcrop&titolo=3%20domande%20prima%20di%20aprire',
+    'stile=testo&n=2&tot=3&titolo=1.%20Chi%20ha%20il%20problema%3F&testo=Scrivi%20tre%20posti%20dove%20queste%20persone%20spendono%20gi%C3%A0%20soldi%20per%20risolverlo.',
+    'stile=testo&n=3&tot=3&titolo=2.%20Quanto%20costa%20trovarli%3F&testo=Se%20un%20cliente%20costa%20pi%C3%B9%20di%20quello%20che%20ti%20lascia%2C%20rivedi%20l%27idea%20adesso.',
+  ],
   citazione: 'stile=citazione&titolo=Un%27idea%20che%20regge%20si%20vede%20prima%20di%20spendere.',
 }
 
@@ -99,7 +104,7 @@ export default function MarketingFormati() {
         <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
           {STILI_GRAFICI.map(st => (
             <figure key={st.id} className="space-y-2">
-              <img src={`/api/slide?formato=4x5&${ESEMPI[st.id]}`} alt={st.label} loading="lazy" className="aspect-[4/5] w-full rounded-lg border border-gray-200 bg-gray-50 object-cover" />
+              <GalleriaPost piccola={false} immagini={(Array.isArray(ESEMPI[st.id]) ? ESEMPI[st.id] : [ESEMPI[st.id]]).map(q => `/api/slide?formato=4x5&${q}`)} />
               <figcaption><p className="text-sm font-medium text-gray-900">{st.label}</p><p className="text-xs text-gray-500">{st.spiega}</p></figcaption>
             </figure>
           ))}
