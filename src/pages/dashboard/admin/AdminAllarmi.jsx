@@ -47,14 +47,21 @@ export default function AdminAllarmi() {
               const { label, Icona, colore, sfondo } = STATI[v.stato] || STATI.attenzione
               const problema = v.stato === 'rotto' || v.stato === 'attenzione'
               return (
-                <div key={i} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start">
-                  <span className="inline-flex w-32 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ backgroundColor: sfondo, color: colore }}><Icona className="h-3.5 w-3.5" />{label}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-gray-900">{v.nome}</p>
-                    <p className="text-sm text-gray-600">{v.dettaglio}</p>
-                    {(problema || v.stato === 'spento') && v.rimedio && v.rimedio !== 'Niente da fare.' && <p className="mt-1.5 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700"><span className="font-medium">Come sistemarlo: </span>{v.rimedio}</p>}
+                <div key={i} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-stretch">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start">
+                    <span className="inline-flex w-32 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ backgroundColor: sfondo, color: colore }}><Icona className="h-3.5 w-3.5" />{label}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900">{v.nome}</p>
+                      <p className="text-sm text-gray-600">{v.dettaglio}</p>
+                    </div>
                   </div>
-                  {v.link && <button onClick={() => navigate(v.link)} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-bordeaux-700 hover:underline">Apri<ChevronRight className="h-3.5 w-3.5" /></button>}
+                  {(problema || v.stato === 'spento') && v.rimedio && v.rimedio !== 'Niente da fare.' ? (
+                    <div className="rounded-xl border-l-4 px-4 py-3 lg:w-[42%] lg:shrink-0" style={{ borderColor: colore, backgroundColor: sfondo }}>
+                      <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: colore }}>Cosa fare</p>
+                      <p className="mt-1 text-sm text-gray-800">{v.rimedio}</p>
+                      {v.link && <button onClick={() => navigate(v.link)} className="mt-2 inline-flex items-center gap-0.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold shadow-sm hover:bg-gray-50" style={{ color: colore }}>Vai<ChevronRight className="h-3.5 w-3.5" /></button>}
+                    </div>
+                  ) : v.link && <button onClick={() => navigate(v.link)} className="inline-flex shrink-0 items-center gap-0.5 self-start text-xs font-medium text-bordeaux-700 hover:underline">Apri<ChevronRight className="h-3.5 w-3.5" /></button>}
                 </div>
               )
             })}
