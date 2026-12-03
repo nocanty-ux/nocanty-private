@@ -43,6 +43,7 @@ function SoloStaff() {
 }
 
 const S = (sezione, el) => <SchedeMarketing sezione={sezione}>{el}</SchedeMarketing>
+const AdminPanoramica = p(() => import('@/pages/dashboard/admin/AdminPanoramica'))
 const AdminAllarmi = p(() => import('@/pages/dashboard/admin/AdminAllarmi'))
 const C = (titolo, testo) => <InCostruzione titolo={titolo} testo={testo} />
 
@@ -51,7 +52,7 @@ const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { element: <SoloStaff />, children: [{
     path: '/dashboard/admin', element: <AdminLayout />, children: [
-      { index: true, element: C('Panoramica') },
+      { index: true, element: <AdminPanoramica /> },
       // Persone
       { path: 'allarmi', element: <AdminAllarmi /> },
       { path: 'newsletter', element: <AdminNewsletter /> },
