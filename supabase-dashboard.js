@@ -198,6 +198,7 @@ function statusFor(id) {
  if (id === 'societa') return ['Consultazione', 'live'];
  if (['dashboard', 'coaching'].includes(id)) return ['Operativo', 'live'];
  if (id === 'crm') return ['Contatti operativi', 'live'];
+ if (id === 'marketing') return ['Calendario social attivo', 'live'];
  return ['Da implementare', 'build'];
 }
 function statusElement(id) {
@@ -333,6 +334,18 @@ function companyTable() {
  card.append(wrapper);
  return card;
 }
+function socialCalendarCard() {
+ const card = section('Calendario social');
+ card.append(node('p', 'Per ogni articolo pubblicato l’IA scrive un post diverso per ogni social e lo mette nel primo orario libero. Tu approvi, poi esce da solo.'),
+  node('p', 'Il calendario si gestisce dal pannello del sito, con lo stesso account.'));
+ const link = node('a', 'Apri il calendario social');
+ link.href = 'https://nocanty.com/admin/marketing';
+ link.target = '_blank';
+ link.rel = 'noopener';
+ link.className = 'action';
+ card.append(link);
+ return card;
+}
 function plannedPanel(id, definition) {
  const [title, copy, fields] = definition;
  const card = section(title);
@@ -367,6 +380,7 @@ function moduleSections(id) {
   content.replaceChildren();
   if (id === 'crm' && index === 0) content.append(crmCard(select.value, activeData.contacts));
   else if (id === 'societa' && index === 0) content.append(companyTable());
+  else if (id === 'marketing' && index === 1) content.append(socialCalendarCard());
   else content.append(plannedPanel(id, definitions[index]));
   if (focus) tabs.children[index].focus();
  }
