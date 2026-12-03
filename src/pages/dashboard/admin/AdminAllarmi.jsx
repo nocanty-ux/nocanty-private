@@ -55,11 +55,11 @@ export default function AdminAllarmi() {
                       <p className="text-sm text-gray-600">{v.dettaglio}</p>
                     </div>
                   </div>
-                  {(problema || v.stato === 'spento') && v.rimedio && v.rimedio !== 'Niente da fare.' ? (
-                    <div className="rounded-xl border-l-4 px-4 py-3 lg:w-[42%] lg:shrink-0" style={{ borderColor: colore, backgroundColor: sfondo }}>
+                  {(problema || v.stato === 'spento') && v.rimedio && !v.rimedio.startsWith('Niente da fare') ? (
+                    <div className="rounded-xl border-l-4 px-4 py-3 lg:w-[28%] lg:shrink-0" style={{ borderColor: colore, backgroundColor: sfondo }}>
                       <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: colore }}>Cosa fare</p>
                       <p className="mt-1 text-sm text-gray-800">{v.rimedio}</p>
-                      {v.link && <button onClick={() => navigate(v.link)} className="mt-2 inline-flex items-center gap-0.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold shadow-sm hover:bg-gray-50" style={{ color: colore }}>Vai<ChevronRight className="h-3.5 w-3.5" /></button>}
+                      {v.link && <button onClick={() => navigate(v.link)} className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-medium text-bordeaux-700 hover:underline">Apri<ChevronRight className="h-3.5 w-3.5" /></button>}
                     </div>
                   ) : v.link && <button onClick={() => navigate(v.link)} className="inline-flex shrink-0 items-center gap-0.5 self-start text-xs font-medium text-bordeaux-700 hover:underline">Apri<ChevronRight className="h-3.5 w-3.5" /></button>}
                 </div>
