@@ -607,6 +607,10 @@ form.addEventListener('submit', event => {
   const credentials = new FormData(form);
   const user = await api.login(credentials.get('email').trim(), credentials.get('password'));
   form.reset();
+  await enter(user);
+ }, form.querySelector('button'), true);
+});
+async function enter(user) {
   const assigned = await api.companies();
   showSession(true);
   accountEmail = user.email || '';
@@ -617,8 +621,9 @@ form.addEventListener('submit', event => {
    return option;
   }));
   await load();
- }, form.querySelector('button'), true);
-});
+}
+// Ricaricando la pagina si rientra con la sessione salvata, senza rifare l'accesso.
+api.restore().then(user => { if (user) run(() => enter(user)); }).catch(() => {});
 let previousCompany = '';
 select.addEventListener('focus', () => { previousCompany = select.value; });
 select.addEventListener('change', () => {
@@ -654,9 +659,17 @@ menuButton.addEventListener('click', () => {
 document.addEventListener('keydown', event => {
  if (event.key === 'Escape') closeMenu();
 });
-document.querySelector('#area-theme').addEventListener('click', event => {
- const light = document.body.classList.toggle('light');
- event.currentTarget.setAttribute('aria-label', light ? 'Attiva tema scuro' : 'Attiva tema chiaro');
+// Tema chiaro di partenza; la scelta resta salvata nel browser.
+const themeButton = document.querySelector('#area-theme');
+function setTheme(light) {
+ document.body.classList.toggle('light', light);
+ themeButton.setAttribute('aria-label', light ? 'Attiva tema scuro' : 'Attiva tema chiaro');
+}
+setTheme((() => { try { return localStorage.getItem('nocanty-private-theme') !== 'scuro'; } catch { return true; } })());
+themeButton.addEventListener('click', () => {
+ const light = !document.body.classList.contains('light');
+ setTheme(light);
+ try { localStorage.setItem('nocanty-private-theme', light ? 'chiaro' : 'scuro'); } catch {}
 });
 
 navigation.addEventListener('click', event => {
