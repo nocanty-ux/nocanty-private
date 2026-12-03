@@ -33,8 +33,7 @@ function Anello({ voci }) {
           strokeDasharray={`${Math.max(p.lung - 2, 0)} ${c}`} strokeDashoffset={-p.inizio} />
       ))}
       <g className="rotate-90" style={{ transformOrigin: '70px 70px' }}>
-        <text x="70" y="68" textAnchor="middle" fontSize="30" fontWeight="750" fill="#2a1e17">{ok}</text>
-        <text x="70" y="88" textAnchor="middle" fontSize="11" fill="#7a6a5e">su {voci.length} funzionano</text>
+        <text x="70" y="76" textAnchor="middle" fontSize="26" fontWeight="750" fill="#2a1e17">{ok}/{voci.length}</text>
       </g>
     </svg>
   )
