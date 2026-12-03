@@ -1,22 +1,25 @@
 function createNocantyApi(config, transport = fetch) {
  let token;
- async function request(path, data, authenticated = true) {
-  const headers = {apikey: config.key, 'Content-Type': 'application/json'};
+ async function request(path, data, authenticated = true, method = 'POST', extra = {}) {
+  const headers = {apikey: config.key, 'Content-Type': 'application/json', ...extra};
   if (authenticated) {
    if (!token) throw Object.assign(new Error('Accedi per continuare.'), {status: 401});
    headers.Authorization = 'Bearer ' + token;
   }
   const response = await transport(config.url + path, {
-   method: 'POST', headers, body: JSON.stringify(data), cache: 'no-store'
+   method, headers, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store'
   });
-  const result = await response.json().catch(() => null);
+  const result = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) throw Object.assign(new Error(result?.message || result?.msg || 'Richiesta non riuscita.'), {
    status: response.status, code: result?.code
   });
   return result;
  }
  const rpc = (name, args = {}) => request('/rest/v1/rpc/nocanty_private_' + name, args);
+ // Tabelle del sito (articoli, messaggi, laboratorio, post social): il database le concede solo all'amministratore.
+ const table = (method, path, data, extra = {}) => request('/rest/v1/' + path, data, true, method, {Prefer: 'return=representation', ...extra});
  return {
+  table,
   async login(email, password) {
    const result = await request('/auth/v1/token?grant_type=password', {email,password}, false);
    if (!result?.access_token) throw new Error('Sessione Supabase non disponibile.');

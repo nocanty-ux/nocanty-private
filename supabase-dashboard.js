@@ -158,45 +158,9 @@ function coachingCard(company, data, admin) {
  }
  return card;
 }
-function crmCard(company, contacts) {
- const card = section('Contatti CRM');
- const filter = node('input', '');
- filter.type = 'search';
- filter.className = 'contact-search';
- filter.placeholder = 'Cerca nei contatti';
- filter.setAttribute('aria-label', 'Cerca nei contatti');
- const list = node('div', '');
- function showContacts() {
-  const found = contacts.filter(contact => contact.name.toLocaleLowerCase('it').includes(filter.value.toLocaleLowerCase('it')));
-  list.replaceChildren(...found.map(contact => node('p', contact.name)));
-  if (!found.length) list.append(node('p', contacts.length ? 'Nessun contatto corrisponde alla ricerca.' : 'Nessun contatto in questa società.'));
- }
- filter.addEventListener('input', showContacts);
- card.append(filter, list);
- showContacts();
- const entry = node('form', '');
- const input = node('input', '');
- input.required = true;
- input.maxLength = 120;
- input.placeholder = 'Nome del contatto';
- input.setAttribute('aria-label', input.placeholder);
- const add = node('button', 'Aggiungi');
- entry.append(input, add);
- entry.addEventListener('submit', event => {
-  event.preventDefault();
-  if (!input.value.trim()) return;
-  run(async () => {
-   await api.addContact(company, input.value.trim());
-   if (select.value === company) await load();
-  }, add);
- });
- card.append(entry);
- return card;
-}
 function statusFor(id) {
- if (['dashboard', 'coaching', 'iscritti'].includes(id)) return ['Operativo', 'live'];
- if (id === 'marketing') return ['Console e limiti operativi', 'live'];
- if (['articoli', 'messaggi'].includes(id)) return ['Nel pannello del sito', 'live'];
+ if (['dashboard', 'coaching', 'iscritti', 'articoli', 'messaggi'].includes(id)) return ['Operativo', 'live'];
+ if (id === 'marketing') return ['Console, approvazioni e social', 'live'];
  return ['In costruzione', 'build'];
 }
 function statusElement(id) {
@@ -266,7 +230,12 @@ function overview() {
  metrics.className = 'area-metrics';
  const completed = activeData.coaching.filter(record => record.stage === 7).length;
  if (admin) {
-  metrics.append(metric('Contatti nella società', activeData.contacts.length),
+  const unread = metric('Messaggi da leggere', '…');
+  run(async () => {
+   const messages = await api.table('GET', 'contact_messages?select=id&is_read=eq.false&message=not.like.lab-event-invite:*');
+   unread.querySelector('.metric').textContent = String(messages.length);
+  });
+  metrics.append(unread,
    metric('Schede in revisione', activeData.coaching.filter(record => record.submitted).length),
    metric('Percorsi completati', completed));
  } else {
@@ -329,18 +298,6 @@ function companyTable() {
  table.append(head, body);
  wrapper.append(table);
  card.append(wrapper);
- return card;
-}
-function socialCalendarCard() {
- const card = section('Calendario social');
- card.append(node('p', 'Per ogni articolo pubblicato l’IA scrive un post diverso per ogni social e lo mette nel primo orario libero. Tu approvi, poi esce da solo.'),
-  node('p', 'Il calendario si gestisce dal pannello del sito, con lo stesso account.'));
- const link = node('a', 'Apri il calendario social');
- link.href = 'https://nocanty.com/admin/marketing';
- link.target = '_blank';
- link.rel = 'noopener';
- link.className = 'action';
- card.append(link);
  return card;
 }
 const dateFormat = new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'short', year: 'numeric'});
@@ -538,17 +495,6 @@ function marketingReviewPanel(withPipeline) {
  load();
  return wrap;
 }
-function sitePanelCard(title, copy, path) {
- const card = section(title);
- card.append(node('p', copy));
- const link = node('a', 'Apri nel pannello del sito');
- link.href = 'https://nocanty.com/admin' + path;
- link.target = '_blank';
- link.rel = 'noopener';
- link.className = 'action';
- card.append(link);
- return card;
-}
 function plannedPanel(id, definition) {
  const [title, copy, fields] = definition;
  const card = section(title);
@@ -581,14 +527,15 @@ function moduleSections(id) {
   });
   content.setAttribute('aria-labelledby', 'area-tab-' + index);
   content.replaceChildren();
-  if (id === 'crm' && index === 0) content.append(crmCard(select.value, activeData.contacts));
+  if (id === 'coaching' && index === 0) content.append(coachingCard(select.value, activeData, activeData.role === 'admin'));
+  else if (id === 'coaching' && index === 1) content.append(labPanel());
   else if (id === 'societa' && index === 0) content.append(companyTable());
   else if (id === 'iscritti' && index === 0) content.append(contactsCard());
   else if (id === 'marketing' && index === 0) content.append(marketingReviewPanel(true), consoleCard());
   else if (id === 'marketing' && index === 1) content.append(marketingReviewPanel(false));
-  else if (id === 'marketing' && index === 4) content.append(socialCalendarCard());
-  else if (id === 'articoli') content.append(sitePanelCard('Articoli del blog', 'Per ora gli articoli si scrivono e si pubblicano dal pannello del sito. Arriveranno qui con il reparto Marketing.', '/articoli'));
-  else if (id === 'messaggi') content.append(sitePanelCard('Messaggi', 'Per ora i messaggi del sito si leggono dal pannello del sito. Arriveranno qui insieme agli iscritti.', '/messaggi'));
+  else if (id === 'marketing' && index === 4) content.append(socialPanel());
+  else if (id === 'articoli') content.append(articlesPanel());
+  else if (id === 'messaggi') content.append(messagesPanel());
   else content.append(plannedPanel(id, definitions[index]));
   if (focus) tabs.children[index].focus();
  }
@@ -627,7 +574,7 @@ function renderPage() {
  panels.replaceChildren();
  renderNavigation();
  if (id === 'dashboard') overview();
- else if (id === 'coaching') panels.append(coachingCard(select.value, activeData, activeData.role === 'admin'));
+ else if (id === 'coaching' && activeData.role !== 'admin') panels.append(coachingCard(select.value, activeData, false));
  else moduleSections(id);
 }
 async function load() {

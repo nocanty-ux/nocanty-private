@@ -1,5 +1,9 @@
 // Each entry supplies useful sections for the first navigation release.
 const areaSections = {
+ coaching: [
+  ['Percorso', 'Il percorso in 6 fasi di chi ha un’idea da valutare.', []],
+  ['Laboratorio del sito', 'Le idee presentate nella pagina Laboratorio di nocanty.com.', []]
+ ],
  iscritti: [
   ['Iscritti', 'Ogni persona una volta sola, con le liste a cui è iscritta e da dove arriva.', ['Nome ed email', 'Liste', 'Provenienza']]
  ],
@@ -34,10 +38,10 @@ const areaSections = {
   ['Consensi', 'Consenso prima di registrare.', ['Partecipanti', 'Finalità', 'Consenso']]
  ],
  articoli: [
-  ['Articoli', 'Gli articoli del blog, oggi nel pannello del sito.', ['Titolo', 'Stato', 'Uscita']]
+  ['Articoli', 'Gli articoli del blog di nocanty.com.', ['Titolo', 'Stato', 'Uscita']]
  ],
  messaggi: [
-  ['Messaggi', 'I messaggi del modulo contatti, oggi nel pannello del sito.', ['Mittente', 'Oggetto', 'Letto']]
+  ['Messaggi', 'I messaggi del modulo contatti di nocanty.com.', ['Mittente', 'Oggetto', 'Letto']]
  ],
  agenda: [
   ['Agenda', 'Gli spazi che apri qui si prenotano dal sito.', ['Giorno e ora', 'Prenotato da', 'Google Calendar']]

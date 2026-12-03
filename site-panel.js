@@ -1,0 +1,281 @@
+// Sezioni portate qui dal pannello del sito: articoli, messaggi, laboratorio, post social.
+// Leggono e scrivono le tabelle del sito con l'accesso dell'amministratore: è il database a concederlo.
+const siteDate = new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich'});
+
+function labeled(title, control) {
+ const label = node('label', title);
+ label.className = 'site-field';
+ label.append(control);
+ control.addEventListener('input', () => { dirty = true; });
+ return label;
+}
+function textInput(value, max) {
+ const input = node('input', '');
+ input.value = value || '';
+ if (max) input.maxLength = max;
+ return input;
+}
+function textArea(value, rows, max) {
+ const area = node('textarea', '');
+ area.value = value || '';
+ area.rows = rows;
+ if (max) area.maxLength = max;
+ return area;
+}
+function choice(options, value) {
+ const select = node('select', '');
+ for (const [key, text] of options) {
+  const option = node('option', text);
+  option.value = key;
+  select.append(option);
+ }
+ select.value = value;
+ return select;
+}
+function button(title, action, kind) {
+ const element = node('button', title);
+ element.type = 'button';
+ if (kind) element.className = kind;
+ element.addEventListener('click', () => run(() => action(element), element));
+ return element;
+}
+
+/* ---------- Articoli del blog ---------- */
+const articleColumns = 'id,slug,status,publish_at,topic_id,title_it,excerpt_it,body_it,title_en,excerpt_en,body_en,cover_image_url,is_example';
+function articlesPanel() {
+ const wrap = node('div', '');
+ async function showList() {
+  const [articles, topics] = await Promise.all([
+   api.table('GET', 'blog_posts?select=' + articleColumns + '&order=publish_at.desc'),
+   api.table('GET', 'blog_topics?select=id,name_it&order=name_it')
+  ]);
+  const card = section('Articoli del blog');
+  card.append(button('Nuovo articolo', () => showEditor(null, topics), 'primary'));
+  if (!articles.length) card.append(node('p', 'Nessun articolo. Crea il primo con «Nuovo articolo».'));
+  const list = node('ul', '');
+  list.className = 'site-list';
+  for (const article of articles) {
+   const item = node('li', '');
+   const text = node('div', '');
+   const topic = topics.find(entry => entry.id === article.topic_id)?.name_it || '—';
+   text.append(node('strong', article.title_it + (article.is_example ? ' · esempio' : '')),
+    node('small', [articleState(article), siteDate.format(new Date(article.publish_at)), topic, article.title_en ? 'IT + EN' : 'solo IT'].join(' · ')));
+   item.append(text, button('Modifica', () => showEditor(article, topics)));
+   list.append(item);
+  }
+  card.append(list);
+  wrap.replaceChildren(card);
+ }
+ function showEditor(article, topics) {
+  if (!mayLeave()) return;
+  dirty = false;
+  const card = section(article ? 'Modifica articolo' : 'Nuovo articolo');
+  const f = {
+   titleIt: textInput(article?.title_it, 200),
+   slug: textInput(article?.slug, 120),
+   status: choice([['draft', 'Bozza'], ['published', 'Pubblicato']], article?.status || 'draft'),
+   publishAt: textInput(toZoneInput(article ? new Date(article.publish_at) : new Date())),
+   topicId: choice([['', 'Nessun argomento'], ...topics.map(topic => [topic.id, topic.name_it])], article?.topic_id || ''),
+   excerptIt: textArea(article?.excerpt_it, 3, 600),
+   bodyIt: textArea(article?.body_it, 16),
+   titleEn: textInput(article?.title_en, 200),
+   excerptEn: textArea(article?.excerpt_en, 3, 600),
+   bodyEn: textArea(article?.body_en, 12),
+   cover: textInput(article?.cover_image_url, 500),
+   isExample: node('input', '')
+  };
+  f.publishAt.type = 'datetime-local';
+  f.isExample.type = 'checkbox';
+  f.isExample.checked = Boolean(article?.is_example);
+  f.slug.placeholder = 'Si crea dal titolo se lo lasci vuoto';
+  f.cover.placeholder = 'https://…';
+  const form = node('div', '');
+  form.className = 'site-form';
+  const english = node('details', '');
+  english.append(node('summary', 'Versione inglese (facoltativa)'), labeled('Titolo', f.titleEn), labeled('Riassunto', f.excerptEn), labeled('Testo', f.bodyEn));
+  if (article?.title_en) english.open = true;
+  const example = labeled('Articolo di esempio (non compare sul sito)', f.isExample);
+  example.classList.add('site-check');
+  form.append(labeled('Titolo', f.titleIt), labeled('Indirizzo', f.slug), labeled('Stato', f.status), labeled('Uscita (ora di Lugano)', f.publishAt),
+   labeled('Argomento', f.topicId), labeled('Riassunto', f.excerptIt), labeled('Testo', f.bodyIt), english, labeled('Immagine di copertina', f.cover), example);
+  const actions = node('div', '');
+  actions.className = 'review-actions';
+  actions.append(button('Salva', async () => {
+   const values = Object.fromEntries(Object.entries(f).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.value]));
+   const input = articleInput(values);
+   if (typeof input === 'string') { feedback.textContent = input; return; }
+   if (article) await api.table('PATCH', 'blog_posts?id=eq.' + article.id, input);
+   else await api.table('POST', 'blog_posts', input);
+   dirty = false;
+   await showList();
+   feedback.textContent = 'Articolo salvato.';
+  }, 'primary'), button('Torna all’elenco', async () => { if (mayLeave()) { dirty = false; await showList(); } }));
+  if (article) actions.append(button('Elimina', async () => {
+   if (!window.confirm('Eliminare questo articolo? Spariscono anche i suoi post social.')) return;
+   await api.table('DELETE', 'blog_posts?id=eq.' + article.id);
+   dirty = false;
+   await showList();
+   feedback.textContent = 'Articolo eliminato.';
+  }, 'danger'));
+  card.append(form, actions);
+  wrap.replaceChildren(card);
+ }
+ run(showList);
+ return wrap;
+}
+
+/* ---------- Messaggi dal modulo contatti ---------- */
+function messagesPanel() {
+ const wrap = node('div', '');
+ async function show() {
+  // Le iscrizioni all'invito Cria passano dalla stessa tabella: qui restano solo i messaggi veri.
+  const messages = await api.table('GET', 'contact_messages?select=id,name,email,message,locale,is_read,created_at&message=not.like.lab-event-invite:*&order=created_at.desc&limit=500');
+  const card = section('Messaggi ricevuti');
+  card.append(node('p', messages.length + ' messaggi · ' + messages.filter(message => !message.is_read).length + ' da leggere'));
+  if (!messages.length) card.append(node('p', 'Nessun messaggio dal modulo contatti.'));
+  for (const message of messages) {
+   const item = node('article', '');
+   item.className = 'review-item' + (message.is_read ? '' : ' unread');
+   const who = node('p', message.name + ' · ');
+   const mail = node('a', message.email);
+   mail.href = 'mailto:' + message.email;
+   who.append(mail);
+   const meta = node('p', siteDate.format(new Date(message.created_at)) + ' · ' + message.locale + (message.is_read ? '' : ' · nuovo'));
+   meta.className = 'review-meta';
+   const body = node('div', message.message);
+   body.className = 'review-body';
+   const actions = node('div', '');
+   actions.className = 'review-actions';
+   actions.append(button(message.is_read ? 'Segna da leggere' : 'Segna come letto', async () => {
+    await api.table('PATCH', 'contact_messages?id=eq.' + message.id, {is_read: !message.is_read});
+    await show();
+   }), button('Elimina', async () => {
+    if (!window.confirm('Eliminare questo messaggio?')) return;
+    await api.table('DELETE', 'contact_messages?id=eq.' + message.id);
+    await show();
+   }, 'danger'));
+   item.append(meta, who, body, actions);
+   card.append(item);
+  }
+  wrap.replaceChildren(card);
+ }
+ run(show);
+ return wrap;
+}
+
+/* ---------- Laboratorio: le idee mostrate sul sito ---------- */
+function labPanel() {
+ const wrap = node('div', '');
+ async function showList() {
+  const projects = await api.table('GET', 'lab_projects?select=slug,public_copy,image_url,status&order=slug');
+  const card = section('Laboratorio del sito');
+  card.append(node('p', 'Le idee presentate nella pagina Laboratorio di nocanty.com, in quattro lingue.'), button('Nuova scheda', () => showEditor(null), 'primary'));
+  const list = node('ul', '');
+  list.className = 'site-list';
+  for (const project of projects) {
+   const item = node('li', '');
+   const text = node('div', '');
+   text.append(node('strong', project.public_copy?.it?.title || project.slug), node('small', (project.status === 'published' ? 'Pubblicata' : 'Bozza') + ' · ' + project.slug));
+   item.append(text, button('Modifica', () => showEditor(project)));
+   list.append(item);
+  }
+  if (!projects.length) card.append(node('p', 'Nessuna scheda.'));
+  card.append(list);
+  wrap.replaceChildren(card);
+ }
+ function showEditor(project) {
+  if (!mayLeave()) return;
+  dirty = false;
+  const card = section(project ? 'Modifica scheda' : 'Nuova scheda');
+  const slug = textInput(project?.slug, 120);
+  slug.readOnly = Boolean(project);
+  const image = textInput(project?.image_url, 500);
+  const status = choice([['draft', 'Bozza'], ['published', 'Pubblicata']], project?.status || 'draft');
+  const copy = {};
+  const form = node('div', '');
+  form.className = 'site-form';
+  form.append(labeled('Indirizzo', slug), labeled('Immagine', image), labeled('Stato', status));
+  for (const [locale, language] of labLocales) {
+   const box = node('details', '');
+   box.open = locale === 'it';
+   box.append(node('summary', language));
+   copy[locale] = {};
+   for (const [field, label, long] of labFields) {
+    const value = project?.public_copy?.[locale]?.[field];
+    copy[locale][field] = long ? textArea(value, 4, 1200) : textInput(value, 180);
+    box.append(labeled(label, copy[locale][field]));
+   }
+   form.append(box);
+  }
+  const actions = node('div', '');
+  actions.className = 'review-actions';
+  actions.append(button('Salva', async () => {
+   const values = Object.fromEntries(Object.entries(copy).map(([locale, fields]) => [locale, Object.fromEntries(Object.entries(fields).map(([key, input]) => [key, input.value]))]));
+   const input = labInput({slug: slug.value, image_url: image.value, status: status.value, public_copy: values});
+   if (typeof input === 'string') { feedback.textContent = input; return; }
+   await api.table('POST', 'lab_projects?on_conflict=slug', {...input, updated_at: new Date().toISOString()}, {Prefer: 'return=representation,resolution=merge-duplicates'});
+   dirty = false;
+   await showList();
+   feedback.textContent = 'Scheda salvata.';
+  }, 'primary'), button('Torna all’elenco', async () => { if (mayLeave()) { dirty = false; await showList(); } }));
+  card.append(form, actions);
+  wrap.replaceChildren(card);
+ }
+ run(showList);
+ return wrap;
+}
+
+/* ---------- Post social ---------- */
+function socialPanel() {
+ const wrap = node('div', '');
+ async function show() {
+  const [posts, accounts] = await Promise.all([
+   api.table('GET', 'social_posts?select=id,channel,body,scheduled_at,status,error,blog_posts(title_it)&order=scheduled_at.asc&limit=500'),
+   api.table('GET', 'social_accounts?select=channel,status')
+  ]);
+  const card = section('Post per i social');
+  card.append(node('p', 'Per ogni articolo pubblicato l’IA scrive un post diverso per ogni social. Tu approvi, poi esce da solo all’orario indicato.'));
+  card.append(node('p', accounts.length ? 'Account collegati: ' + accounts.map(account => socialLabels[account.channel] || account.channel).join(', ') + '.' : 'Nessun account social collegato: i post usciranno quando li colleghiamo.'));
+  if (!posts.length) card.append(node('p', 'Nessun post in calendario.'));
+  for (const post of posts) {
+   const item = node('article', '');
+   item.className = 'review-item';
+   const meta = node('p', [socialLabels[post.channel] || post.channel, siteDate.format(new Date(post.scheduled_at)), socialStatusLabels[post.status] || post.status].join(' · '));
+   meta.className = 'review-meta';
+   const body = node('div', post.body);
+   body.className = 'review-body';
+   item.append(meta, node('h3', post.blog_posts?.title_it || 'Articolo'), body);
+   if (post.status === 'error' && post.error) item.append(node('p', 'Motivo: ' + post.error));
+   if (['needs_approval', 'scheduled', 'error'].includes(post.status)) {
+    const actions = node('div', '');
+    actions.className = 'review-actions';
+    if (post.status !== 'scheduled') actions.append(button('Approva', async () => {
+     await api.table('PATCH', 'social_posts?id=eq.' + post.id, {status: 'scheduled', error: null});
+     await show();
+    }, 'primary'));
+    actions.append(button('Correggi', () => {
+     const text = textArea(post.body, 8);
+     const when = textInput(toZoneInput(new Date(post.scheduled_at)));
+     when.type = 'datetime-local';
+     body.replaceWith(labeled('Testo', text));
+     actions.replaceChildren(labeled('Uscita (ora di Lugano)', when), button('Salva e approva', async () => {
+      const date = fromZoneInput(when.value);
+      if (!text.value.trim() || !date) { feedback.textContent = 'Servono testo e data validi.'; return; }
+      await api.table('PATCH', 'social_posts?id=eq.' + post.id, {body: text.value, scheduled_at: date.toISOString(), status: 'scheduled', error: null});
+      dirty = false;
+      await show();
+     }, 'primary'));
+    }), button('Elimina', async () => {
+     if (!window.confirm('Eliminare questo post?')) return;
+     await api.table('DELETE', 'social_posts?id=eq.' + post.id);
+     await show();
+    }, 'danger'));
+    item.append(actions);
+   }
+   card.append(item);
+  }
+  wrap.replaceChildren(card);
+ }
+ run(show);
+ return wrap;
+}

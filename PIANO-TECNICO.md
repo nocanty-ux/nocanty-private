@@ -33,3 +33,9 @@ SQLite contiene `users`, `sessions`, `companies`, `memberships`, `contacts`, `co
 Per il backend finale, ogni risorsa riservata deve avere una società e, quando previsto, un progetto. Definire un controllo di accesso riutilizzabile per API, database, archiviazione e processi in coda. Elaborare le operazioni esterne dopo il commit con identificatori idempotenti. Le credenziali dei provider sono disponibili solo al server. L’applicazione usa l’identità Nocanty, senza white label.
 
 Il prototipo visuale degli altri moduli mostra sezioni e dati etichettati come esempi. La sandbox SQLite è dedicata al collaudo locale. L’ambiente di staging per le integrazioni reali va configurato dopo il completamento della verifica del backend esistente.
+
+## Pannello del sito nell'area privata (3 dicembre 2026)
+- Articoli (`blog_posts`), messaggi (`contact_messages`), laboratorio (`lab_projects`) e post social (`social_posts`) si gestiscono da qui, con lettura e scrittura dirette via REST sulle tabelle del sito.
+- Nessuna funzione nuova nel database: le policy esistenti concedono queste tabelle solo a chi ha `has_role(..., 'admin')`, cioè lo stesso utente amministratore dell'area privata.
+- Restano sul sito (server Vercel di nocanty.com) il giro del lunedì, la scrittura dell'IA, l'uscita programmata e l'invio delle email.
+- Regole pure in `site-helpers.js` (test in `site-helpers.test.js`), interfaccia in `site-panel.js`.

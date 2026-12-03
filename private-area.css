@@ -101,3 +101,18 @@
 .review-item input,.review-item textarea{width:100%;margin:6px 0}
 .review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media (max-width:600px){.pipeline{grid-template-columns:repeat(2,1fr)}}
+
+/* Sezioni del sito portate nell'area privata */
+.site-list{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--line)}
+.site-list li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.site-list li div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.site-list small{color:var(--muted)}
+.site-form{display:grid;gap:14px;margin-top:12px}
+.site-field{display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--muted)}
+.site-field input,.site-field textarea,.site-field select{width:100%}
+.site-check{flex-direction:row;align-items:center}
+.site-check input{width:auto}
+.site-form details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:12px}
+.site-form summary{cursor:pointer}
+.review-item.unread{border-color:var(--copper)}
+.private-area button.danger{color:#d77}
