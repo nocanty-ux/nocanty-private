@@ -9,7 +9,9 @@ export const CANALI = {
   linkedin: { label: 'LinkedIn', icona: Linkedin, colore: '#0A66C2', sfondo: '#e6f0f9' },
 }
 
-export const LINGUE_CONTENUTI = { it: '🇮🇹 IT', en: '🇬🇧 EN', fr: '🇫🇷 FR', ru: '🇷🇺 RU' }
+import { CATALOGO_LINGUE } from '@/lib/lingue'
+// Etichette di tutte le lingue (per mostrare quella di un contenuto); quelle attive arrivano da useLingueAttive()
+export const LINGUE_CONTENUTI = Object.fromEntries(Object.entries(CATALOGO_LINGUE).map(([k, v]) => [k, `${v.bandiera} ${v.sigla}`]))
 
 // Stati comuni ad articoli e post
 export const STATI_MKT = {

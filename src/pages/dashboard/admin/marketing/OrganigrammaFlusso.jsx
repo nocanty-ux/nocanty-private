@@ -62,7 +62,7 @@ export default function OrganigrammaFlusso() {
 
       <svg viewBox="0 0 1000 730" className="w-full" role="img" aria-label="Organigramma della macchina marketing con lo stato di ogni pezzo">
         <defs><marker id="fr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" /></marker></defs>
-        <Box x={230} y={10} w={260} titolo="Compito del lunedì (IA)" s={s.lunedi} />
+        <Box x={230} y={10} w={260} titolo="Compito del venerdì (IA)" s={s.lunedi} />
         <Box x={510} y={10} w={260} titolo="Giorni e orari" s={s.tu} />
         <Linea d="M360 66 V86 H500 V104" /><Linea d="M640 66 V86 H500" freccia={false} />
         <Box x={330} y={106} w={340} titolo="Approvi tu, uno a uno" s={s.approva} />
@@ -78,7 +78,7 @@ export default function OrganigrammaFlusso() {
         <Box x={520} y={516} w={300} titolo="Iscrizioni" s={s.iscrizioni} />
         <Linea d="M330 572 V592 H500 V610" /><Linea d="M670 572 V592 H500" freccia={false} />
         <Box x={330} y={612} w={340} titolo="Misura: visite, iscrizioni, Google" s={s.misura} />
-        <text x={500} y={700} textAnchor="middle" fontSize="12" fill="#6b7280">↻ ogni lunedì l'IA rilegge questi numeri e corregge il piano della settimana</text>
+        <text x={500} y={700} textAnchor="middle" fontSize="12" fill="#6b7280">↻ ogni venerdì l'IA rilegge questi numeri e corregge il piano della settimana</text>
       </svg>
 
       <div>

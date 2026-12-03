@@ -5,10 +5,11 @@ import { CheckCircle2, Circle, AlertTriangle, Unplug, Sparkles, Hourglass } from
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { CANALI, LINGUE_CONTENUTI, fetchCanali, fetchPostSocial, fetchVisite } from '@/lib/marketing'
+import { useLingueAttive } from '@/lib/lingue'
 
 // Cosa serve per collegare ogni social tramite le sue API ufficiali
 const REQUISITI = {
-  facebook: ['Pagina Facebook di Divorzio Facile', 'App sviluppatore Meta verificata (permesso pages_manage_posts)'],
+  facebook: ['Pagina Facebook di Nocanty', 'App sviluppatore Meta verificata (permesso pages_manage_posts)'],
   instagram: ['Account Instagram professionale collegato alla Pagina Facebook', 'Stessa app Meta (permesso instagram_content_publish)'],
   tiktok: ['Account TikTok Business', 'App TikTok for Developers con Content Posting API approvata', 'Pubblica video o caroselli di foto: niente post di solo testo'],
   linkedin: ['Pagina aziendale LinkedIn', 'App LinkedIn con accesso Community Management API'],
@@ -43,7 +44,7 @@ function FormCollega({ canale, onFatto }) {
   return (
     <div className="mt-4 space-y-3 rounded-lg bg-gray-50 p-4">
       {campo('id', c.id)}
-      {campo('nome', 'Nome da mostrare (es. @divorziofacile)')}
+      {campo('nome', 'Nome da mostrare (es. @nocanty)')}
       {campo('token', c.token, 'password')}
       {c.refresh && campo('refresh', c.refresh, 'password')}
       {c.scade && campo('scade', 'Scadenza dell\'accesso', 'date')}
@@ -55,6 +56,7 @@ function FormCollega({ canale, onFatto }) {
 
 /** Stato dei collegamenti con i 4 social (API dirette), lingue pubblicate per canale. */
 export default function MarketingCanali() {
+  const lingueAttive = useLingueAttive()
   const qc = useQueryClient()
   const [aperto, setAperto] = useState(null)
   const { data: canali = [] } = useQuery({ queryKey: ['mkt-canali'], queryFn: fetchCanali })
@@ -131,7 +133,7 @@ export default function MarketingCanali() {
               <div className="mt-4">
                 <p className="text-xs font-medium text-gray-500 mb-1.5">Lingue pubblicate su questo canale</p>
                 <div className="flex gap-1.5">
-                  {Object.entries(LINGUE_CONTENUTI).map(([l, et]) => {
+                  {lingueAttive.map(l => [l, LINGUE_CONTENUTI[l]]).map(([l, et]) => {
                     const on = lingue.includes(l)
                     return (
                       <button key={l} onClick={() => aggiorna.mutate({ canale: k, campi: { lingue: on ? lingue.filter(x => x !== l) : [...lingue, l] } })}
@@ -155,7 +157,7 @@ export default function MarketingCanali() {
                       : domenica ? <p className="text-gray-600">Oggi è domenica: i post di questo social li prepara il giro di domani mattina alle 6:37.</p>
                       : (
                         <div className="flex items-center gap-3">
-                          <p className="flex-1 text-gray-600">{oggi ? `Fatto oggi: ${r.esito}.` : r?.stato === 'errore' ? `Ultima richiesta non riuscita: ${r.esito}` : 'Appena collegato? Non serve aspettare lunedì.'}</p>
+                          <p className="flex-1 text-gray-600">{oggi ? `Fatto oggi: ${r.esito}.` : r?.stato === 'errore' ? `Ultima richiesta non riuscita: ${r.esito}` : 'Appena collegato? Non serve aspettare venerdì.'}</p>
                           <button onClick={() => richiedi.mutate(k)} disabled={richiedi.isPending} className="btn-primary shrink-0 text-xs px-3 py-2 inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" />Crea i post di questa settimana</button>
                         </div>
                       )}

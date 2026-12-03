@@ -10,14 +10,14 @@ import PianoSettimana from './PianoSettimana'
 
 const OBIETTIVI_PRO = [
   { id: 'candidature', label: 'Candidature del’Academy', nota: 'quantl’Academy si candidano, e da quale contenuto arrivano' },
-  { id: 'abbonamenti', label: 'Abbonamenti', nota: 'professionisti verificati che attivano l\'abbonamento' },
-  { id: 'contatti', label: 'Contatti con consenso', nota: 'professionisti che lasciano l\'email per ricevere informazioni' },
-  { id: 'visite', label: 'Visite alla pagina per l’Academy', nota: 'quanti arrivano su Diventa professionista' },
+  { id: 'abbonamenti', label: 'Abbonamenti', nota: 'chi si iscrive all\'Academy' },
+  { id: 'contatti', label: 'Contatti con consenso', nota: 'chi lascia l\'email per ricevere informazioni sull\'Academy' },
+  { id: 'visite', label: 'Visite alla pagina per l’Academy', nota: 'quanti arrivano sulla pagina Academy' },
 ]
 const BASE_PRO = { attivo: false, obiettivi: { candidature: 'alta', abbonamenti: 'alta', contatti: 'media', visite: 'media' }, limiti: { articoli: 1, newsletter: 1, post_giorno: 1, post_settimana: 2 }, note: '' }
 const OBIETTIVI_CLIENTI = [
   { id: 'iscrizioni', label: 'Iscrizioni gratuite', nota: 'quante persone si iscrivono, e da quale contenuto arrivano' },
-  { id: 'richieste', label: 'Richieste al’Academy', nota: 'contatti concreti con un professionista' },
+  { id: 'richieste', label: 'Messaggi dal sito', nota: 'chi scrive dal modulo contatti' },
   { id: 'visite', label: 'Visite da Google e dai social', nota: 'quante persone arrivano sul sito' },
   { id: 'consulenze', label: 'Consulenze e percorsi con Antonio', nota: 'vendite di consulenza e percorso' },
 ]
@@ -84,7 +84,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
   return (
     <div className="space-y-6">
       <PageHeader title={pro ? 'Marketing automatico prof IA' : 'Marketing automatico IA'} subtitle={pro
-        ? "Il marketing verso avvocati, mediatori, psicologi e gli altrl’Academy. Ogni venerdì l'IA scrive post, articoli e newsletter per loro. Tu approvi."
+        ? "Il marketing per l’Academy. Ogni venerdì l'IA scrive post, articoli e newsletter per loro. Tu approvi."
         : "Ogni venerdì l'IA scrive articoli, post e newsletter della settimana. Tu approvi. Con l'interruttore scegli chi decide giorni e orari."} />
 
       {/* Interruttore */}
@@ -166,7 +166,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
         <div className="card p-5 space-y-3 lg:col-span-3">
           <div>
             <h2 className="text-base font-semibold text-gray-900">Obiettivi</h2>
-            <p className="text-xs text-gray-500">L'IA sceglie argomenti, canali e orari per far crescere questi numeri, e li ricontrolla ogni lunedì.</p>
+            <p className="text-xs text-gray-500">L'IA sceglie argomenti, canali e orari per far crescere questi numeri, e li ricontrolla ogni venerdì.</p>
           </div>
           {OBIETTIVI.map(o => (
             <div key={o.id} className="flex items-center gap-3 border-t border-gray-100 pt-3">
@@ -178,7 +178,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
           ))}
           <div className="border-t border-gray-100 pt-3">
             <p className="text-sm font-medium text-gray-900">Indicazioni per l'IA</p>
-            <p className="text-xs text-gray-500 mb-1.5">Facoltative. Per esempio: {pro ? '«questo mese puntiamo sugli avvocati di famiglia in Lombardia».' : '«questo mese puntiamo sulle donne russe a Milano».'}</p>
+            <p className="text-xs text-gray-500 mb-1.5">Facoltative. Per esempio: {pro ? '«questo mese puntiamo su chi ha già un\'attività da rilanciare».' : '«questo mese puntiamo su chi ha un\'idea ma non ha ancora iniziato».'}</p>
             <textarea className="input min-h-[80px] text-sm" value={v.note || ''} onChange={e => imposta('note', e.target.value)} />
           </div>
         </div>
@@ -204,7 +204,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
       <div className="card p-5 space-y-3">
         <div>
           <h2 className="text-base font-semibold text-gray-900">Settimana per settimana</h2>
-          <p className="text-xs text-gray-500">Gli stessi numeri che l'IA legge ogni lunedì per correggere il piano.</p>
+          <p className="text-xs text-gray-500">Gli stessi numeri che l'IA legge ogni venerdì per correggere il piano.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

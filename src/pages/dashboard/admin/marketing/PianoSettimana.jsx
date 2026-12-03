@@ -21,7 +21,7 @@ const diPro = x => x.endsWith('|pro')
 const conPubblico = (o, pro) => (pro ? `${o}|pro` : o)
 
 /** Calendario unico delle uscite: per ogni giorno e canale gli orari, ognuno con il suo pubblico (Imprenditori o Academy).
- *  Lo segue il compito del lunedì per il pubblico che ha l'IA spenta; quello con l'IA accesa usa gli orari liberi. */
+ *  Lo segue il compito del venerdì per il pubblico che ha l'IA spenta; quello con l'IA accesa usa gli orari liberi. */
 export default function PianoSettimana({ evidenzia }) {
   const { data, refetch } = useQuery({
     queryKey: ['mkt-piano-settimana'],

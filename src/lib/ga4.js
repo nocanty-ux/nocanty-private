@@ -2,7 +2,7 @@ import { hasAnalyticsConsent } from '@/lib/analytics'
 
 /**
  * Google Analytics 4 — si carica SOLO se la visitatrice accetta le statistiche nel banner dei cookie.
- * ID della proprietà «Divorzio Facile» (si può cambiare su Vercel con la variabile VITE_GA4_ID).
+ * ID della proprietà «Nocanty» (si può cambiare su Vercel con la variabile VITE_GA4_ID).
  * Senza ID o senza consenso non parte nulla verso Google.
  * IP anonimizzato, niente segnali pubblicitari, niente personalizzazione degli annunci.
  */

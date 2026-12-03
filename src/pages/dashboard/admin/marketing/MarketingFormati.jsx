@@ -23,25 +23,25 @@ const NOMI_FORMATO = { '191x100': 'Orizzontale 1200×628', '1x1': 'Quadrato 1080
 const EMOJI = [['nessuna', 'Nessuna'], ['poche', 'Poche (1–2)'], ['si', 'Sì, dove servono']]
 
 export const FORMATI_DEFAULT = {
-  facebook: { formato: '191x100', stili: { foto: 40, olga: 25, carosello: 10, citazione: 25 }, max_caratteri: 600, hashtag_n: 3, hashtag_fissi: '#divorziofacile', invito: 'Iscriviti gratis: trovi guide e professionisti verificati.', emoji: 'poche', pro: 0 },
-  instagram: { formato: '4x5', stili: { foto: 30, olga: 25, carosello: 30, citazione: 15 }, max_caratteri: 900, hashtag_n: 10, hashtag_fissi: '#divorziofacile #separazione', invito: 'Link in bio per iscriverti gratis.', emoji: 'poche', pro: 0 },
-  tiktok: { formato: '9x16', stili: { foto: 20, olga: 30, carosello: 50, citazione: 0 }, max_caratteri: 300, hashtag_n: 5, hashtag_fissi: '#divorziofacile', invito: 'Link in bio.', emoji: 'poche', pro: 0 },
-  linkedin: { formato: '191x100', stili: { foto: 50, olga: 30, carosello: 10, citazione: 10 }, max_caratteri: 1300, hashtag_n: 3, hashtag_fissi: '#dirittodifamiglia', invito: 'Sei un professionista? Entra in Divorzio Facile.', emoji: 'nessuna', pro: 40 },
+  facebook: { formato: '191x100', stili: { foto: 60, olga: 0, carosello: 20, citazione: 20 }, max_caratteri: 600, hashtag_n: 3, hashtag_fissi: '#nocanty #imprenditori', invito: 'Leggi di più su www.nocanty.com', emoji: 'poche', pro: 0 },
+  instagram: { formato: '4x5', stili: { foto: 50, olga: 0, carosello: 30, citazione: 20 }, max_caratteri: 900, hashtag_n: 8, hashtag_fissi: '#nocanty #imprenditori', invito: 'Link in bio.', emoji: 'poche', pro: 0 },
+  tiktok: { formato: '9x16', stili: { foto: 40, olga: 0, carosello: 60, citazione: 0 }, max_caratteri: 300, hashtag_n: 4, hashtag_fissi: '#nocanty', invito: 'Link in bio.', emoji: 'poche', pro: 0 },
+  linkedin: { formato: '191x100', stili: { foto: 60, olga: 0, carosello: 20, citazione: 20 }, max_caratteri: 1300, hashtag_n: 3, hashtag_fissi: '#imprenditorialità #nocanty', invito: 'Approfondisci su www.nocanty.com', emoji: 'nessuna', pro: 30 },
 }
 export const FORMATI_DEFAULT_PRO = {
-  facebook: { formato: '191x100', stili: { foto: 50, olga: 30, carosello: 10, citazione: 10 }, max_caratteri: 700, hashtag_n: 3, hashtag_fissi: '#avvocati #dirittodifamiglia', invito: 'Candidati gratis: divorzio-facile.it/diventa-professionista', emoji: 'nessuna' },
-  instagram: { formato: '4x5', stili: { foto: 30, olga: 30, carosello: 30, citazione: 10 }, max_caratteri: 900, hashtag_n: 8, hashtag_fissi: '#avvocati #mediazionefamiliare', invito: 'Sei un professionista? Link in bio.', emoji: 'poche' },
-  tiktok: { formato: '9x16', stili: { foto: 20, olga: 40, carosello: 40, citazione: 0 }, max_caratteri: 300, hashtag_n: 4, hashtag_fissi: '#avvocati', invito: 'Link in bio.', emoji: 'poche' },
-  linkedin: { formato: '191x100', stili: { foto: 40, olga: 30, carosello: 20, citazione: 10 }, max_caratteri: 1300, hashtag_n: 3, hashtag_fissi: '#dirittodifamiglia #avvocati', invito: 'Candidati gratis su Divorzio Facile.', emoji: 'nessuna' },
+  facebook: { formato: '191x100', stili: { foto: 60, olga: 0, carosello: 20, citazione: 20 }, max_caratteri: 700, hashtag_n: 3, hashtag_fissi: '#nocantyacademy', invito: "Scopri l'Academy: www.nocanty.com/academy", emoji: 'poche' },
+  instagram: { formato: '4x5', stili: { foto: 50, olga: 0, carosello: 30, citazione: 20 }, max_caratteri: 900, hashtag_n: 8, hashtag_fissi: '#nocantyacademy', invito: 'Link in bio.', emoji: 'poche' },
+  tiktok: { formato: '9x16', stili: { foto: 40, olga: 0, carosello: 60, citazione: 0 }, max_caratteri: 300, hashtag_n: 4, hashtag_fissi: '#nocantyacademy', invito: 'Link in bio.', emoji: 'poche' },
+  linkedin: { formato: '191x100', stili: { foto: 60, olga: 0, carosello: 20, citazione: 20 }, max_caratteri: 1300, hashtag_n: 3, hashtag_fissi: '#nocantyacademy #formazione', invito: "Scopri l'Academy su www.nocanty.com/academy", emoji: 'nessuna' },
 }
 const ESEMPI = {
-  foto: 'stile=foto&foto=/hero.jpg&titolo=Separazione%20o%20divorzio%3F%20Le%203%20domande%20da%20farti%20prima',
+  foto: 'stile=foto&foto=https%3A%2F%2Fimages.unsplash.com%2Fphoto-1500530855697-b586d89ba3ee%3Fw%3D1080%26h%3D1350%26fit%3Dcrop&titolo=Il%20mercato%20viene%20prima%20dell%27idea',
   olga: 'stile=olga&titolo=Non%20devi%20decidere%20tutto%20oggi.%20Devi%20solo%20fare%20il%20primo%20passo.',
-  carosello: 'stile=testo&n=2&tot=6&titolo=1.%20Raccogli%20i%20documenti&testo=Estratti%20conto%2C%20atto%20di%20matrimonio%2C%20buste%20paga%3A%20averli%20in%20ordine%20ti%20fa%20risparmiare%20tempo.',
-  citazione: 'stile=citazione&titolo=Chiedere%20aiuto%20non%20%C3%A8%20debolezza.%20%C3%88%20il%20primo%20atto%20di%20forza.',
+  carosello: 'stile=testo&n=2&tot=6&titolo=1.%20Il%20mercato%20ricco&testo=Chi%20ha%20davvero%20il%20problema%20e%20spende%20gi%C3%A0%20per%20risolverlo%3F',
+  citazione: 'stile=citazione&titolo=Un%27idea%20che%20regge%20si%20vede%20prima%20di%20spendere.',
 }
 
-/** Impostazioni marketing → Formati dei post: come deve essere fatto ogni post, social per social. L'IA lo rilegge ogni lunedì. */
+/** Impostazioni marketing → Formati dei post: come deve essere fatto ogni post, social per social. L'IA lo rilegge ogni venerdì. */
 export default function MarketingFormati() {
   const pro = usaPubblico() === 'professionisti'
   const CHIAVE = pro ? 'formati_post_pro' : 'formati_post'
@@ -91,7 +91,7 @@ export default function MarketingFormati() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={pro ? 'Formati dei post · professionisti' : 'Formati dei post'} subtitle={pro ? "Come devono essere fatti i post per l’Academy, social per social. L'IA li rilegge ogni lunedì." : "Come deve essere fatto ogni post, social per social. L'IA rilegge queste regole ogni lunedì quando prepara la settimana."} action={<button onClick={salva} className="btn-primary">Salva</button>} />
+      <PageHeader title={pro ? 'Formati dei post · Academy' : 'Formati dei post'} subtitle={pro ? "Come devono essere fatti i post per l’Academy, social per social. L'IA li rilegge ogni venerdì." : "Come deve essere fatto ogni post, social per social. L'IA rilegge queste regole ogni venerdì quando prepara la settimana."} action={<button onClick={salva} className="btn-primary">Salva</button>} />
 
       <div className="card p-6">
         <h2 className="font-semibold text-gray-900">I 4 modelli grafici</h2>

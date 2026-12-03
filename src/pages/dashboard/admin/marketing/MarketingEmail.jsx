@@ -8,14 +8,15 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { PageHeader } from '@/components/shared'
 import { formatQuando } from '@/lib/marketing'
+import { useLingueAttive, etichettaBreve } from '@/lib/lingue'
 
-const LINGUE = [['it', '🇮🇹 IT'], ['en', '🇬🇧 EN'], ['fr', '🇫🇷 FR'], ['ru', '🇷🇺 RU']]
+
 const STATI = {
   bozza: ['Bozza', 'bg-gray-100 text-gray-700'], da_approvare: ['Da approvare', 'bg-amber-100 text-amber-800'],
   programmata: ['Programmata', 'bg-blue-100 text-blue-700'], in_invio: ['In invio', 'bg-blue-100 text-blue-700'],
   inviata: ['Inviata', 'bg-green-100 text-green-700'], scartata: ['Scartata', 'bg-gray-100 text-gray-500'],
 }
-const DESTINATARI = { clienti: 'Imprenditori', professionisti: 'Academy', tutti: 'Imprenditori e professionisti' }
+const DESTINATARI = { clienti: 'Imprenditori', professionisti: 'Academy', tutti: 'Imprenditori e Academy' }
 const perc = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—')
 
 function useIscritti() {
@@ -45,10 +46,10 @@ function Elenco() {
       <PageHeader title="Email" subtitle="Newsletter algli iscritti che hanno dato il consenso. Claude prepara quella della settimana, tu approvi."
         action={<button className="btn-primary inline-flex items-center gap-2 text-sm" onClick={() => navigate('nuova')}><Plus className="w-4 h-4" />Nuova email</button>} />
       <div className="grid gap-4 sm:grid-cols-4">
-        {[['Iscritte alla newsletter', `${iscritti.clienti ?? 0} / ${iscritti.totale_clienti ?? 0}`], ['Academy iscritti', `${iscritti.professionisti ?? 0} / ${iscritti.totale_professionisti ?? 0}`],
+        {[['Iscritti alla newsletter', `${iscritti.clienti ?? 0} / ${iscritti.totale_clienti ?? 0}`], ['Academy iscritti', `${iscritti.professionisti ?? 0} / ${iscritti.totale_professionisti ?? 0}`],
           ['Aperture medie', perc(tot.o, tot.n)], ['Clic medi', perc(tot.k, tot.n)]].map(([l, v]) => (
           <div key={l} className="card p-5"><p className="text-sm text-gray-500">{l}</p><p className="mt-2 text-2xl font-bold text-gray-900">{v}</p>
-            {l === 'Iscritte alla newsletter' && <Link to="../../newsletter" relative="path" className="mt-1 inline-block text-xs text-brand-700 hover:underline">+ {iscritti.soloEmail ?? 0} solo email · vedi l'elenco</Link>}</div>
+            {l === 'Iscritti alla newsletter' && <Link to="../../newsletter" relative="path" className="mt-1 inline-block text-xs text-brand-700 hover:underline">+ {iscritti.soloEmail ?? 0} solo email · vedi l'elenco</Link>}</div>
         ))}
       </div>
       <div className="card overflow-hidden">
@@ -78,6 +79,7 @@ function Elenco() {
 }
 
 function Editor({ id }) {
+  const lingueAttive = useLingueAttive()
   const nuova = id === 'nuova'
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -167,7 +169,7 @@ function Editor({ id }) {
           <div className="card p-5 space-y-3">
             <input className="input text-sm" placeholder="Titolo interno (es. Newsletter 27 novembre)" value={c.titolo} disabled={bloccata} onChange={e => set('titolo', e.target.value)} />
             <div className="flex gap-1 border-b border-gray-200">
-              {LINGUE.map(([l, et]) => (
+              {lingueAttive.map(l => [l, etichettaBreve(l)]).map(([l, et]) => (
                 <button key={l} type="button" onClick={() => setLingua(l)} className={`px-3 py-2 text-sm -mb-px border-b-2 ${lingua === l ? 'border-bordeaux-700 font-medium text-gray-900' : 'border-transparent text-gray-500'}`}>
                   {et}{c.contenuto?.[l]?.trim() ? '' : ' ·'}
                 </button>

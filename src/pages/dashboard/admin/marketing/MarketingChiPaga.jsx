@@ -36,7 +36,7 @@ export default function MarketingChiPaga() {
             </div>
             <div className="card p-5">
               <h2 className="font-semibold text-gray-900">Academy</h2>
-              {!(d?.professionisti || []).length ? <p className="mt-2 text-sm text-gray-400">Nessun professionista nel periodo.</p> : (
+              {!(d?.professionisti || []).length ? <p className="mt-2 text-sm text-gray-400">Nessun iscritto all'Academy nel periodo.</p> : (
                 <ul className="mt-2 space-y-1 text-sm text-gray-700">{d.professionisti.map(p => <li key={p.fonte}>{NOMI[p.fonte] || p.fonte}: {p.iscritti} iscritti, {p.abbonati} abbonati</li>)}</ul>
               )}
             </div>

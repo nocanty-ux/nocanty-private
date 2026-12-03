@@ -25,6 +25,7 @@ import DOMPurify from 'dompurify'
 import { STATI_MKT, LINGUE_CONTENUTI } from '@/lib/marketing'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { useLingueAttive } from '@/lib/lingue'
 
 /**
  * AdminBlogEditor — editor articolo (nuovo o modifica).
@@ -36,6 +37,7 @@ import { useAuth } from '@/context/AuthContext'
  *  - Immagini inline nel contenuto: prefisso `inline/`
  */
 export default function AdminBlogEditor() {
+    const lingueAttive = useLingueAttive()
     const { id } = useParams()
     const navigate = useNavigate()
     const { profile } = useAuth()
@@ -468,7 +470,7 @@ export default function AdminBlogEditor() {
                                     type="text"
                                     value={titolo}
                                     onChange={(e) => setTitolo(e.target.value)}
-                                    placeholder="Es. I primi tre passi quando decidi di divorziare"
+                                    placeholder="Es. Il mercato viene prima dell'idea"
                                     className="input mt-2 text-lg"
                                 />
                             </div>
@@ -576,7 +578,7 @@ export default function AdminBlogEditor() {
                                     value={contenuto}
                                     onChange={(e) => setContenuto(e.target.value)}
                                     rows={20}
-                                    placeholder={`Scrivi qui il contenuto in HTML.\n\nEsempio:\n<p>Quando una donna decide di divorziare, il primo istinto è agire...</p>\n<h2>1. Raccogli i documenti</h2>\n<p>Conti correnti, contratti, atti di proprietà...</p>`}
+                                    placeholder={`Scrivi qui il contenuto in HTML.\n\nEsempio:\n<p>Prima di spendere un franco, chiediti chi ha davvero il problema...</p>\n<h2>1. Il mercato ricco</h2>\n<p>Chi spende già per risolverlo?</p>`}
                                     className="input rounded-t-none font-mono text-sm leading-relaxed"
                                     style={{ minHeight: 480 }}
                                 />
@@ -598,7 +600,7 @@ export default function AdminBlogEditor() {
                         <div>
                             <label className="block text-xs font-medium uppercase tracking-wider text-gray-600">Lingua</label>
                             <select className="input mt-2 text-sm" value={lingua} onChange={e => setLinguaArt(e.target.value)}>
-                                {Object.entries(LINGUE_CONTENUTI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                {lingueAttive.map(k => <option key={k} value={k}>{LINGUE_CONTENUTI[k]}</option>)}
                             </select>
                         </div>
                         <div>
@@ -622,7 +624,7 @@ export default function AdminBlogEditor() {
                                 setSlug(e.target.value)
                                 setSlugManuale(true)
                             }}
-                            placeholder="primi-passi-divorzio"
+                            placeholder="il-mercato-viene-prima"
                             className="input mt-3 font-mono text-sm"
                         />
                         {slug && (

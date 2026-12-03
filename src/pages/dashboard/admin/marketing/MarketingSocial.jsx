@@ -8,9 +8,11 @@ import { usaPubblico } from '@/components/admin/SchedeMarketing'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, EmptyState } from '@/components/shared'
 import { CANALI, LINGUE_CONTENUTI, STATI_MKT, fetchPostSocial, formatQuando } from '@/lib/marketing'
+import { useLingueAttive } from '@/lib/lingue'
 
 /** Post social: anteprima come apparirà su ogni canale, approvazione e modifica. */
 export default function MarketingSocial() {
+  const lingueAttive = useLingueAttive()
   const qc = useQueryClient()
   const [params, setParams] = useSearchParams()
   const canale = params.get('canale') || 'tutti'
@@ -39,7 +41,7 @@ export default function MarketingSocial() {
   return (
     <div className="space-y-5">
       {cambiaFoto && <ScegliFotoUnsplash postIds={post.filter(x => x.piano_id === cambiaFoto.piano_id && x.canale === cambiaFoto.canale && x.programmato_il === cambiaFoto.programmato_il).map(x => x.id)} suggerimento={cambiaFoto.foto_cerca || ''} onScelta={() => qc.invalidateQueries({ queryKey: ['mkt-post'] })} onChiudi={() => setCambiaFoto(null)} />}
-      <PageHeader title={pubblico === 'professionisti' ? 'Post social · professionisti' : 'Post social'} subtitle={pubblico === 'professionisti' ? 'I post rivolti ad avvocati, mediatori, psicologi e agli altrl’Academy. Escono solo quelli approvati.' : 'Ogni articolo diventa più post, distribuiti nei giorni seguenti. Escono solo quelli approvati.'} />
+      <PageHeader title={pubblico === 'professionisti' ? 'Post social · Academy' : 'Post social'} subtitle={pubblico === 'professionisti' ? 'I post rivolti ad avvocati, mediatori, psicologi e agli altrl’Academy. Escono solo quelli approvati.' : 'Ogni articolo diventa più post, distribuiti nei giorni seguenti. Escono solo quelli approvati.'} />
 
       <div className="flex flex-wrap items-center gap-2">
         {['tutti', ...Object.keys(CANALI)].map(k => {
@@ -58,7 +60,7 @@ export default function MarketingSocial() {
           {['da_approvare', 'programmato', 'pubblicato', 'errore'].map(s => <option key={s} value={s}>{STATI_MKT[s].label} ({conta(s)})</option>)}
         </select>
         <select className="input w-auto py-1.5 text-sm" value={lingua} onChange={e => setLingua(e.target.value)}>
-          {Object.entries(LINGUE_CONTENUTI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {lingueAttive.map(k => <option key={k} value={k}>{LINGUE_CONTENUTI[k]}</option>)}
         </select>
       </div>
 
@@ -80,7 +82,7 @@ export default function MarketingSocial() {
                     <div className="p-4 flex-1">
                       <div className="flex items-center gap-2">
                         <img src="/logo.webp" alt="" className="w-8 h-8 rounded-full object-contain bg-white ring-1 ring-gray-100" />
-                        <div><p className="text-sm font-semibold text-gray-900 leading-tight">Divorzio Facile</p><p className="text-[11px] text-gray-400">{formatQuando(p.programmato_il)}</p></div>
+                        <div><p className="text-sm font-semibold text-gray-900 leading-tight">Nocanty</p><p className="text-[11px] text-gray-400">{formatQuando(p.programmato_il)}</p></div>
                       </div>
                       {modifica
                         ? <textarea className="input mt-3 min-h-[140px] text-sm" value={testo} onChange={e => setTesto(e.target.value)} />

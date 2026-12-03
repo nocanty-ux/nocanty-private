@@ -6,7 +6,7 @@ import { PageHeader, SearchInput } from '@/components/shared'
 import { formatDate } from '@/lib/utils'
 
 const LINGUA = { it: '🇮🇹', en: '🇬🇧', fr: '🇫🇷', ru: '🇷🇺' }
-const GUIDE = { documenti: 'Documenti', errori: '7 errori', 'domande-avvocato': 'Domande avvocato', budget: 'Budget', figli: 'Figli', sicurezza: 'Sicurezza', glossario: 'Glossario' }
+const GUIDE = {}
 
 // Iscritte alla newsletter (con account + solo email) e contatti arrivati dalle guide gratuite
 async function fetchTutto() {

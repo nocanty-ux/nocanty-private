@@ -102,7 +102,7 @@ function Importa({ onChiudi, onFatto }) {
 }
 
 function Invita({ onChiudi, onFatto }) {
-  const [v, setV] = useState({ nome: '', cognome: '', email: '', categoria: 'avvocato', messaggio: 'Ciao, ti scrivo perché con Divorzio Facile aiutiamo donne che si separano a trovare professionisti seri e verificati. Mi piacerebbe che ci fossi anche tu: ti lascio il link per vedere come funziona.' })
+  const [v, setV] = useState({ nome: '', cognome: '', email: '', categoria: '', messaggio: 'Ciao, sto lanciando l\'Academy Nocanty: un percorso per costruire un\'impresa con metodo. Mi piacerebbe che la conoscessi: ti lascio il link per vedere come funziona.' })
   const invia = async () => {
     const { error } = await supabase.rpc('contatti_pro_invita', { p_dati: v })
     if (error) return toast.error(error.message)

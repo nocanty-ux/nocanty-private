@@ -161,7 +161,7 @@ export default function MarketingFlusso({ incorporato = false }) { // eslint-dis
 
       <div className="card p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">1 · Chi crea</p>
-        <div className="grid gap-3 sm:grid-cols-2"><Nodo icona={Bot} nome="Compito del lunedì (IA)" s={s.lunedi} /><Nodo icona={PenLine} nome="Giorni e orari" s={s.tu} /></div>
+        <div className="grid gap-3 sm:grid-cols-2"><Nodo icona={Bot} nome="Compito del venerdì (IA)" s={s.lunedi} /><Nodo icona={PenLine} nome="Giorni e orari" s={s.tu} /></div>
         <Freccia />
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">2 · Chi approva</p>
         <Nodo icona={CheckCircle2} nome="Tu, uno a uno (Contenuti → Da approvare)" s={s.approva} />
@@ -184,7 +184,7 @@ export default function MarketingFlusso({ incorporato = false }) { // eslint-dis
         <Freccia />
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">6 · Come si misura</p>
         <Nodo icona={BarChart3} nome="Visite, iscrizioni e Google" s={s.misura} />
-        <p className="mt-3 text-center text-xs text-gray-400">↻ ogni lunedì l'IA rilegge questi numeri e corregge il piano della settimana</p>
+        <p className="mt-3 text-center text-xs text-gray-400">↻ ogni venerdì l'IA rilegge questi numeri e corregge il piano della settimana</p>
       </div>
 
       <div className="card p-5 overflow-x-auto">

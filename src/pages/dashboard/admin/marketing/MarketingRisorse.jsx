@@ -1,3 +1,4 @@
+import { CATALOGO_LINGUE, etichettaLunga } from '@/lib/lingue'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -7,7 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 
 const TIPI = { testimonianza: ['Testimonianze', Quote], lettera: ['Lettere', Mail], audiolibro: ['Audiolibri', Headphones] }
-const LINGUE = { it: '🇮🇹 Italiano', en: '🇬🇧 English', fr: '🇫🇷 Français', ru: '🇷🇺 Русский', tutte: '🌍 Tutte le lingue' }
+const LINGUE = { ...Object.fromEntries(Object.keys(CATALOGO_LINGUE).map(l => [l, etichettaLunga(l)])), tutte: '🌍 Tutte le lingue' }
 const vuota = tipo => ({ tipo, lingua: 'it', titolo: '', autore: '', testo: '', copertina_url: '', link: '', durata: '', consenso: false, pubblicato: false, ordine: 0 })
 const AIUTO = {
   testimonianza: { autore: 'Chi la racconta (es. «Anna, 38 anni, Milano» o «Testimonianza anonima»)', testo: 'La storia, con le sue parole' },

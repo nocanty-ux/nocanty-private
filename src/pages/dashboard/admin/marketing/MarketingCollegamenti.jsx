@@ -61,7 +61,7 @@ function Collegamenti({ gruppi, aggiorna }) { // eslint-disable-line react/prop-
         {isLoading ? <p className="text-sm text-gray-400">Controllo il bot…</p> : !bot?.configurato ? (
           <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 space-y-1.5">
             <p className="font-semibold">Prima volta: crea il bot (5 minuti, una volta sola)</p>
-            <p>1. Su Telegram apri <b>@BotFather</b> e scrivi <code>/newbot</code>. Nome: <b>Divorzio Facile</b>. Nome utente: per esempio <b>DivorzioFacileBot</b>.</p>
+            <p>1. Su Telegram apri <b>@BotFather</b> e scrivi <code>/newbot</code>. Nome: <b>Nocanty</b>. Nome utente: per esempio <b>NocantyBot</b>.</p>
             <p>2. BotFather ti dà un codice lungo (token). Copialo.</p>
             <p>3. Su Supabase: Edge Functions → Secrets → aggiungi <b>TELEGRAM_BOT_TOKEN</b> con quel codice.</p>
             <p>4. Torna qui e ricarica la pagina.</p>

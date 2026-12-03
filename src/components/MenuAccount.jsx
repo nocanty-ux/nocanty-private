@@ -108,7 +108,7 @@ function DuePassaggi({ chiudi }) { // eslint-disable-line react/prop-types
     setErrore('')
     const { data: lista } = await supabase.auth.mfa.listFactors()
     for (const f of (lista?.all || []).filter(f => f.status === 'unverified')) await supabase.auth.mfa.unenroll({ factorId: f.id })
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Divorzio Facile ' + new Date().toISOString().slice(0, 10) })
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Nocanty ' + new Date().toISOString().slice(0, 10) })
     if (error) return setErrore(error.message)
     setNuovo({ id: data.id, qr: data.totp.qr_code, segreto: data.totp.secret })
   }

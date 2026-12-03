@@ -97,7 +97,7 @@ export default function MarketingGruppi() {
   return (
     <div className="space-y-6">
       <PageHeader title={pro ? 'Gruppi del’Academy' : 'Gruppi e community'}
-        subtitle={pro ? "Gruppi LinkedIn e Facebook di avvocati, mediatori, psicologi…, ordini e associazioni. L'IA li cerca ogni lunedì e scrive i post; tu li approvi e li pubblichi con «Copia e apri»." : "Facebook, Telegram, WhatsApp e altri gruppi, nostri o di altri. L'IA scrive i post nella lingua di ogni gruppo e tu li approvi. Nei gruppi e canali Telegram collegati escono da soli; negli altri li pubblichi tu con «Copia e apri» (quei social non permettono di farlo con un programma)."}
+        subtitle={pro ? "Gruppi LinkedIn, Facebook e Telegram su formazione e imprenditorialità. L'IA li cerca ogni venerdì e scrive i post; tu li approvi e li pubblichi con «Copia e apri»." : "Facebook, Telegram, WhatsApp e altri gruppi, nostri o di altri. L'IA scrive i post nella lingua di ogni gruppo e tu li approvi. Nei gruppi e canali Telegram collegati escono da soli; negli altri li pubblichi tu con «Copia e apri» (quei social non permettono di farlo con un programma)."}
         action={<div className="flex flex-wrap gap-2">
           <Link to="/dashboard/admin/marketing/collegamenti" className="btn-secondary text-sm inline-flex items-center gap-1.5"><Link2 className="w-4 h-4" />Collega nuovo gruppo</Link>
           <button onClick={() => { setModulo({ ...VUOTO, pubblico, piattaforma: pro ? 'linkedin' : 'facebook' }); setScheda('gruppi') }} className="btn-primary text-sm inline-flex items-center gap-1.5"><Plus className="w-4 h-4" />Aggiungi gruppo</button>
@@ -186,7 +186,7 @@ export default function MarketingGruppi() {
         <div className="space-y-3">
           <div className="card p-4 flex gap-3 text-sm text-gray-700">
             <Search className="w-5 h-5 shrink-0" style={{ color: '#ac4f61' }} />
-            <p>Ogni lunedì, insieme ai contenuti, l'IA cerca nuovi gruppi e canali <b>Telegram</b>, <b>Facebook</b>, WhatsApp e altri che parlano di separazione e divorzio, in tutte le lingue delle donne che vivono in Italia. Li trovi qui: <b>Accetta</b> li sposta in Gruppi (da contattare), <b>Scarta</b> li toglie e non vengono più proposti. Se vuoi una ricerca subito, chiedila a Claude in chat.</p>
+            <p>Ogni venerdì, insieme ai contenuti, l'IA cerca nuovi gruppi e canali <b>Telegram</b>, <b>Facebook</b>, WhatsApp e altri di aspiranti imprenditori, startup e piccole imprese, in Italia e nella Svizzera italiana. Li trovi qui: <b>Accetta</b> li sposta in Gruppi (da contattare), <b>Scarta</b> li toglie e non vengono più proposti. Se vuoi una ricerca subito, chiedila a Claude in chat.</p>
           </div>
           {proposti.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Nessun gruppo nuovo da valutare. La prossima ricerca è lunedì.</div>}
           {proposti.map(g => (

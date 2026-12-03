@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { Barre, Quote, Riquadro, giorniTra, giornoBreve } from '@/components/admin/Grafici'
 
-const SITO = 'https://divorzio-facile.it'
+const SITO = 'https://www.nocanty.com'
 const PAESI = { ita: 'Italia', ukr: 'Ucraina', rus: 'Russia', rou: 'Romania', mda: 'Moldavia', alb: 'Albania', fra: 'Francia', gbr: 'Regno Unito', usa: 'Stati Uniti', deu: 'Germania', che: 'Svizzera', esp: 'Spagna', pol: 'Polonia', blr: 'Bielorussia', kaz: 'Kazakistan', bra: 'Brasile', mar: 'Marocco', nga: 'Nigeria', per: 'Perù', ecu: 'Ecuador', phl: 'Filippine', chn: 'Cina', ind: 'India', geo: 'Georgia', bel: 'Belgio', aut: 'Austria' }
 const DISPOSITIVI = { MOBILE: 'Telefono', DESKTOP: 'Computer', TABLET: 'Tablet' }
 const num = n => Math.round(n || 0).toLocaleString('it-IT')

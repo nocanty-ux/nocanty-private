@@ -5,6 +5,7 @@ import { RefreshCw } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { usaPubblico } from '@/components/admin/SchedeMarketing'
+import SezioneLingue from '@/components/admin/SezioneLingue'
 
 const CHIAVI = ['deploy_hook_url', 'parole_vietate', 'linee_editoriali', 'linee_editoriali_pro', 'email_mittente_notifiche', 'email_mittente_newsletter', 'email_risposte']
 
@@ -36,12 +37,12 @@ export default function MarketingImpostazioni() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={pro ? 'Regole per i contenuti · professionisti' : 'Impostazioni marketing'} subtitle={pro ? "Le regole che l'IA segue quando scrive per avvocati, mediatori, psicologi e gli altrl’Academy" : "Le regole che l'IA segue quando scrive articoli, post e newsletter"}
+      <PageHeader title={pro ? 'Regole per i contenuti · Academy' : 'Impostazioni marketing'} subtitle={pro ? "Le regole che l'IA segue quando scrive per l’Academy." : "Le regole che l'IA segue quando scrive articoli, post e newsletter"}
         action={!pro && <button onClick={() => rigenera.mutate()} disabled={rigenera.isPending} className="btn-secondary text-sm inline-flex items-center gap-2"><RefreshCw className="w-4 h-4" />Ricostruisci il sito ora</button>} />
 
       <div className="card p-5 space-y-2">
         <label className="block text-sm font-semibold text-gray-900">Linee editoriali</label>
-        <p className="text-xs text-gray-500">{pro ? 'Tono professionale, cosa offriamo al’Academy, cosa non promettere. L\'IA le rilegge ogni lunedì prima di scrivere per l’Academy.' : 'Tono, temi da trattare o evitare, a chi parliamo. L\'IA le rilegge ogni lunedì prima di scrivere.'}</p>
+        <p className="text-xs text-gray-500">{pro ? 'Tono professionale, cosa offriamo al’Academy, cosa non promettere. L\'IA le rilegge ogni venerdì prima di scrivere per l’Academy.' : 'Tono, temi da trattare o evitare, a chi parliamo. L\'IA le rilegge ogni venerdì prima di scrivere.'}</p>
         <textarea className="input min-h-[260px] text-sm" value={v[LINEE] || ''} onChange={e => setV({ ...v, [LINEE]: e.target.value })} />
       </div>
 
@@ -50,6 +51,8 @@ export default function MarketingImpostazioni() {
         <p className="text-xs text-gray-500">Separate da virgola. Un articolo o un post che le contiene viene rifiutato automaticamente.</p>
         <textarea className="input min-h-[80px] text-sm" value={v.parole_vietate || ''} onChange={e => setV({ ...v, parole_vietate: e.target.value })} />
       </div>
+
+      {!pro && <SezioneLingue />}
 
       {!pro && <>
       <div className="card p-5 space-y-2">
@@ -60,7 +63,7 @@ export default function MarketingImpostazioni() {
 
       <div className="card p-5 space-y-3">
         <label className="block text-sm font-semibold text-gray-900">Email</label>
-        <p className="text-xs text-gray-500">Mittenti delle email (devono essere del dominio divorzio-facile.it) e la casella dove arrivano le risposte.</p>
+        <p className="text-xs text-gray-500">Mittenti delle email (devono essere del dominio nocanty.com) e la casella dove arrivano le risposte.</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <div><p className="text-xs text-gray-600 mb-1">Notifiche</p><input className="input text-sm" value={v.email_mittente_notifiche || ''} onChange={e => setV({ ...v, email_mittente_notifiche: e.target.value })} /></div>
           <div><p className="text-xs text-gray-600 mb-1">Newsletter</p><input className="input text-sm" value={v.email_mittente_newsletter || ''} onChange={e => setV({ ...v, email_mittente_newsletter: e.target.value })} /></div>

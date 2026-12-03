@@ -133,7 +133,7 @@ export default function MarketingConsole() {
       <div className="card p-5">
         <p className="text-sm font-semibold text-gray-900 mb-4">Il percorso di ogni contenuto</p>
         <div className="grid gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
-          <div className="rounded-xl border border-gray-200 p-4"><Bot className="w-5 h-5 text-gray-500" /><p className="mt-2 text-sm font-semibold text-gray-900">1. L'IA scrive</p><p className="text-xs text-gray-500">Ogni lunedì alle 6:37: articoli, post, newsletter e post per i gruppi.</p><p className="mt-2 text-xs text-gray-400">{data?.ultimoPiano ? `Ultimo piano: settimana del ${new Date(data.ultimoPiano.settimana + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : 'Tu puoi aggiungere contenuti tuoi in qualsiasi momento.'}</p></div>
+          <div className="rounded-xl border border-gray-200 p-4"><Bot className="w-5 h-5 text-gray-500" /><p className="mt-2 text-sm font-semibold text-gray-900">1. L'IA scrive</p><p className="text-xs text-gray-500">Ogni venerdì alle 6:37: articoli, post, newsletter e post per i gruppi.</p><p className="mt-2 text-xs text-gray-400">{data?.ultimoPiano ? `Ultimo piano: settimana del ${new Date(data.ultimoPiano.settimana + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : 'Tu puoi aggiungere contenuti tuoi in qualsiasi momento.'}</p></div>
           <Freccia />
           <div className="rounded-xl p-4" style={{ backgroundColor: STATI.attesa.sfondo }}><Hourglass className="w-5 h-5" style={{ color: STATI.attesa.colore }} /><p className="mt-2 text-sm font-semibold text-gray-900">2. Aspetta te</p><p className="text-3xl font-bold" style={{ color: STATI.attesa.colore }}>{conta('attesa')}</p><p className="text-xs text-gray-600">da approvare in Contenuti</p></div>
           <Freccia />
@@ -191,10 +191,10 @@ export default function MarketingConsole() {
         <p className="text-sm font-semibold text-gray-900 mb-3">Cosa gira da solo, senza che tu faccia niente</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            { icona: Bot, quando: 'Ogni lunedì · 6:37', cosa: `L'IA prepara i contenuti della settimana (${data?.ia.attivo ? 'decide lei giorni e orari' : 'sui giorni e orari del tuo calendario'}).` },
+            { icona: Bot, quando: 'Ogni venerdì · 6:37', cosa: `L'IA prepara i contenuti della settimana (${data?.ia.attivo ? 'decide lei giorni e orari' : 'sui giorni e orari del tuo calendario'}).` },
             { icona: Clock, quando: 'Ogni 10 minuti', cosa: 'Escono articoli, post social e newsletter approvati, quando arriva la loro ora. Il sito si aggiorna da solo.' },
             { icona: Mail, quando: 'Quando succede qualcosa', cosa: `Partono le email automatiche accese (${attive}): iscrizione, richieste, promemoria e altre.` },
-            { icona: Search, quando: 'Ogni lunedì · 8:00', cosa: "Ti arriva l'email con il riepilogo di Google (visite e ricerche)." },
+            { icona: Search, quando: 'Ogni venerdì · 8:00', cosa: "Ti arriva l'email con il riepilogo di Google (visite e ricerche)." },
             { icona: Users, quando: 'Ogni 10 minuti / a mano', cosa: 'Gruppi e canali Telegram collegati: escono da soli post approvati, newsletter, articoli e una guida a settimana. Gli altri gruppi li pubblichi tu da Gruppi e community → Da pubblicare.' },
             { icona: CheckCircle2, quando: 'Mai da solo', cosa: "L'approvazione: ogni contenuto esce solo dopo il tuo sì in Contenuti → Da approvare." },
           ].map((x, i) => (
