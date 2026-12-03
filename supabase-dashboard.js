@@ -14,6 +14,7 @@ let accountEmail = '';
 let dirty = false;
 let activeRoute = 'dashboard';
 let currentTab = 0;
+let nextTab = null; // scheda da aprire al prossimo cambio di pagina (per esempio Marketing → Risultati)
 const navigation = document.querySelector('#area-navigation');
 const sidebar = document.querySelector('#private-sidebar');
 const menuButton = document.querySelector('#area-menu');
@@ -245,6 +246,7 @@ function overview() {
    metric('Società accessibili', companies.length));
  }
  panels.append(metrics);
+ if (admin) panels.append(visitsSummary());
  const columns = node('div', '');
  columns.className = 'area-columns';
  const path = section('Le sei fasi del metodo');
@@ -631,7 +633,8 @@ window.addEventListener('hashchange', () => {
  if (!activeData) return;
  if (!mayLeave()) { history.replaceState(null, '', '#' + activeRoute); return; }
  dirty = false;
- currentTab = 0;
+ currentTab = nextTab ?? 0;
+ nextTab = null;
  feedback.textContent = '';
  renderPage();
  closeMenu();

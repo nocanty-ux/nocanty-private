@@ -354,3 +354,32 @@ function resultsPanel() {
  run(show);
  return wrap;
 }
+
+/* Panoramica: le visite degli ultimi 28 giorni, con rimando ai Risultati */
+function visitsSummary() {
+ const card = section('Visite al sito · ultimi 28 giorni');
+ const status = node('p', 'Caricamento…');
+ card.append(status);
+ run(async () => {
+  const [ga, contacts] = await Promise.all([api.fn('nocanty-risultati', {days: 28}).catch(() => ({error: true})), api.contacts()]);
+  const since = Date.now() - 28 * 86400000;
+  const row = node('div', '');
+  row.className = 'pipeline';
+  const top = (ga.sources || [])[0];
+  for (const [label, value] of [
+   ['Persone', ga.totals?.activeUsers ?? '—'], ['Visite', ga.totals?.sessions ?? '—'],
+   ['Nuovi iscritti', contacts.filter(contact => new Date(contact.created_at).getTime() >= since).length],
+   ['Prima fonte', top ? top.sessionSource : '—']
+  ]) {
+   const cell = node('div', '');
+   cell.append(node('b', String(value)), node('small', label));
+   row.append(cell);
+  }
+  status.replaceWith(row);
+  if (!ga.connected || ga.error) card.append(node('p', 'Google Analytics non risponde in questo momento.'));
+  const link = routeLink('marketing', 'Apri i Risultati completi');
+  link.addEventListener('click', () => { nextTab = 5; });
+  card.append(link);
+ });
+ return card;
+}
