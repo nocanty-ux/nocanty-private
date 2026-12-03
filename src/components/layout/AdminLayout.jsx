@@ -52,9 +52,6 @@ export default function AdminLayout({ isManager = false }) {
       { to: `${base}/idee`, icon: Lightbulb, label: 'Coaching', permesso: 'clienti', conta: 'idee' },
       { to: `${base}/academy`, icon: GraduationCap, label: 'Academy', permesso: 'clienti' },
     ] },
-    { id: 'assistenza', titolo: 'Assistenza', voci: [
-      { to: `${base}/messaggi`, icon: MessageSquare, label: 'Messaggi dal sito', permesso: 'clienti', conta: 'messaggi' },
-    ] },
     { id: 'amministrazione', titolo: 'Amministrazione', voci: [
       { to: `${base}/contabilita`, icon: Wallet, label: 'Incassi e pagamenti', permesso: 'contabilita' },
     ] },
@@ -79,6 +76,7 @@ export default function AdminLayout({ isManager = false }) {
       { to: `${base}/agenda`, icon: Calendar, label: 'Agenda e prenotazioni', permesso: 'calendario' },
       { to: `${base}/documenti`, icon: FolderOpen, label: 'Documenti', permesso: 'impostazioni' },
       { to: `${base}/team`, icon: UserCog, label: 'Team e ruoli', permesso: 'team' },
+      { to: `${base}/messaggi`, icon: MessageSquare, label: 'Messaggi dal sito', permesso: 'clienti', conta: 'messaggi' },
     ] },
   ]
   // Numerini del menu: cose da fare o da vedere (si aggiornano ogni minuto)
