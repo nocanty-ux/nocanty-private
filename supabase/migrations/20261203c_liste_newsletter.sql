@@ -1,0 +1,4 @@
+-- Applicata con MCP il 3 dicembre 2026: liste della newsletter per argomento (tabella liste_newsletter,
+-- contatti_email.liste, profiles.liste_newsletter, campagne_email.lista, RPC preferenze_newsletter / salva_preferenze_newsletter)
+-- e df_orario_approvazione riscritta con to_jsonb(new) (errore «record new has no field programmato_il» approvando le newsletter).
+-- Il testo completo è nella cronologia delle migrazioni di Supabase (liste_newsletter).

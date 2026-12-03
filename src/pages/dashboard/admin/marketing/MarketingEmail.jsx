@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext'
 import { PageHeader } from '@/components/shared'
 import { formatQuando } from '@/lib/marketing'
 import { useLingueAttive, etichettaBreve } from '@/lib/lingue'
+import { useListeNewsletter } from '@/lib/listeNewsletter'
 
 
 const STATI = {
@@ -35,6 +36,7 @@ function useIscritti() {
 function Elenco() {
   const navigate = useNavigate()
   const { data: iscritti = {} } = useIscritti()
+  const liste = useListeNewsletter()
   const { data: campagne = [], isLoading } = useQuery({
     queryKey: ['campagne-email'],
     queryFn: async () => { const { data, error } = await supabase.from('campagne_email').select('*').neq('destinatari', 'contatti_pro').order('created_at', { ascending: false }); if (error) throw error; return data || [] },
@@ -43,7 +45,7 @@ function Elenco() {
   const tot = inviate.reduce((a, c) => ({ n: a.n + c.n_inviate, o: a.o + c.n_aperte, k: a.k + c.n_click }), { n: 0, o: 0, k: 0 })
   return (
     <div className="space-y-6">
-      <PageHeader title="Email" subtitle="Newsletter algli iscritti che hanno dato il consenso. Claude prepara quella della settimana, tu approvi."
+      <PageHeader title="Email" subtitle="Newsletter agli iscritti che hanno dato il consenso, divise per lista. Claude le prepara, tu approvi."
         action={<button className="btn-primary inline-flex items-center gap-2 text-sm" onClick={() => navigate('nuova')}><Plus className="w-4 h-4" />Nuova email</button>} />
       <div className="grid gap-4 sm:grid-cols-4">
         {[['Iscritti alla newsletter', `${iscritti.clienti ?? 0} / ${iscritti.totale_clienti ?? 0}`], ['Academy iscritti', `${iscritti.professionisti ?? 0} / ${iscritti.totale_professionisti ?? 0}`],
@@ -64,7 +66,7 @@ function Elenco() {
               <tr key={c.id} className="hover:bg-gray-50 cursor-pointer" onClick={() => navigate(c.id)}>
                 <td className="px-5 py-3"><p className="font-medium text-gray-900">{c.titolo}</p><p className="text-xs text-gray-500 truncate max-w-xs">{c.oggetto?.it}</p></td>
                 <td className="px-5 py-3"><span className={`badge ${STATI[c.stato]?.[1]}`}>{STATI[c.stato]?.[0]}</span>{c.errore && <p className="text-xs text-red-600 mt-1 max-w-[14rem] truncate" title={c.errore}>{c.errore}</p>}</td>
-                <td className="px-5 py-3 text-gray-600">{DESTINATARI[c.destinatari]}</td>
+                <td className="px-5 py-3 text-gray-600">{DESTINATARI[c.destinatari]}{c.lista && <p className="text-xs text-gray-400">{liste.find(l => l.codice === c.lista)?.nome || c.lista}</p>}</td>
                 <td className="px-5 py-3 text-gray-600">{formatQuando(c.inviata_il || c.programmata_il)}</td>
                 <td className="px-5 py-3 text-right">{c.n_inviate || '—'}</td>
                 <td className="px-5 py-3 text-right">{c.n_inviate ? perc(c.n_aperte, c.n_inviate) : '—'}</td>
@@ -85,6 +87,7 @@ function Editor({ id }) {
   const queryClient = useQueryClient()
   const { profile } = useAuth()
   const { data: iscritti = {} } = useIscritti()
+  const liste = useListeNewsletter()
   const [c, setC] = useState({ titolo: '', oggetto: {}, anteprima: {}, contenuto: {}, destinatari: 'clienti', programmata_il: '', stato: 'bozza' })
   const [lingua, setLingua] = useState('it')
   const [vista, setVista] = useState(false)
@@ -107,7 +110,7 @@ function Editor({ id }) {
         if (!c.oggetto.it?.trim() || !c.contenuto.it?.trim()) throw new Error('Serve almeno oggetto e testo in italiano')
       }
       const quando = nuovoStato === 'programmata' ? (c.programmata_il ? new Date(c.programmata_il) : new Date()) : (c.programmata_il ? new Date(c.programmata_il) : null)
-      const riga = { titolo: c.titolo.trim(), oggetto: c.oggetto, anteprima: c.anteprima, contenuto: c.contenuto, destinatari: c.destinatari,
+      const riga = { titolo: c.titolo.trim(), oggetto: c.oggetto, anteprima: c.anteprima, contenuto: c.contenuto, destinatari: c.destinatari, lista: c.destinatari === 'professionisti' ? null : (c.lista || null),
         programmata_il: quando ? quando.toISOString() : null, stato: nuovoStato || c.stato, aggiornata_il: new Date().toISOString() }
       if (nuova) {
         const { data, error } = await supabase.from('campagne_email').insert({ ...riga, creata_da: profile?.id }).select('id').single()
@@ -191,6 +194,14 @@ function Editor({ id }) {
               {Object.entries(DESTINATARI).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <p className="text-xs text-gray-500">{destinatariN ?? 0} persone iscritte alla newsletter</p>
+            {c.destinatari !== 'professionisti' && <>
+              <label className="block pt-2 text-xs font-medium uppercase tracking-wider text-gray-600">Lista</label>
+              <select className="input text-sm" value={c.lista || ''} disabled={bloccata} onChange={e => set('lista', e.target.value || null)}>
+                <option value="">Tutte le liste</option>
+                {liste.filter(l => l.attiva || l.codice === c.lista).map(l => <option key={l.codice} value={l.codice}>{l.nome}</option>)}
+              </select>
+              <p className="text-xs text-gray-500">Arriva solo a chi ha scelto questa lista.</p>
+            </>}
           </div>
           <div className="card p-5 space-y-3">
             <label className="block text-xs font-medium uppercase tracking-wider text-gray-600">Data e ora di invio</label>

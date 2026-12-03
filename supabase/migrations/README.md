@@ -19,3 +19,4 @@ Applicate su Supabase (progetto bpnpqopqmlrjewwunonw), nell'ordine:
 
 Il testo esatto di 3-14 è nello storico delle migrazioni di Supabase (Database → Migrations).
 15. kit_permessi_service_role — permessi delle funzioni sulle tabelle nuove
+- 20261203c_liste_newsletter.sql: liste per argomento + correzione approvazione newsletter

@@ -37,6 +37,7 @@ const T: Record<string, Record<string, string>> = {
   piede_pro: { it: "Ricevi questa email perché hai chiesto informazioni sull'Academy Nocanty o hai dato il consenso a ricevere le nostre comunicazioni.", en: 'You receive this email because you asked for information about the Nocanty Academy or agreed to receive our communications.' },
   piede_invito: { it: 'Ricevi questa email perché ti abbiamo invitato personalmente. Non ti scriveremo altro, a meno che non ci chieda tu informazioni.', en: 'You receive this email because we invited you personally. We will not write again unless you ask us for information.' },
   disiscriviti: { it: 'Non voglio più riceverla', en: 'Unsubscribe' },
+  preferenze: { it: 'Scegli le newsletter o cancellati', en: 'Choose your newsletters or unsubscribe' },
 }
 
 async function impostazioni() {
@@ -110,10 +111,11 @@ async function inviaLotto(email: any[]) {
 function emailCampagna(c: any, p: { id?: string | null; email: string; lingua: string; newsletter_token: string }, mitt: any) {
   const l = c.contenuto?.[p.lingua] ? p.lingua : 'it'
   const link = `${SITE}/newsletter/disiscriviti?t=${p.newsletter_token}`
+  const scegli = `${SITE}/newsletter/preferenze?t=${p.newsletter_token}`
   const preheader = tr(c.anteprima, l) ? `<div style="display:none;max-height:0;overflow:hidden">${tr(c.anteprima, l)}</div>` : ''
   return {
     from: mitt.newsletter, to: [p.email], reply_to: mitt.risposte, subject: tr(c.oggetto, l),
-    html: cornice(preheader + tr(c.contenuto, l), `${(p as any).pro ? T.piede_pro[l] : T.piede_newsletter[l]} <a href="${link}" style="color:#8a7d74">${T.disiscriviti[l]}</a>`),
+    html: cornice(preheader + tr(c.contenuto, l), `${(p as any).pro ? T.piede_pro[l] : T.piede_newsletter[l]} <a href="${(p as any).pro ? link : scegli}" style="color:#8a7d74">${(p as any).pro ? T.disiscriviti[l] : T.preferenze[l]}</a>`),
     headers: { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   }
 }
@@ -129,18 +131,20 @@ async function inviaCampagne(mitt: any) {
         const { data: pro } = await db.from('contatti_pro').select('email, lingua, token').in('fonte', ['sito', 'lista']).in('stato', ['nuovo', 'in_serie']).not('consenso_il', 'is', null)
         lista = (pro || []).map(x => ({ id: null, email: x.email, lingua: x.lingua, newsletter_token: x.token, pro: true }))
       } else {
-        let q = db.from('profiles').select('id, email, lingua, newsletter_token').eq('newsletter', true).not('email', 'is', null)
+        let q = db.from('profiles').select('id, email, lingua, newsletter_token, liste: liste_newsletter').eq('newsletter', true).not('email', 'is', null)
         q = c.destinatari === 'clienti' ? q.in('role', ['cliente', 'utente']) : c.destinatari === 'professionisti' ? q.eq('role', 'professionista') : q.in('role', ['cliente', 'utente', 'professionista'])
         const { data: persone } = await q
         lista = persone || []
       }
       if (c.destinatari !== 'professionisti' && c.destinatari !== 'contatti_pro') {
-        const { data: contatti } = await db.from('contatti_email').select('email, lingua, newsletter_token').eq('newsletter', true)
+        const { data: contatti } = await db.from('contatti_email').select('email, lingua, newsletter_token, liste').eq('newsletter', true)
         const gia = new Set(lista.map(p => (p.email || '').toLowerCase()))
         const { data: conAccount } = await db.from('profiles').select('email').in('email', (contatti || []).map(x => x.email))
         for (const x of conAccount || []) gia.add((x.email || '').toLowerCase())
         for (const x of contatti || []) if (!gia.has(x.email)) lista.push({ id: null, ...x })
       }
+      // Newsletter di una lista: solo a chi l'ha scelta (liste vuote = iscritto a tutte, chi c'era prima delle liste)
+      if (c.lista) lista = lista.filter(p => !Array.isArray(p.liste) || p.liste.includes(c.lista))
       const ids = await inviaLotto(lista.map(p => emailCampagna(c, p, mitt)))
       if (lista.length) await db.from('invii_email').insert(lista.map((p, i) => ({ campagna_id: c.id, profile_id: p.id, email: p.email, tipo: 'newsletter', resend_id: ids[i] })))
       await db.from('campagne_email').update({ stato: 'inviata', inviata_il: new Date().toISOString(), n_destinatari: lista.length, n_inviate: ids.filter(Boolean).length, errore: null }).eq('id', c.id)

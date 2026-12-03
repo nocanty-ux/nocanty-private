@@ -262,6 +262,17 @@ Deno.serve(async req => {
       // Post per i gruppi già in calendario (da approvare o da pubblicare), per non fare doppioni
       post_gruppi_in_calendario: ((await db.from('post_gruppi').select('gruppo_id, dal, stato').in('stato', ['da_approvare', 'da_pubblicare']).gte('dal', new Date(Date.now() - 864e5).toISOString())).data || []),
       gruppi_gia_noti: ((await db.from('gruppi_community').select('link, piattaforma, stato')).data || []).map((g: any) => g.link),
+      // Newsletter per argomento: ogni lista esce ogni 2 settimane, a turno. Prepara (campo newsletter = elenco, ognuna con «lista»)
+      // quelle con da_preparare = true, partendo da chi aspetta da più tempo, mai due nella stessa settimana se si può (almeno 4 giorni tra una e l'altra)
+      liste_newsletter: await (async () => {
+        const { data: ls } = await db.from('liste_newsletter').select('codice, nome, descrizione').eq('attiva', true).order('ordine')
+        const { data: cs } = await db.from('campagne_email').select('lista, programmata_il').not('lista', 'is', null).neq('stato', 'scartata').order('programmata_il', { ascending: false })
+        return (ls || []).map((l: any) => {
+          const ultima = (cs || []).find((c: any) => c.lista === l.codice)?.programmata_il || null
+          const minima = ultima ? new Date(new Date(ultima).getTime() + 14 * 864e5) : new Date()
+          return { ...l, ultima, data_minima: minima.toISOString(), da_preparare: minima.getTime() < Date.now() + 7 * 864e5 }
+        })
+      })(),
       linee_editoriali_pro: imp?.find(x => x.chiave === 'linee_editoriali_pro')?.valore || null,
       linee_editoriali: imp?.find(x => x.chiave === 'linee_editoriali')?.valore || null,
       parole_vietate: imp?.find(x => x.chiave === 'parole_vietate')?.valore || '',
@@ -293,7 +304,9 @@ Deno.serve(async req => {
   }
   const articoli: any[] = body.articoli || []
   const post: any[] = body.post || []
-  const newsletter: any = body.newsletter || null
+  // newsletter: un oggetto o un elenco, una per lista (liste_newsletter)
+  const newsletters: any[] = (Array.isArray(body.newsletter) ? body.newsletter : body.newsletter ? [body.newsletter] : []).filter(Boolean)
+  const newsletter: any = newsletters[0] || null
   const piano: any = body.piano || null
   const pianoPro: any = body.piano_pro || null
   const postGruppi: any[] = body.post_gruppi || []
@@ -361,10 +374,13 @@ Deno.serve(async req => {
     if (!c.id || !c.titolo_annuncio || !c.testo_annuncio) errori.push(`campagna ${i + 1}: servono id, titolo_annuncio e testo_annuncio`)
     else errori.push(...controlla(`${c.titolo_annuncio} ${c.testo_annuncio}`, vietate, 30, 300, `campagna ${i + 1}`))
   }
-  if (newsletter) {
-    if (!newsletter.oggetto?.it || !newsletter.contenuto?.it || !newsletter.programmata_il) errori.push('newsletter: servono oggetto.it, contenuto.it e programmata_il')
-    for (const l of LINGUE) if (newsletter.contenuto?.[l]) errori.push(...controlla(newsletter.contenuto[l], vietate, 300, 20000, `newsletter (${l})`))
-    if (/<script|<iframe|on\w+=/i.test(JSON.stringify(newsletter.contenuto || {}))) errori.push('newsletter: HTML non ammesso (script/iframe/eventi)')
+  const listeOk = new Set(((await db.from('liste_newsletter').select('codice').eq('attiva', true)).data || []).map((x: any) => x.codice))
+  for (const [i, nl] of newsletters.entries()) {
+    const id = `newsletter ${i + 1}${nl.lista ? ` (${nl.lista})` : ''}`
+    if (!nl.oggetto?.it || !nl.contenuto?.it || !nl.programmata_il) errori.push(`${id}: servono oggetto.it, contenuto.it e programmata_il`)
+    if (listeOk.size && !listeOk.has(nl.lista)) errori.push(`${id}: lista mancante o sconosciuta (una di: ${[...listeOk].join(', ')})`)
+    for (const l of LINGUE) if (nl.contenuto?.[l]) errori.push(...controlla(nl.contenuto[l], vietate, 300, 20000, `${id} (${l})`))
+    if (/<script|<iframe|on\w+=/i.test(JSON.stringify(nl.contenuto || {}))) errori.push(`${id}: HTML non ammesso (script/iframe/eventi)`)
   }
   // Niente post su social non collegati: non uscirebbero mai
   if (post.length) {
@@ -527,12 +543,12 @@ Deno.serve(async req => {
   const { error: e2 } = righePost.length ? await db.from('post_social').insert(righePost) : { error: null }
   if (e2) return risposta({ ok: false, errori: [e2.message], nota: 'Gli articoli sono stati inseriti, i post no' }, 400)
 
-  if (newsletter) {
-    const { error: e3 } = await db.from('campagne_email').insert({
-      titolo: newsletter.titolo || `Newsletter ${new Date(newsletter.programmata_il).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`,
-      oggetto: newsletter.oggetto, anteprima: newsletter.anteprima || {}, contenuto: newsletter.contenuto,
-      destinatari: newsletter.destinatari || 'clienti', programmata_il: newsletter.programmata_il, stato: 'da_approvare', fonte: 'claude', piano_id: pianoId,
-    })
+  if (newsletters.length) {
+    const { error: e3 } = await db.from('campagne_email').insert(newsletters.map(nl => ({
+      titolo: nl.titolo || `Newsletter ${new Date(nl.programmata_il).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`,
+      oggetto: nl.oggetto, anteprima: nl.anteprima || {}, contenuto: nl.contenuto, lista: nl.lista || null,
+      destinatari: nl.destinatari || 'clienti', programmata_il: nl.programmata_il, stato: 'da_approvare', fonte: 'claude', piano_id: pianoId,
+    })))
     if (e3) return risposta({ ok: false, errori: [e3.message], nota: 'Articoli e post inseriti, la newsletter no' }, 400)
   }
 
@@ -585,5 +601,5 @@ Deno.serve(async req => {
   }
 
   if (richiestaId) await db.from('richieste_ia').update({ stato: 'fatta', fatta_il: new Date().toISOString(), esito: `${righePost.length} post da approvare` }).eq('id', richiestaId)
-  return risposta({ ok: true, gruppi_proposti: nProposti, post_gruppi: nGruppi, piano: pianoId, piano_pro: pianoProId, articoli: inseriti?.length || 0, post: righePost.length, newsletter: !!newsletter, newsletter_pro: !!newsletterPro, campagne_testi: campagneTesti.length })
+  return risposta({ ok: true, gruppi_proposti: nProposti, post_gruppi: nGruppi, piano: pianoId, piano_pro: pianoProId, articoli: inseriti?.length || 0, post: righePost.length, newsletter: newsletters.length, newsletter_pro: !!newsletterPro, campagne_testi: campagneTesti.length })
 })

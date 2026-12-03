@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { usaPubblico } from '@/components/admin/SchedeMarketing'
 import SezioneLingue from '@/components/admin/SezioneLingue'
+import SezioneListe from '@/components/admin/SezioneListe'
 
 const CHIAVI = ['deploy_hook_url', 'parole_vietate', 'linee_editoriali', 'linee_editoriali_pro', 'email_mittente_notifiche', 'email_mittente_newsletter', 'email_risposte']
 
@@ -53,6 +54,7 @@ export default function MarketingImpostazioni() {
       </div>
 
       {!pro && <SezioneLingue />}
+      {!pro && <SezioneListe />}
 
       {!pro && <>
       <div className="card p-5 space-y-2">
