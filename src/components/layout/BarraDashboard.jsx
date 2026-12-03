@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Menu } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import MenuAccount from '@/components/MenuAccount'
-import AvvisiAdmin, { StrisciaUrgenti } from '@/components/AvvisiAdmin'
+import AvvisiAdmin from '@/components/AvvisiAdmin'
 import { applicaTema, togliTema } from '@/lib/tema'
 
 /** Barra in alto nelle dashboard: menu (solo telefono), titolo, lingua, notifiche e menu del profilo. */
@@ -29,7 +29,6 @@ export default function BarraDashboard({ titolo, onMenu }) {
         <MenuAccount />
       </div>
     </header>
-    {staff && <StrisciaUrgenti />}
     </>
   )
 }
