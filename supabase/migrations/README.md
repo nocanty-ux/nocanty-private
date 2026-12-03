@@ -20,3 +20,5 @@ Applicate su Supabase (progetto bpnpqopqmlrjewwunonw), nell'ordine:
 Il testo esatto di 3-14 è nello storico delle migrazioni di Supabase (Database → Migrations).
 15. kit_permessi_service_role — permessi delle funzioni sulle tabelle nuove
 - 20261203c_liste_newsletter.sql: liste per argomento + correzione approvazione newsletter
+- allarmi_ingranaggi / allarmi_siti / allarmi_stato_siti (MCP, 3 dicembre): tabella controlli_giro, marketing_giro annota le chiamate,
+  stato_ingranaggi(), stato_siti(), controlli_siti() ogni 30 minuti (cron nocanty-controlli-siti); df_is_staff(); admin_avvisi e admin_contatori riscritte.

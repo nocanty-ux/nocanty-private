@@ -1,5 +1,7 @@
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { Heart, Briefcase } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
 
 // Le pagine del marketing raggruppate in sezioni. Ogni sezione ha due pubblici: Imprenditori (nel codice «clienti»)
 // e Academy (nel codice «professionisti», come nel kit Pilota),
@@ -70,6 +72,8 @@ export default function SchedeMarketing({ sezione, children }) {
   const pubblico = usaPubblico()
   const { pathname, search } = useLocation()
   const schede = SEZIONI_MARKETING[sezione][pubblico]
+  // Numerini sulle schede Imprenditori / Academy: cose da approvare o da fare in ciascuna
+  const { data: contatori = {} } = useQuery({ queryKey: ['admin-contatori'], queryFn: async () => (await supabase.rpc('admin_contatori')).data || {}, refetchInterval: 60000 })
   const attiva = s => {
     const [p, q] = s.to.split('?')
     return (s.end ? pathname === p : pathname === p || pathname.startsWith(p + '/')) && (!q || search.includes(q))
@@ -82,6 +86,7 @@ export default function SchedeMarketing({ sezione, children }) {
             <Link key={k} to={SEZIONI_MARKETING[sezione][k][0].to}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium ${pubblico === k ? (k === 'clienti' ? 'bg-white text-bordeaux-700 shadow-sm' : 'bg-white text-sky-700 shadow-sm') : 'text-gray-500 hover:text-gray-800'}`}>
               <I className="h-4 w-4" />{l}
+              {contatori[`${sezione}_${k}`] > 0 && <span className="min-w-[1.25rem] rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-white">{contatori[`${sezione}_${k}`]}</span>}
             </Link>
           ))}
         </div>

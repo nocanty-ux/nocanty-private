@@ -6,7 +6,7 @@ import TraduciArea from '@/i18n/TraduciArea'
 import { useLingua } from '@/i18n'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
-  LayoutDashboard, Calendar, Users, Briefcase, HeadphonesIcon,
+  LayoutDashboard, Siren, Calendar, Users, Briefcase, HeadphonesIcon,
   ShoppingBag, LogOut, Menu, X, ChevronDown, Wallet,
   Bell, Settings, User, Receipt, TrendingUp, MessageSquare, BookOpen, Megaphone, Share2, BarChart3, Plug, SlidersHorizontal, Hourglass, Search, Zap, Library } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
@@ -45,7 +45,7 @@ export default function AdminLayout({ isManager = false }) {
 
   // Menu diviso in sezioni apribili: la sezione della pagina aperta resta sempre aperta
   const gruppi = [
-    { voci: [{ to: base, icon: LayoutDashboard, label: 'Panoramica', end: true }] },
+    { voci: [{ to: base, icon: LayoutDashboard, label: 'Panoramica', end: true }, { to: `${base}/allarmi`, icon: Siren, label: 'Allarmi', conta: 'allarmi' }] },
     { id: 'persone', titolo: 'Persone', voci: [
       { to: `${base}/newsletter`, icon: Mail, label: 'Iscritti email e newsletter', permesso: 'marketing' },
       { to: `${base}/messaggi`, icon: MessageSquare, label: 'Messaggi dal sito', permesso: 'clienti', conta: 'messaggi' },
