@@ -83,3 +83,9 @@
 .work-archive h3 { margin: 0 0 .5rem; font-size: 1rem; }
 .work-archive strong { display: block; margin-top: .5rem; font-size: .9rem; }
 .work-archive p { margin: .25rem 0 0; white-space: pre-wrap; }
+.contacts-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:.75rem 0}
+.contacts-toolbar input{flex:1 1 220px}
+.limits-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin-top:.75rem}
+.limits-form label{display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--muted)}
+.limits-form input,.limits-form select{width:100%}
+.limits-form button{justify-self:start}

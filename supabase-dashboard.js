@@ -194,12 +194,10 @@ function crmCard(company, contacts) {
  return card;
 }
 function statusFor(id) {
- if (id === 'academy') return ['Disattivata', ''];
- if (id === 'societa') return ['Consultazione', 'live'];
- if (['dashboard', 'coaching'].includes(id)) return ['Operativo', 'live'];
- if (id === 'crm') return ['Contatti operativi', 'live'];
- if (id === 'marketing') return ['Calendario social attivo', 'live'];
- return ['Da implementare', 'build'];
+ if (['dashboard', 'coaching', 'iscritti'].includes(id)) return ['Operativo', 'live'];
+ if (id === 'marketing') return ['Console e limiti operativi', 'live'];
+ if (['articoli', 'messaggi'].includes(id)) return ['Nel pannello del sito', 'live'];
+ return ['In costruzione', 'build'];
 }
 function statusElement(id) {
  const [text, style] = statusFor(id);
@@ -224,7 +222,7 @@ function renderNavigation() {
  for (const [group, entries] of groups) {
   const matches = entries.filter(([id, name]) => visible.has(id) && name.toLocaleLowerCase('it').includes(query));
   if (!matches.length) continue;
-  navigation.append(node('h2', group));
+  if (group) navigation.append(node('h2', group));
   for (const [id, name, icon] of matches) {
    const link = node('a', '');
    link.href = '#' + id;
@@ -234,7 +232,6 @@ function renderNavigation() {
    label.className = 'nav-name';
    link.append(symbol, label);
    if (id === activeRoute) link.setAttribute('aria-current', 'page');
-   if (id === 'academy') link.append(node('small', 'Disattivata'));
    navigation.append(link);
   }
  }
@@ -261,7 +258,7 @@ function overview() {
  const links = node('div', '');
  links.className = 'quick-links';
  links.append(routeLink('coaching', admin ? 'Revisiona i percorsi' : 'Apri il percorso'));
- if (admin) links.append(routeLink('crm', 'Apri il CRM'));
+ if (admin) links.append(routeLink('iscritti', 'Iscritti e newsletter'), routeLink('marketing', 'Marketing'));
  else links.append(routeLink('documenti', 'Documenti e materiali'));
  summary.append(links);
  panels.append(summary);
@@ -346,6 +343,124 @@ function socialCalendarCard() {
  card.append(link);
  return card;
 }
+const dateFormat = new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'short', year: 'numeric'});
+function contactsCard() {
+ const card = section('Iscritti');
+ const status = node('p', 'Caricamento degli iscritti…');
+ card.append(status);
+ run(async () => {
+  const contacts = await api.contacts();
+  const lists = ['Tutte le liste', ...new Set(contacts.flatMap(contact => contact.lists))];
+  const toolbar = node('div', '');
+  toolbar.className = 'contacts-toolbar';
+  const filter = node('input', '');
+  filter.type = 'search';
+  filter.placeholder = 'Cerca per nome o email';
+  filter.setAttribute('aria-label', 'Cerca iscritti');
+  const choose = node('select', '');
+  choose.setAttribute('aria-label', 'Filtra per lista');
+  choose.append(...lists.map(list => node('option', list)));
+  toolbar.append(filter, choose);
+  const counter = node('p', '');
+  const wrapper = node('div', '');
+  wrapper.className = 'table-scroll';
+  function show() {
+   const query = filter.value.trim().toLocaleLowerCase('it');
+   const list = choose.selectedIndex > 0 ? choose.value : null;
+   const found = contacts.filter(contact => (!list || contact.lists.includes(list)) &&
+    (contact.name + ' ' + contact.email).toLocaleLowerCase('it').includes(query));
+   counter.textContent = contacts.length + ' iscritti · ' + contacts.filter(contact => contact.lists.includes('newsletter') && !contact.unsubscribed).length + ' ricevono la newsletter';
+   if (!found.length) {
+    wrapper.replaceChildren(node('p', contacts.length ? 'Nessuno corrisponde alla ricerca.' : 'Ancora nessun iscritto. Arriveranno dai moduli del sito: avvisi di uscita dei libri, invito a Cria, guide gratuite e newsletter.'));
+    return;
+   }
+   const table = node('table', '');
+   const head = node('tr', '');
+   for (const title of ['Persona', 'Liste', 'Da dove arriva', 'Dal']) head.append(node('th', title));
+   const body = node('tbody', '');
+   for (const contact of found) {
+    const row = node('tr', '');
+    const who = node('td', contact.name || contact.email);
+    if (contact.name) { who.append(document.createElement('br'), node('small', contact.email)); }
+    row.append(who, node('td', contact.unsubscribed ? 'Disiscritto' : contact.lists.join(', ')), node('td', contact.source || '—'),
+     node('td', dateFormat.format(new Date(contact.created_at))));
+    body.append(row);
+   }
+   const thead = node('thead', '');
+   thead.append(head);
+   table.append(thead, body);
+   wrapper.replaceChildren(table);
+  }
+  filter.addEventListener('input', show);
+  choose.addEventListener('change', show);
+  status.remove();
+  card.append(counter, toolbar, wrapper);
+  show();
+ });
+ return card;
+}
+function consoleCard() {
+ const card = section('Quanto pubblicare ogni settimana');
+ const status = node('p', 'Caricamento delle impostazioni…');
+ card.append(status);
+ run(async () => {
+  const settings = await api.marketingSettings();
+  status.remove();
+  const form = node('form', '');
+  form.className = 'limits-form';
+  function numberField(label, value, max) {
+   const wrap = node('label', label);
+   const input = node('input', '');
+   input.type = 'number';
+   input.min = '0';
+   input.max = String(max);
+   input.value = String(value);
+   input.required = true;
+   input.addEventListener('input', () => { dirty = true; });
+   wrap.append(input);
+   form.append(wrap);
+   return input;
+  }
+  const decideLabel = node('label', 'Chi decide giorni e orari');
+  const decide = node('select', '');
+  for (const [value, text] of [['ia', 'Decide l’IA, dentro questi limiti'], ['io', 'Decido io, con il calendario']]) {
+   const option = node('option', text);
+   option.value = value;
+   decide.append(option);
+  }
+  decide.value = settings.decide;
+  decide.addEventListener('change', () => { dirty = true; });
+  decideLabel.append(decide);
+  form.append(decideLabel);
+  const articles = numberField('Articoli del blog a settimana', settings.limits.articles, 14);
+  const newsletters = numberField('Newsletter a settimana', settings.limits.newsletters, 7);
+  const posts = numberField('Post per ogni social a settimana', settings.limits.posts_per_social, 21);
+  const save = node('button', 'Salva');
+  save.type = 'submit';
+  form.append(save);
+  form.addEventListener('submit', event => {
+   event.preventDefault();
+   run(async () => {
+    await api.saveMarketingSettings(decide.value, Number(articles.value), Number(newsletters.value), Number(posts.value));
+    dirty = false;
+    feedback.textContent = 'Limiti salvati: l’IA li userà dal prossimo giro del lunedì.';
+   }, save);
+  });
+  card.append(node('p', 'L’IA prepara i contenuti ogni lunedì e non supera questi numeri. Tutto arriva da approvare prima di uscire.'), form);
+ });
+ return card;
+}
+function sitePanelCard(title, copy, path) {
+ const card = section(title);
+ card.append(node('p', copy));
+ const link = node('a', 'Apri nel pannello del sito');
+ link.href = 'https://nocanty.com/admin' + path;
+ link.target = '_blank';
+ link.rel = 'noopener';
+ link.className = 'action';
+ card.append(link);
+ return card;
+}
 function plannedPanel(id, definition) {
  const [title, copy, fields] = definition;
  const card = section(title);
@@ -354,8 +469,8 @@ function plannedPanel(id, definition) {
  list.className = 'planned-list';
  for (const field of fields) list.append(node('li', field));
  card.append(list);
- const notice = node('p', id === 'academy' ? 'Academy disattivata. I corsi e le iscrizioni saranno disponibili con una futura attivazione.' :
-  'Sezione predisposta. Le funzioni di gestione e le relative integrazioni sono da implementare.');
+ const notice = node('p',
+  'Reparto in costruzione: arriva nelle prossime fasi.');
  notice.className = 'module-notice';
  card.append(notice);
  return card;
@@ -380,7 +495,11 @@ function moduleSections(id) {
   content.replaceChildren();
   if (id === 'crm' && index === 0) content.append(crmCard(select.value, activeData.contacts));
   else if (id === 'societa' && index === 0) content.append(companyTable());
-  else if (id === 'marketing' && index === 1) content.append(socialCalendarCard());
+  else if (id === 'iscritti' && index === 0) content.append(contactsCard());
+  else if (id === 'marketing' && index === 0) content.append(consoleCard());
+  else if (id === 'marketing' && index === 4) content.append(socialCalendarCard());
+  else if (id === 'articoli') content.append(sitePanelCard('Articoli del blog', 'Per ora gli articoli si scrivono e si pubblicano dal pannello del sito. Arriveranno qui con il reparto Marketing.', '/articoli'));
+  else if (id === 'messaggi') content.append(sitePanelCard('Messaggi', 'Per ora i messaggi del sito si leggono dal pannello del sito. Arriveranno qui insieme agli iscritti.', '/messaggi'));
   else content.append(plannedPanel(id, definitions[index]));
   if (focus) tabs.children[index].focus();
  }

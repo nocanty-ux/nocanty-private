@@ -5,11 +5,10 @@ const { createApp } = require('./server');
 const { modules, phases, clientModules } = require('./catalog');
 
 test('Catalogo, percorso e accessi del prototipo', () => {
- assert.equal(modules.length,22);
- assert.equal(new Set(modules.map(item=>item[0])).size,22);
+ assert.equal(new Set(modules.map(item=>item[0])).size,modules.length);
+ for (const id of ['dashboard','iscritti','coaching','academy','contabilita','marketing','ia','corsi','meeting']) assert.ok(modules.some(item=>item[0]===id), id);
  assert.deepEqual(phases,['Il mercato ricco','La micronicchia','La soluzione','La struttura','Il metodo commerciale','La mentalità in azione']);
  assert.equal(clientModules.has('permessi'),false);
- assert.equal(modules.some(item=>item[0]==='academy'&&item.length===4),true);
 });
 
 test('Sessioni, isolamento societario, CRM e sei approvazioni',async t=>{

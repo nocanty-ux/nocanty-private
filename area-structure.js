@@ -1,107 +1,59 @@
 // Each entry supplies useful sections for the first navigation release.
 const areaSections = {
- societa: [
-  ['Società accessibili', 'I contesti aziendali a cui il tuo account è assegnato.', ['Nome della società', 'Ruolo assegnato']],
-  ['Report consolidati', 'Riunire i risultati delle società autorizzate.', ['Periodo e valuta', 'Ricavi e costi', 'Cambi applicati']]
- ],
- permessi: [
-  ['Collaboratori', 'Organizzare il gruppo di lavoro per società.', ['Utente', 'Società', 'Ruoli e assegnazioni']],
-  ['Ruoli e accessi', 'Definire le operazioni consentite sulle risorse.', ['Permessi per modulo', 'Progetti assegnati', 'Revoca degli accessi']],
-  ['Sicurezza', 'Controllare gli accessi e le operazioni sensibili.', ['Autenticazione a due fattori', 'Sessioni', 'Registro delle operazioni']]
- ],
- crm: [
-  ['Contatti', 'Anagrafiche della società selezionata.', ['Nome del contatto']],
-  ['Candidature', 'Raccogliere e valutare le richieste di collaborazione.', ['Profilo e obiettivi', 'Valutazione', 'Responsabile']],
-  ['Pipeline', 'Seguire le opportunità dal primo contatto alla proposta.', ['Opportunità', 'Fase commerciale', 'Prossima attività']]
- ],
- mercati: [
-  ['Ricerche', 'Valutare il mercato e la domanda esistente.', ['Mercato di riferimento', 'Domanda e spesa', 'Ipotesi da verificare']],
-  ['Micronicchie', 'Confrontare i segmenti e scegliere cosa approfondire.', ['Segmento', 'Esigenze specifiche', 'Criteri di scelta']],
-  ['Fonti', 'Documentare le evidenze utilizzate nelle analisi.', ['Fonte e data', 'Evidenza', 'Attendibilità']]
- ],
- piani: [
-  ['Business plan', 'Riunire la strategia e il modello economico del progetto.', ['Offerta', 'Modello di ricavo', 'Risorse e costi']],
-  ['Scenari', 'Confrontare ipotesi economiche e operative.', ['Ipotesi', 'Flussi di cassa', 'Punto di pareggio']],
-  ['Revisioni', 'Conservare le versioni e le osservazioni del coach.', ['Versione', 'Commenti', 'Approvazione']]
- ],
- laboratorio: [
-  ['Idee', 'Raccogliere le idee imprenditoriali da esplorare.', ['Idea', 'Mercato', 'Obiettivo']],
-  ['Esperimenti', 'Definire prove concrete per verificare le ipotesi.', ['Ipotesi', 'Esperimento', 'Risultato']],
-  ['Progetti', 'Trasformare le idee validate in iniziative operative.', ['Progetto', 'Società', 'Responsabile']]
- ],
- investitori: [
-  ['Candidature', 'Valutare i profili degli investitori.', ['Profilo', 'Interessi', 'Disponibilità']],
-  ['Opportunità', 'Associare interessi e progetti compatibili.', ['Progetto', 'Criteri di compatibilità', 'Valutazione']],
-  ['Condivisioni', 'Gestire l’accesso ai singoli progetti.', ['Materiali condivisi', 'Autorizzazioni', 'Revoca']]
- ],
- manager: [
-  ['Profili', 'Raccogliere competenze ed esperienze dei manager.', ['Esperienza', 'Competenze', 'Disponibilità']],
-  ['Assegnazioni', 'Affidare ruoli operativi nei progetti autorizzati.', ['Progetto', 'Responsabilità', 'Obiettivi']]
- ],
- progetti: [
-  ['Progetti', 'Seguire le iniziative della società.', ['Obiettivo', 'Responsabile', 'Avanzamento']],
-  ['Attività', 'Organizzare il lavoro e le responsabilità.', ['Attività', 'Assegnatario', 'Scadenza']],
-  ['Traguardi', 'Verificare i risultati attesi.', ['Traguardo', 'Evidenza', 'Approvazione']]
- ],
- documenti: [
-  ['Documenti', 'Raccogliere i materiali per società e progetto.', ['File', 'Versione', 'Accessi']],
-  ['Knowledge Base', 'Organizzare le fonti autorizzate per il lavoro e l’IA.', ['Metodo e materiali condivisi', 'Conoscenza riservata', 'Fonti esterne']],
-  ['Revisioni', 'Controllare aggiornamenti e validità delle fonti.', ['Versioni', 'Responsabile', 'Attivazione delle fonti']]
- ],
- contratti: [
-  ['Preventivi', 'Preparare e seguire le proposte commerciali.', ['Cliente', 'Servizi', 'Condizioni']],
-  ['Contratti', 'Gestire documenti e revisioni contrattuali.', ['Controparte', 'Versione', 'Stato']],
-  ['Firme', 'Seguire le richieste di firma.', ['Firmatari', 'Provider', 'Esito']]
- ],
- fatture: [
-  ['Fatture', 'Organizzare fatture e scadenze della società.', ['Documento', 'Valuta e importo', 'Scadenza']],
-  ['Pagamenti', 'Riconciliare gli incassi.', ['Transazione', 'Documento associato', 'Esito']],
-  ['Report', 'Esaminare ricavi, incassi e scaduti.', ['Periodo', 'Valute', 'Riconciliazione']]
- ],
- agenda: [
-  ['Agenda', 'Organizzare incontri e scadenze.', ['Appuntamento', 'Partecipanti', 'Data e ora']],
-  ['Comunicazioni', 'Seguire le conversazioni autorizzate.', ['Destinatari', 'Oggetto', 'Storico']]
- ],
- meeting: [
-  ['Incontri', 'Preparare le riunioni interne ed esterne.', ['Partecipanti', 'Sala o piattaforma', 'Ordine del giorno']],
-  ['Consensi', 'Raccogliere i consensi per registrazione e trascrizione.', ['Partecipanti', 'Finalità', 'Consenso']],
-  ['Verbali', 'Rivedere decisioni e attività emerse.', ['Trascrizione', 'Decisioni', 'Azioni da approvare']]
- ],
- ia: [
-  ['Provider', 'Configurare i fornitori IA autorizzati.', ['OpenAI', 'Anthropic', 'Google']],
-  ['Modelli e assistenti', 'Scegliere gli strumenti per ciascuna attività.', ['Modello', 'Istruzioni', 'Fonti e strumenti autorizzati']],
-  ['Budget', 'Controllare limiti e consumi.', ['Budget per società', 'Limiti per utente', 'Costi registrati']]
- ],
- crediti: [
-  ['Saldo', 'Consultare i crediti assegnati e disponibili.', ['Crediti assegnati', 'Prenotati', 'Disponibili']],
-  ['Movimenti', 'Verificare assegnazioni, consumi e rimborsi.', ['Operazione', 'Consumo', 'Saldo risultante']],
-  ['Pacchetti', 'Organizzare le offerte di crediti IA.', ['Crediti inclusi', 'Prezzo', 'Condizioni']]
- ],
- automazioni: [
-  ['Flussi', 'Definire eventi, condizioni e azioni.', ['Evento', 'Condizione', 'Azione']],
-  ['Agenti', 'Configurare gli assistenti operativi.', ['Istruzioni', 'Strumenti', 'Budget e autonomia']],
-  ['Approvazioni', 'Rivedere le azioni che richiedono una decisione.', ['Proposta', 'Responsabile', 'Esito']],
-  ['Registro', 'Seguire esecuzioni ed errori.', ['Esecuzione', 'Operazioni', 'Esito e tentativi']]
- ],
- marketing: [
-  ['Campagne', 'Organizzare campagne e canali di acquisizione.', ['Pubblico', 'Canale', 'Budget e approvazione']],
-  ['Contenuti', 'Preparare testi e materiali da revisionare.', ['Bozza', 'Revisione', 'Calendario editoriale']],
-  ['Funnel', 'Progettare i percorsi dal primo contatto alla vendita.', ['Landing page', 'Lead magnet', 'Sequenza']],
-  ['Risultati', 'Valutare conversioni e costi dei canali.', ['Conversioni', 'Costo di acquisizione', 'Confronti']]
+ iscritti: [
+  ['Iscritti', 'Ogni persona una volta sola, con le liste a cui è iscritta e da dove arriva.', ['Nome ed email', 'Liste', 'Provenienza']]
  ],
  academy: [
-  ['Academy', 'Attivazione prevista in una fase futura.', ['Corsi', 'Classi', 'Partecipanti']]
+  ['Iscritti', 'Chi segue i corsi dell’Academy.', ['Persona', 'Corso', 'Pagamento']],
+  ['Avanzamento', 'A che punto è ciascuno.', ['Lezioni completate', 'Ultimo accesso', 'Promemoria']]
  ],
- director: [
-  ['Briefing', 'Riunire priorità e criticità delle attività autorizzate.', ['Società', 'Progetti', 'Scadenze']],
-  ['Decisioni', 'Rivedere le proposte che richiedono il tuo intervento.', ['Proposta', 'Fonti', 'Decisione']],
-  ['Opportunità', 'Valutare i suggerimenti strategici.', ['Opportunità', 'Evidenze', 'Prossimi passi']]
+ contabilita: [
+  ['Idee da valutare', 'Pagamenti del percorso in 6 fasi.', ['Persona', 'Metodo: Stripe o bonifico', 'Stato']],
+  ['Academy', 'Pagamenti dei corsi.', ['Persona', 'Corso', 'Stato']],
+  ['Crediti IA', 'Pacchetti di crediti acquistati.', ['Persona', 'Pacchetto', 'Stato']]
+ ],
+ marketing: [
+  ['Console', 'Cosa succede oggi e nei prossimi 7 giorni, e quanti contenuti fare.', ['Limiti della settimana', 'Calendario', 'Flusso']],
+  ['Da approvare', 'Tutto ciò che l’IA ha scritto e aspetta il tuo sì.', ['Contenuto', 'Canale e orario', 'Approva, correggi o scarta']],
+  ['Newsletter', 'Le newsletter inviate e programmate.', ['Oggetto', 'Destinatari con consenso', 'Aperture e clic']],
+  ['Email automatiche', 'Le email che partono da sole quando succede qualcosa.', ['Evento', 'Testo', 'Interruttore']],
+  ['Social e gruppi', 'Canali collegati e gruppi dove pubblicare a mano.', ['Canale', 'Collegamento', 'Post da pubblicare']],
+  ['Risultati', 'Chi arriva, chi si iscrive, chi paga.', ['Visite', 'Iscrizioni', 'Provenienza di chi paga']]
+ ],
+ ia: [
+  ['Lavori', 'Quale IA fa ogni lavoro.', ['Lavoro', 'Modello', 'Limite di spesa']],
+  ['Crediti', 'Crediti assegnati e consumati dalle persone.', ['Persona', 'Usati', 'Restano']],
+  ['Riepilogo del giorno', 'Ogni mattina l’IA ti dice cosa fare.', ['Schede da rivedere', 'Messaggi', 'Contenuti in scadenza']]
+ ],
+ corsi: [
+  ['Corsi', 'I corsi dell’Academy.', ['Titolo', 'Prezzo', 'Iscritti']],
+  ['Lezioni', 'Le lezioni di ogni corso.', ['Lezione', 'Materiali', 'Pubblicazione']]
+ ],
+ meeting: [
+  ['Incontri', 'Incontri con chi segue il percorso e lezioni dal vivo.', ['Partecipanti', 'Data e ora', 'Collegamento']],
+  ['Consensi', 'Consenso prima di registrare.', ['Partecipanti', 'Finalità', 'Consenso']]
+ ],
+ articoli: [
+  ['Articoli', 'Gli articoli del blog, oggi nel pannello del sito.', ['Titolo', 'Stato', 'Uscita']]
+ ],
+ messaggi: [
+  ['Messaggi', 'I messaggi del modulo contatti, oggi nel pannello del sito.', ['Mittente', 'Oggetto', 'Letto']]
+ ],
+ agenda: [
+  ['Agenda', 'Gli spazi che apri qui si prenotano dal sito.', ['Giorno e ora', 'Prenotato da', 'Google Calendar']]
+ ],
+ documenti: [
+  ['Documenti', 'Materiali per chi segue il percorso.', ['File', 'Versione', 'Accessi']],
+  ['Knowledge Base', 'Libri, metodo e regole usati dall’IA.', ['Fonte', 'Usata da', 'Attiva']]
+ ],
+ permessi: [
+  ['Ruoli', 'Chi entra nell’area e cosa vede.', ['Persona', 'Ruolo', 'Accessi']]
  ]
 };
 function visibleAreaModules(role, catalog, clientIds) {
  if (role === 'admin') return catalog;
  if (role === 'client') return catalog.filter(([id]) => clientIds.has(id));
- return catalog.filter(([id]) => ['dashboard', 'coaching', 'documenti', 'agenda', 'meeting'].includes(id));
+ return catalog.filter(([id]) => ['dashboard', 'documenti', 'agenda', 'meeting'].includes(id));
 }
 function resolveAreaModule(hash, visible) {
  const id = hash.replace(/^#/, '');
