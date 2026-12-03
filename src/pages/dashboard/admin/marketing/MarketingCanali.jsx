@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { CANALI, LINGUE_CONTENUTI, fetchCanali, fetchPostSocial, fetchVisite } from '@/lib/marketing'
 import { useLingueAttive } from '@/lib/lingue'
+import { usaPubblico } from '@/components/admin/SchedeMarketing'
 
 // Cosa serve per collegare ogni social tramite le sue API ufficiali
 const REQUISITI = {
@@ -22,7 +23,7 @@ const CAMPI = {
   linkedin: { id: 'ID organizzazione (solo il numero)', token: 'Access token', scade: true },
 }
 
-function FormCollega({ canale, onFatto }) {
+function FormCollega({ canale, pubblico = 'clienti', onFatto }) {
   const c = CAMPI[canale]
   const [v, setV] = useState({ id: '', nome: '', token: '', refresh: '', scade: '' })
   const salva = useMutation({
@@ -30,7 +31,7 @@ function FormCollega({ canale, onFatto }) {
       const { error } = await supabase.rpc('salva_credenziali_canale', {
         p_canale: canale, p_account_id: v.id.trim(), p_account_nome: v.nome.trim() || null,
         p_access_token: v.token.trim(), p_refresh_token: v.refresh.trim() || null,
-        p_scade_il: v.scade ? new Date(v.scade).toISOString() : null,
+        p_scade_il: v.scade ? new Date(v.scade).toISOString() : null, p_pubblico: pubblico,
       })
       if (error) throw error
     },
@@ -57,13 +58,25 @@ function FormCollega({ canale, onFatto }) {
 /** Stato dei collegamenti con i 4 social (API dirette), lingue pubblicate per canale. */
 export default function MarketingCanali() {
   const lingueAttive = useLingueAttive()
+  const pubblico = usaPubblico() === 'professionisti' ? 'professionisti' : 'clienti'
   const qc = useQueryClient()
+  const { data: socialAcademy = 'stessi', refetch: rileggiScelta } = useQuery({
+    queryKey: ['social-academy'],
+    queryFn: async () => (await supabase.from('impostazioni_sito').select('valore').eq('chiave', 'social_academy').maybeSingle()).data?.valore || 'stessi',
+  })
+  const scegli = useMutation({
+    mutationFn: async valore => { const { error } = await supabase.from('impostazioni_sito').upsert({ chiave: 'social_academy', valore, aggiornato_il: new Date().toISOString() }); if (error) throw error },
+    onSuccess: () => { toast.success('Scelta salvata'); rileggiScelta() },
+    onError: e => toast.error(e.message),
+  })
+  const propri = pubblico === 'professionisti' && socialAcademy === 'propri'
+  const pubCanali = propri ? 'professionisti' : 'clienti'
   const [aperto, setAperto] = useState(null)
   const { data: canali = [] } = useQuery({ queryKey: ['mkt-canali'], queryFn: fetchCanali })
   const { data: post = [] } = useQuery({ queryKey: ['mkt-post'], queryFn: fetchPostSocial })
   const { data: visite = [] } = useQuery({ queryKey: ['mkt-visite', 30], queryFn: () => fetchVisite(30) })
   const da30 = Date.now() - 30 * 864e5
-  const domenica = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' })).getDay() === 0
+  const domenica = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Zurich' })).getDay() === 0
   const { data: richieste = [] } = useQuery({
     queryKey: ['richieste-ia'],
     queryFn: async () => (await supabase.from('richieste_ia').select('id, canale, stato, esito, created_at, fatta_il').eq('tipo', 'post_canale').order('created_at', { ascending: false }).limit(20)).data || [],
@@ -77,14 +90,14 @@ export default function MarketingCanali() {
 
   const aggiorna = useMutation({
     mutationFn: async ({ canale, campi }) => {
-      const { error } = await supabase.from('canali_social').update(campi).eq('canale', canale)
+      const { error } = await supabase.from('canali_social').update(campi).eq('canale', canale).eq('pubblico', pubCanali)
       if (error) throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['mkt-canali'] }),
     onError: e => toast.error(e.message),
   })
   const scollega = useMutation({
-    mutationFn: async canale => { const { error } = await supabase.rpc('scollega_canale', { p_canale: canale }); if (error) throw error },
+    mutationFn: async canale => { const { error } = await supabase.rpc('scollega_canale', { p_canale: canale, p_pubblico: pubCanali }); if (error) throw error },
     onSuccess: () => { toast.success('Canale scollegato'); qc.invalidateQueries({ queryKey: ['mkt-canali'] }) },
     onError: e => toast.error(e.message),
   })
@@ -92,9 +105,21 @@ export default function MarketingCanali() {
   return (
     <div className="space-y-6">
       <PageHeader title="Canali social" subtitle="Collegamenti diretti con le API ufficiali: una volta attivi, i post approvati escono da soli" />
+      {pubblico === 'professionisti' && (
+        <div className="card p-5 space-y-3">
+          <p className="text-sm font-semibold text-gray-900">Profili social dell'Academy</p>
+          <div className="inline-flex rounded-lg bg-gray-100 p-1">
+            {[['stessi', 'Stessi profili degli Imprenditori'], ['propri', "Profili propri dell'Academy"]].map(([v, l]) => (
+              <button key={v} onClick={() => scegli.mutate(v)} disabled={scegli.isPending}
+                className={`rounded-md px-3 py-1.5 text-sm ${socialAcademy === v ? 'bg-white shadow-sm font-medium text-gray-900' : 'text-gray-500'}`}>{l}</button>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500">{propri ? "I post dell'Academy escono sui profili collegati qui sotto, separati da quelli degli Imprenditori." : "I post dell'Academy escono sugli stessi profili degli Imprenditori (quelli collegati nella scheda Imprenditori), sempre ad almeno 2 ore di distanza."}</p>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         {Object.entries(CANALI).map(([k, c]) => {
-          const stato = canali.find(x => x.canale === k) || {}
+          const stato = canali.find(x => x.canale === k && (x.pubblico || 'clienti') === pubCanali) || {}
           const scade = stato.token_scade_il && new Date(stato.token_scade_il)
           const inScadenza = scade && scade.getTime() - Date.now() < 14 * 864e5
           const lingue = stato.lingue || ['it']
@@ -154,7 +179,7 @@ export default function MarketingCanali() {
                 return (
                   <div className="mt-4 rounded-lg bg-gray-50 p-3 text-sm">
                     {inCoda ? <p className="flex items-center gap-1.5 text-gray-700"><Hourglass className="w-4 h-4 text-amber-500" />Richiesta in corso: i post di questa settimana arrivano in Contenuti → Da approvare entro un'ora.</p>
-                      : domenica ? <p className="text-gray-600">Oggi è domenica: i post di questo social li prepara il giro di domani mattina alle 6:37.</p>
+                      : domenica ? <p className="text-gray-600">Oggi è domenica: i post di questo social li prepara il giro di venerdì.</p>
                       : (
                         <div className="flex items-center gap-3">
                           <p className="flex-1 text-gray-600">{oggi ? `Fatto oggi: ${r.esito}.` : r?.stato === 'errore' ? `Ultima richiesta non riuscita: ${r.esito}` : 'Appena collegato? Non serve aspettare venerdì.'}</p>
@@ -166,7 +191,7 @@ export default function MarketingCanali() {
               })()}
 
               {aperto === k
-                ? <FormCollega canale={k} onFatto={() => { setAperto(null); qc.invalidateQueries({ queryKey: ['mkt-canali'] }) }} />
+                ? <FormCollega canale={k} pubblico={pubCanali} onFatto={() => { setAperto(null); qc.invalidateQueries({ queryKey: ['mkt-canali'] }) }} />
                 : (
                   <div className="mt-4 flex gap-2">
                     <button onClick={() => setAperto(k)} className={`flex-1 text-sm ${stato.collegato ? 'btn-secondary' : 'btn-primary'}`}>{stato.collegato ? 'Aggiorna chiavi' : `Collega ${c.label}`}</button>

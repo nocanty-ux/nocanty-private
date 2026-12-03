@@ -39,9 +39,10 @@ const ESEMPI = {
   foto: 'stile=foto&foto=https%3A%2F%2Fimages.unsplash.com%2Fphoto-1500530855697-b586d89ba3ee%3Fw%3D1080%26h%3D1350%26fit%3Dcrop&titolo=Il%20mercato%20viene%20prima%20dell%27idea',
   olga: 'stile=olga&titolo=Non%20devi%20decidere%20tutto%20oggi.%20Devi%20solo%20fare%20il%20primo%20passo.',
   carosello: [
-    'stile=foto&n=1&tot=3&foto=https%3A%2F%2Fimages.unsplash.com%2Fphoto-1469474968028-56623f02e42e%3Fw%3D1080%26h%3D1350%26fit%3Dcrop&titolo=3%20domande%20prima%20di%20aprire',
-    'stile=testo&n=2&tot=3&titolo=1.%20Chi%20ha%20il%20problema%3F&testo=Scrivi%20tre%20posti%20dove%20queste%20persone%20spendono%20gi%C3%A0%20soldi%20per%20risolverlo.',
-    'stile=testo&n=3&tot=3&titolo=2.%20Quanto%20costa%20trovarli%3F&testo=Se%20un%20cliente%20costa%20pi%C3%B9%20di%20quello%20che%20ti%20lascia%2C%20rivedi%20l%27idea%20adesso.',
+    'stile=foto&n=1&tot=4&foto=https%3A%2F%2Fimages.unsplash.com%2Fphoto-1469474968028-56623f02e42e%3Fw%3D1080%26h%3D1350%26fit%3Dcrop&titolo=3%20domande%20prima%20di%20aprire',
+    'stile=testo&n=2&tot=4&titolo=1.%20Chi%20ha%20il%20problema%3F&testo=Scrivi%20tre%20posti%20dove%20queste%20persone%20spendono%20gi%C3%A0%20soldi%20per%20risolverlo.',
+    'stile=testo&n=3&tot=4&titolo=2.%20Quanto%20costa%20trovarli%3F&testo=Se%20un%20cliente%20costa%20pi%C3%B9%20di%20quello%20che%20ti%20lascia%2C%20rivedi%20l%27idea%20adesso.',
+    'stile=testo&n=4&tot=4&titolo=3.%20Qualcuno%20ha%20gi%C3%A0%20detto%20s%C3%AC%3F&testo=Prima%20di%20aprire%2C%20vendi%20a%20cinque%20persone.%20Se%20nessuno%20compra%2C%20hai%20risparmiato.',
   ],
   citazione: 'stile=citazione&titolo=Un%27idea%20che%20regge%20si%20vede%20prima%20di%20spendere.',
 }
