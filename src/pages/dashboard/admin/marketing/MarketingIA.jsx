@@ -201,7 +201,7 @@ export default function MarketingIA({ pubblico = 'clienti' }) {
               <div key={k} className="flex items-center gap-3 border-t border-gray-100 pt-3">
                 <p className="flex-1 text-sm text-gray-900">{l}</p>
                 <input type="number" min={0} max={5} className="input !w-20 text-sm text-center" value={val}
-                  onChange={e => imposta('limiti', { ...v.limiti, post_canale: { ...(v.limiti.post_canale || {}), [k]: Math.max(0, Math.min(5, Number(e.target.value) || 0)) } })} />
+                  onChange={e => { const pc = { facebook: 1, instagram: 1, linkedin: 1, tiktok: 1, ...(v.limiti.post_canale || {}), [k]: Math.max(0, Math.min(5, Number(e.target.value) || 0)) }; imposta('limiti', { ...v.limiti, post_canale: pc, post_giorno: Math.max(...Object.values(pc)) }) }} />
               </div>
             )
           })}
