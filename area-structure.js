@@ -25,7 +25,7 @@ const areaSections = {
   ['Risultati', 'Chi arriva, da dove, e chi si iscrive.', ['Visite', 'Iscrizioni', 'Provenienza']]
  ],
  ia: [
-  ['Lavori', 'Quale IA fa ogni lavoro.', ['Lavoro', 'Modello', 'Limite di spesa']],
+  ['Lavori', 'Quale IA fa ogni lavoro, quanto può spendere e quanto ha speso.', ['Lavoro', 'Modello', 'Limite di spesa']],
   ['Crediti', 'Crediti assegnati e consumati dalle persone.', ['Persona', 'Usati', 'Restano']],
   ['Riepilogo del giorno', 'Ogni mattina l’IA ti dice cosa fare.', ['Schede da rivedere', 'Messaggi', 'Contenuti in scadenza']]
  ],

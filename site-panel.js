@@ -383,3 +383,138 @@ function visitsSummary() {
  });
  return card;
 }
+
+/* ---------- IA e crediti → Lavori: modello, limite di spesa, istruzioni e consumi ---------- */
+const modelOptions = {
+ anthropic: [['claude-sonnet-5-5', 'Claude Sonnet 5.5 · consigliato'], ['claude-opus-5-5', 'Claude Opus 5.5 · più bravo, costa il doppio'], ['claude-haiku-5-5', 'Claude Haiku 5.5 · economico']],
+ openai: [['gpt-image-1.5', 'ChatGPT · GPT Image 1.5']]
+};
+const money = value => '$ ' + Number(value || 0).toFixed(2);
+function aiJobsPanel() {
+ const wrap = node('div', '');
+ async function show() {
+  const state = await api.aiSettings();
+  const children = [];
+  const intro = section('Chi fa cosa');
+  intro.append(node('p', 'I testi li scrive Claude, le immagini ChatGPT. Ogni lavoro ha un limite di spesa al mese: se lo raggiunge si ferma fino al mese dopo. Le cifre sono in dollari, come li addebitano Anthropic e OpenAI.'));
+  const total = Object.values(state.spent).reduce((sum, value) => sum + Number(value), 0);
+  const limit = Object.values(state.jobs).reduce((sum, job) => sum + Number(job.limit_usd), 0);
+  intro.append(node('p', 'Questo mese: ' + money(total) + ' su ' + money(limit) + '.'));
+  children.push(intro);
+  for (const [id, job] of Object.entries(state.jobs)) {
+   const card = section(job.label);
+   const spent = Number(state.spent[id] || 0);
+   const bar = node('div', '');
+   bar.className = 'spend-bar';
+   const fill = node('span', '');
+   fill.style.width = Math.min(100, job.limit_usd ? spent / job.limit_usd * 100 : 100) + '%';
+   bar.append(fill);
+   card.append(node('p', 'Speso questo mese: ' + money(spent) + ' su ' + money(job.limit_usd) + (spent >= job.limit_usd ? ' · fermo fino al mese prossimo' : '')), bar);
+   const form = node('div', '');
+   form.className = 'site-form';
+   const model = choice(modelOptions[job.provider] || [[job.model, job.model]], job.model);
+   const limitInput = textInput(String(job.limit_usd));
+   limitInput.type = 'number';
+   limitInput.min = '0';
+   limitInput.max = '1000';
+   limitInput.step = '1';
+   const instructions = textArea(job.instructions, 4, 4000);
+   instructions.placeholder = id === 'immagini' ? 'Stile delle immagini' : 'Linee editoriali, tono, cose da evitare';
+   form.append(labeled('Modello', model), labeled('Limite al mese (dollari)', limitInput), labeled('Istruzioni', instructions));
+   const actions = node('div', '');
+   actions.className = 'review-actions';
+   actions.append(button('Salva', async () => {
+    await api.saveAiJob(id, model.value, Number(limitInput.value), instructions.value);
+    dirty = false;
+    await show();
+    feedback.textContent = 'Impostazioni salvate: valgono dal prossimo lavoro.';
+   }, 'primary'));
+   card.append(form, actions);
+   children.push(card);
+  }
+  const history = section('Consumi dei mesi');
+  const names = Object.fromEntries(Object.entries(state.jobs).map(([id, job]) => [id, job.label]));
+  history.append(simpleTable(['Mese', 'Lavoro', 'Chiamate', 'Spesa'], state.history.map(row => [row.month, names[row.job] || row.job, row.calls, money(row.cost)])));
+  children.push(history);
+  wrap.replaceChildren(...children);
+ }
+ run(show);
+ return wrap;
+}
+
+/* ---------- Documenti e Knowledge Base → Knowledge Base ---------- */
+const kbJobs = [['articoli', 'Articoli e newsletter'], ['social', 'Post per i social']];
+function kbPanel() {
+ const wrap = node('div', '');
+ async function showList() {
+  const sources = await api.kbList();
+  const card = section('Knowledge Base');
+  card.append(node('p', 'I testi da cui l’IA scrive: capitoli dei tuoi libri, il metodo, appunti. Incolla il testo o carica un file .txt o .md. Accendi una fonte e scegli quali lavori la usano.'),
+   button('Nuova fonte', () => showEditor(null), 'primary'));
+  const list = node('ul', '');
+  list.className = 'site-list';
+  for (const source of sources) {
+   const item = node('li', '');
+   const text = node('div', '');
+   const used = kbJobs.filter(([id]) => source.jobs.includes(id)).map(([, label]) => label).join(', ') || 'nessun lavoro';
+   text.append(node('strong', source.title), node('small', (source.active ? 'Attiva' : 'Spenta') + ' · ' + Math.round(source.content.length / 1000) + ' mila caratteri · usata da: ' + used));
+   item.append(text, button('Modifica', () => showEditor(source)));
+   list.append(item);
+  }
+  if (!sources.length) card.append(node('p', 'Ancora nessuna fonte: per ora l’IA usa i riassunti delle 6 fasi del metodo.'));
+  card.append(list);
+  wrap.replaceChildren(card);
+ }
+ function showEditor(source) {
+  if (!mayLeave()) return;
+  dirty = false;
+  const card = section(source ? 'Modifica fonte' : 'Nuova fonte');
+  const title = textInput(source?.title, 200);
+  const content = textArea(source?.content, 18, 400000);
+  const file = node('input', '');
+  file.type = 'file';
+  file.accept = '.txt,.md,text/plain,text/markdown';
+  file.addEventListener('change', async () => {
+   const chosen = file.files?.[0];
+   if (!chosen) return;
+   content.value = await chosen.text();
+   if (!title.value) title.value = chosen.name.replace(/\.(txt|md)$/i, '');
+   dirty = true;
+  });
+  const active = node('input', '');
+  active.type = 'checkbox';
+  active.checked = source ? source.active : true;
+  const activeLabel = labeled('Fonte attiva', active);
+  activeLabel.classList.add('site-check');
+  const jobChecks = kbJobs.map(([id, label]) => {
+   const box = node('input', '');
+   box.type = 'checkbox';
+   box.checked = source ? source.jobs.includes(id) : true;
+   const wrapLabel = labeled('Usata da: ' + label, box);
+   wrapLabel.classList.add('site-check');
+   return [id, box, wrapLabel];
+  });
+  const form = node('div', '');
+  form.className = 'site-form';
+  form.append(labeled('Titolo', title), labeled('Carica un file (facoltativo)', file), labeled('Testo', content), activeLabel, ...jobChecks.map(([, , label]) => label));
+  const actions = node('div', '');
+  actions.className = 'review-actions';
+  actions.append(button('Salva', async () => {
+   if (!title.value.trim()) { feedback.textContent = 'Serve un titolo.'; return; }
+   await api.kbSave(source?.id || null, title.value, content.value, active.checked, jobChecks.filter(([, box]) => box.checked).map(([id]) => id));
+   dirty = false;
+   await showList();
+   feedback.textContent = 'Fonte salvata.';
+  }, 'primary'), button('Torna all’elenco', async () => { if (mayLeave()) { dirty = false; await showList(); } }));
+  if (source) actions.append(button('Elimina', async () => {
+   if (!window.confirm('Eliminare questa fonte?')) return;
+   await api.kbDelete(source.id);
+   dirty = false;
+   await showList();
+  }, 'danger'));
+  card.append(form, actions);
+  wrap.replaceChildren(card);
+ }
+ run(showList);
+ return wrap;
+}

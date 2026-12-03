@@ -116,3 +116,6 @@
 .site-form summary{cursor:pointer}
 .review-item.unread{border-color:var(--copper)}
 .private-area button.danger{color:#d77}
+.spend-bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 14px}
+.spend-bar span{display:block;height:100%;background:var(--copper)}
+.site-field textarea,.review-item textarea{display:block;padding:.75rem;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);font:inherit;resize:vertical}

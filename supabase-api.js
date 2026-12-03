@@ -39,6 +39,11 @@ function createNocantyApi(config, transport = fetch) {
   reviewItem: (id, action, title, body) => rpc('review_item', {p_id: id, p_action: action, p_title: title || null, p_body: body || null}),
   requestMarketingRun: () => rpc('request_marketing_run'),
   marketingSettings: () => rpc('marketing_settings'),
+  aiSettings: () => rpc('ai_settings'),
+  saveAiJob: (job, model, limit, instructions) => rpc('save_ai_job', {p_job: job, p_model: model, p_limit: limit, p_instructions: instructions}),
+  kbList: () => rpc('kb_list'),
+  kbSave: (id, title, content, active, jobs) => rpc('kb_save', {p_id: id, p_title: title, p_content: content, p_active: active, p_jobs: jobs}),
+  kbDelete: id => rpc('kb_delete', {p_id: id}),
   saveMarketingSettings: (decide, articles, newsletters, posts) => rpc('save_marketing_settings', {
    p_decide: decide, p_articles: articles, p_newsletters: newsletters, p_posts: posts
   }),
