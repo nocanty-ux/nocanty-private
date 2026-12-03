@@ -812,3 +812,84 @@ function marketingRulesPanel() {
  run(show);
  return wrap;
 }
+
+/* ---------- Impostazioni marketing → Formati dei post: da dove vengono le foto, modelli per social, foto di Antonio ---------- */
+const modelNames = [['metafora_frase','Metafora + frase'],['metafora_muta','Metafora muta'],['bianco_nero','Bianco e nero'],['volto','Antonio + frase'],['carosello','Carosello'],['scritta','Scritta']];
+const formatChannels = [['facebook','Facebook'],['instagram','Instagram'],['linkedin','LinkedIn']];
+function marketingFormatsPanel() {
+ const wrap = node('div', '');
+ async function show() {
+  const [settings, photos] = await Promise.all([api.marketingSettings(), api.facePhotos()]);
+  const children = [];
+  const source = section('Da dove vengono le foto');
+  const mode = choice([['unsplash','Unsplash: foto vere, gratis'],['chatgpt','ChatGPT: illustrazioni su misura (serve credito OpenAI)']], settings.immagini || 'unsplash');
+  source.append(node('p', 'L’IA sceglie la foto con poche parole; il sito ci scrive sopra la frase e aggiunge la firma AN e #nocanty. Con ChatGPT, se non risponde, si usa comunque Unsplash.'), labeled('Foto dei post', mode));
+  const sourceActions = node('div', ''); sourceActions.className = 'review-actions';
+  sourceActions.append(button('Salva', async () => { await api.saveMarketingImages(mode.value); dirty = false; feedback.textContent = 'Scelta salvata: vale dai prossimi post.'; }, 'primary'));
+  source.append(sourceActions);
+  children.push(source);
+
+  const formats = JSON.parse(JSON.stringify(settings.formati || {}));
+  const formatCard = section('Modelli e regole per ogni social');
+  formatCard.append(node('p', 'L’IA sceglie il modello di ogni post secondo queste percentuali (devono fare 100) e rispetta lunghezza, hashtag, emoji e invito finale.'));
+  const inputs = {};
+  for (const [channel, label] of formatChannels) {
+   const f = formats[channel] = formats[channel] || {percentuali: {}, max_caratteri: 600, hashtag_n: 3, hashtag_fissi: ['#nocanty'], emoji: 'poche', invito: ''};
+   const box = node('div', ''); box.className = 'format-box';
+   box.append(node('h3', label));
+   const grid = node('div', ''); grid.className = 'site-form';
+   const pct = modelNames.map(([id, name]) => { const input = textInput(String(f.percentuali?.[id] ?? 0)); input.type = 'number'; input.min = '0'; input.max = '100'; grid.append(labeled(name + ' %', input)); return [id, input]; });
+   const sum = node('p', ''); sum.className = 'format-sum';
+   const update = () => { const total = pct.reduce((n, [, input]) => n + Number(input.value || 0), 0); sum.textContent = 'Totale: ' + total + '%'; sum.className = 'format-sum' + (total === 100 ? '' : ' check-problema'); };
+   pct.forEach(([, input]) => input.addEventListener('input', update)); update();
+   const max = textInput(String(f.max_caratteri)); max.type = 'number';
+   const tags = textInput(String(f.hashtag_n)); tags.type = 'number';
+   const fixed = textInput((f.hashtag_fissi || []).join(' '));
+   const emoji = choice([['nessuna','Nessuna'],['poche','Poche'],['si','Sì']], f.emoji || 'poche');
+   const invite = textInput(f.invito || '', 200);
+   grid.append(labeled('Testo: caratteri al massimo', max), labeled('Hashtag', tags), labeled('Hashtag sempre presenti', fixed), labeled('Emoji', emoji), labeled('Invito finale', invite));
+   box.append(grid, sum);
+   formatCard.append(box);
+   inputs[channel] = {pct, max, tags, fixed, emoji, invite};
+  }
+  const formatActions = node('div', ''); formatActions.className = 'review-actions';
+  formatActions.append(button('Salva i formati', async () => {
+   const value = {};
+   for (const [channel] of formatChannels) {
+    const x = inputs[channel];
+    value[channel] = {percentuali: Object.fromEntries(x.pct.map(([id, input]) => [id, Number(input.value || 0)])), max_caratteri: Number(x.max.value), hashtag_n: Number(x.tags.value),
+     hashtag_fissi: x.fixed.value.split(/\s+/).filter(Boolean), emoji: x.emoji.value, invito: x.invite.value};
+   }
+   await api.saveMarketingFormats(value);
+   dirty = false;
+   feedback.textContent = 'Formati salvati: l’IA li usa dal prossimo giro.';
+  }, 'primary'));
+  formatCard.append(formatActions);
+  children.push(formatCard);
+
+  const faces = section('Le tue foto (modello «Antonio + frase»)');
+  faces.append(node('p', 'Meglio foto luminose, con spazio sotto per la frase. Più sono, meno si ripetono. ' + (photos.length ? photos.length + ' foto caricate.' : 'Nessuna foto: finché non ne carichi, l’IA non usa questo modello.')));
+  const gallery = node('div', ''); gallery.className = 'face-gallery';
+  for (const name of photos) {
+   const item = node('div', '');
+   const img = node('img', ''); img.src = api.publicFile(name); img.alt = 'Foto di Antonio'; img.className = 'zoomable'; img.loading = 'lazy';
+   item.append(img, button('Togli', async () => { if (!confirm('Togliere questa foto?')) return; await api.removeFacePhoto(name); await show(); }));
+   gallery.append(item);
+  }
+  const file = node('input', ''); file.type = 'file'; file.accept = 'image/jpeg,image/png'; file.multiple = true;
+  const upload = button('Carica le foto scelte', async () => {
+   if (!file.files.length) { feedback.textContent = 'Scegli prima una o più foto.'; return; }
+   for (const f of file.files) {
+    if (f.size > 8 * 1024 * 1024) { feedback.textContent = f.name + ' è troppo grande (massimo 8 MB).'; continue; }
+    await api.uploadFacePhoto(f);
+   }
+   feedback.textContent = 'Foto caricate.';
+   await show();
+  }, 'primary');
+  faces.append(gallery, labeled('Aggiungi foto', file), upload);
+  children.push(faces);
+  wrap.replaceChildren(...children);
+ }
+ run(show);
+ return wrap;
+}

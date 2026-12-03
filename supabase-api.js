@@ -79,6 +79,23 @@ function createNocantyApi(config, transport = fetch, storage = (() => { try { re
   saveMarketingAudience: (audience, value) => rpc('save_marketing_audience', {p_audience: audience, p_value: value}),
   saveMarketingPlan: value => rpc('save_marketing_plan', {p_value: value}),
   saveMarketingRules: (lines, banned) => rpc('save_marketing_rules', {p_lines: lines, p_banned: banned}),
+  saveMarketingFormats: value => rpc('save_marketing_formats', {p_value: value}),
+  saveMarketingImages: mode => rpc('save_marketing_images', {p_mode: mode}),
+  // Foto di Antonio nell'archivio blog-covers/volto/ (solo l'amministratore).
+  async facePhotos() {
+   const list = await request('/storage/v1/object/list/blog-covers', {prefix: 'volto', limit: 200, sortBy: {column: 'created_at', order: 'asc'}});
+   return (list || []).filter(item => item.name && !item.name.startsWith('.')).map(item => 'volto/' + item.name);
+  },
+  publicFile: name => config.url + '/storage/v1/object/public/blog-covers/' + name,
+  async uploadFacePhoto(file) {
+   const ext = file.type === 'image/png' ? 'png' : 'jpg';
+   const name = 'volto/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now()) + '.' + ext;
+   if (session?.refresh_token && session.expires_at - 60 < Date.now() / 1000) await renew();
+   const response = await transport(config.url + '/storage/v1/object/blog-covers/' + name, {method: 'POST', headers: {apikey: config.key, Authorization: 'Bearer ' + token, 'Content-Type': file.type, 'x-upsert': 'false'}, body: file});
+   if (!response.ok) throw Object.assign(new Error('Caricamento non riuscito.'), {status: response.status});
+   return name;
+  },
+  removeFacePhoto: name => request('/storage/v1/object/blog-covers', {prefixes: [name]}, true, 'DELETE'),
   saveMarketingCycle: value => rpc('save_marketing_cycle', {p_value: value}),
   connectTicket: provider => rpc('connect_ticket', {p_provider: provider}),
   kbSave: (id, title, content, active, jobs) => rpc('kb_save', {p_id: id, p_title: title, p_content: content, p_active: active, p_jobs: jobs}),

@@ -151,3 +151,8 @@
 .private-area .plan-chip button:first-of-type{background:#f6d9d0;color:#7a2d1c;font-weight:700}
 .private-area .plan-chip.academy button:first-of-type{background:#d3e4f3;color:#1e4a70}
 .private-area .plan-warnings p{margin:4px 0;font-size:.9rem}
+.private-area .format-box{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.private-area .format-sum{font-weight:600;margin:6px 0}
+.private-area .face-gallery{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.private-area .face-gallery div{display:flex;flex-direction:column;gap:6px;width:140px}
+.private-area .face-gallery img{width:140px;height:140px;object-fit:cover;border-radius:8px}
