@@ -114,7 +114,7 @@ export default function AdminLayout({ isManager = false }) {
       {/* Logo */}
       <div className="px-4 pt-5 border-b border-gray-100">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-3 pb-4"><img src="/logo-an.png" alt="Nocanty" className="h-9 w-auto" /><div><p className="text-sm font-semibold tracking-[0.18em] text-gray-900">NOCANTY</p><p className="text-[10px] tracking-[0.28em] text-gray-400">AREA PRIVATA</p></div></div>
+          <div className="flex items-center gap-3 pb-4"><span className="flex items-center justify-center rounded-lg bg-[#14100e] px-2 py-1.5"><img src="/logo-an.png" alt="Nocanty" className="h-7 w-auto" /></span><div><p className="text-sm font-semibold tracking-[0.18em] text-gray-900">NOCANTY</p><p className="text-[10px] tracking-[0.28em] text-gray-400">AREA PRIVATA</p></div></div>
         </div>
       </div>
 

@@ -18,7 +18,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center p-6">
       <form onSubmit={entra} className="card w-full max-w-sm p-8 space-y-4">
         <div className="text-center">
-          <img src="/logo-an.png" alt="Nocanty" className="h-12 mx-auto" />
+          <span className="inline-flex rounded-xl bg-[#14100e] px-3 py-2"><img src="/logo-an.png" alt="Nocanty" className="h-10" /></span>
           <h1 className="mt-4 text-xl font-semibold">Area privata Nocanty</h1>
           <p className="text-sm text-gray-500 mt-1">Accedi con il tuo account autorizzato.</p>
         </div>
