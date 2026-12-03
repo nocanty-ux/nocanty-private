@@ -18,3 +18,4 @@ Applicate su Supabase (progetto bpnpqopqmlrjewwunonw), nell'ordine:
 14. kit_due_pubblici
 
 Il testo esatto di 3-14 è nello storico delle migrazioni di Supabase (Database → Migrations).
+15. kit_permessi_service_role — permessi delle funzioni sulle tabelle nuove
