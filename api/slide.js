@@ -3,6 +3,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { readFileSync } from 'node:fs'
 
 // Font Inter (licenza OFL) incluso nel progetto: niente dipendenza da Google Fonts
+const LOGO = 'data:image/png;base64,' + readFileSync(new URL('./_font/logo-an.png', import.meta.url)).toString('base64')
 const INTER = { 700: readFileSync(new URL('./_font/Inter-Bold.otf', import.meta.url)), 400: readFileSync(new URL('./_font/Inter-Regular.otf', import.meta.url)) }
 
 /**
@@ -40,6 +41,7 @@ async function immagine(url) {
     const r = await fetch(url)
     if (!r.ok) return null
     const tipo = r.headers.get('content-type') || 'image/jpeg'
+    if (!tipo.startsWith('image/')) return null
     return `data:${tipo};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`
   } catch { return null }
 }
@@ -63,7 +65,7 @@ export default async function handler(req, res) {
   const fotoUrl = q.get('foto') ? new URL(q.get('foto'), base).href : stile === 'olga' ? `${base}/antonio.jpg` : ''
   const [f7, f4, logo, foto] = await Promise.all([
     font(700, tuttoIlTesto), font(400, tuttoIlTesto),
-    immagine(`${base}/logo-an.png`), fotoUrl ? immagine(fotoUrl) : null,
+    Promise.resolve(LOGO), fotoUrl ? immagine(fotoUrl) : null,
   ])
   // Senza foto (non trovata o non indicata) si torna al modello con il testo
   if ((stile === 'foto' || stile === 'olga') && !foto) stile = 'testo'
