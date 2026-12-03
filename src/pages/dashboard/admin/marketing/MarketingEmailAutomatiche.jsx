@@ -7,12 +7,12 @@ import { PageHeader } from '@/components/shared'
 import { useLingueAttive, etichettaLunga } from '@/lib/lingue'
 
 const GRUPPI = [
-  ['clienti', 'Algli imprenditori', Heart], ['tutti', 'Algli imprenditori e al’Academy', Users],
-  ['newsletter', 'A tutte gli iscritti alla newsletter', Mail],
+  ['clienti', 'Agli imprenditori', Heart], ['tutti', 'Agli imprenditori e all’Academy', Users],
+  ['newsletter', 'A tutti gli iscritti alla newsletter', Mail],
   ['contatti', 'A chi chiede una guida gratuita (senza account)', Download],
   ['serie', "Serie di newsletter per chi ha lasciato l'email (portano all'iscrizione)", Send],
   ['dopo', "Dopo l'iscrizione: chi si ferma a metà, consulenza, recensioni, passaparola", Gift],
-  ['professionisti', 'Al’Academy', Briefcase],
+  ['professionisti', 'All’Academy', Briefcase],
   ['serie_pro', 'Academy: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
   ['staff', 'Allo staff', ShieldCheck],
 ]
