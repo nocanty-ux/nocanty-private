@@ -189,10 +189,9 @@ function renderNavigation() {
  for (const [group, entries] of groups) {
   const matches = entries.filter(([id, name]) => visible.has(id) && name.toLocaleLowerCase('it').includes(query));
   if (!matches.length) continue;
-  // Reparto (titolo) e, sotto, le sue voci rientrate in un blocco; un reparto con una sola voce omonima resta una voce sola.
-  const single = matches.length === 1 && matches[0][1] === group;
+  // Reparto (titolo) e, sotto, le sue voci rientrate in un blocco.
   let holder = navigation;
-  if (group && !single) {
+  if (group) {
    const block = node('div', '');
    block.className = 'nav-group';
    block.append(node('h2', group));
