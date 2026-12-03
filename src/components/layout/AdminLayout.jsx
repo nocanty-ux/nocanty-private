@@ -182,7 +182,7 @@ export default function AdminLayout({ isManager = false }) {
     <div className="flex h-screen bg-gray-50 overflow-hidden">
       {/* Sidebar desktop */}
       <aside className="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200 shrink-0">
-        <SidebarContent />
+        {SidebarContent()}
       </aside>
 
       {/* Sidebar mobile overlay */}
@@ -190,7 +190,7 @@ export default function AdminLayout({ isManager = false }) {
         <div className="lg:hidden fixed inset-0 z-40">
           <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-60 bg-white z-50">
-            <SidebarContent />
+            {SidebarContent()}
           </aside>
         </div>
       )}

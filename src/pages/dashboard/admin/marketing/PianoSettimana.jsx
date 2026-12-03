@@ -66,44 +66,43 @@ export default function PianoSettimana({ evidenzia }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-gray-500">
-              <th className="text-left py-2 pr-3">Giorno</th>
-              {COLONNE.map(c => <th key={c.id} className="py-2 px-1">{c.label}</th>)}
+              <th className="text-left py-2 pr-3">Canale</th>
+              {GIORNI.map(nome => <th key={nome} className="py-2 px-1">{nome}</th>)}
+              <th className="py-2 pl-2 text-right">Settimana</th>
             </tr>
           </thead>
           <tbody>
-            {GIORNI.map((nome, i) => {
-              const g = String(i + 1)
+            {COLONNE.map(c => {
+              const nc = totale(c.id, false), np = totale(c.id, true)
               return (
-                <tr key={g} className="border-t border-gray-100">
-                  <td className="py-2 pr-3 text-gray-800">{nome}</td>
-                  {COLONNE.map(c => (
-                    <td key={c.id} className="py-1.5 px-1 text-center align-middle">
-                      {orari(c.id, g).map((o, k) => (
-                        <div key={k} className={`my-0.5 flex items-center justify-center gap-1 ${evidenzia && (diPro(o) !== (evidenzia === 'professionisti')) ? 'opacity-40' : ''}`}>
-                          <button type="button" title={diPro(o) ? 'Academy (clicca per Imprenditori)' : 'Imprenditori (clicca per Academy)'}
-                            onClick={() => imposta(c.id, g, orari(c.id, g).map((x, j) => j === k ? conPubblico(ora(x), !diPro(x)) : x))}
-                            className={`h-6 w-6 rounded text-[11px] font-bold ${diPro(o) ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-bordeaux-700'}`}>{diPro(o) ? 'A' : 'I'}</button>
-                          <input type="time" value={ora(o)} title={conflitto(c.id, g, o) ? 'Meno di 2 ore da un orario dell\'altro pubblico' : stessoSocial(c.id, g, o) ? 'Stesso social e stesso giorno dell\'altro pubblico: meglio un altro giorno' : undefined}
-                            className={`input !w-[6.5rem] !py-1 !px-1.5 text-sm ${conflitto(c.id, g, o) ? '!border-red-500 !ring-1 !ring-red-300' : stessoSocial(c.id, g, o) ? '!border-amber-400' : ''}`}
-                            onChange={e => imposta(c.id, g, orari(c.id, g).map((x, j) => j === k ? conPubblico(e.target.value, diPro(x)) : x))} />
-                          <button type="button" title="Togli" className="text-gray-400 hover:text-red-600"
-                            onClick={() => imposta(c.id, g, orari(c.id, g).filter((_, j) => j !== k))}><X className="w-3.5 h-3.5" /></button>
-                        </div>
-                      ))}
-                      <button type="button" title="Aggiungi orario" className="text-bordeaux-700 hover:bg-rose-50 rounded p-0.5"
-                        onClick={() => imposta(c.id, g, [...orari(c.id, g), conPubblico('19:00', evidenzia === 'professionisti')])}><Plus className="w-3.5 h-3.5" /></button>
-                    </td>
-                  ))}
+                <tr key={c.id} className="border-t border-gray-100">
+                  <td className="py-2 pr-3 font-medium text-gray-800 whitespace-nowrap">{c.label}</td>
+                  {GIORNI.map((_, i) => {
+                    const g = String(i + 1)
+                    return (
+                      <td key={g} className="py-1.5 px-1 text-center align-top">
+                        {orari(c.id, g).map((o, k) => (
+                          <div key={k} className={`my-0.5 flex items-center justify-center gap-0.5 ${evidenzia && (diPro(o) !== (evidenzia === 'professionisti')) ? 'opacity-40' : ''}`}>
+                            <button type="button" title={diPro(o) ? 'Academy (clicca per Imprenditori)' : 'Imprenditori (clicca per Academy)'}
+                              onClick={() => imposta(c.id, g, orari(c.id, g).map((x, j) => j === k ? conPubblico(ora(x), !diPro(x)) : x))}
+                              className={`h-6 w-6 shrink-0 rounded text-[11px] font-bold ${diPro(o) ? 'bg-sky-100 text-sky-700' : 'bg-rose-100 text-bordeaux-700'}`}>{diPro(o) ? 'A' : 'I'}</button>
+                            <input type="time" value={ora(o)} title={conflitto(c.id, g, o) ? 'Meno di 2 ore da un orario dell\'altro pubblico' : stessoSocial(c.id, g, o) ? 'Stesso social e stesso giorno dell\'altro pubblico: meglio un altro giorno' : undefined}
+                              className={`input !w-[5.6rem] !py-1 !px-1 text-sm ${conflitto(c.id, g, o) ? '!border-red-500 !ring-1 !ring-red-300' : stessoSocial(c.id, g, o) ? '!border-amber-400' : ''}`}
+                              onChange={e => imposta(c.id, g, orari(c.id, g).map((x, j) => j === k ? conPubblico(e.target.value, diPro(x)) : x))} />
+                            <button type="button" title="Togli" className="text-gray-400 hover:text-red-600"
+                              onClick={() => imposta(c.id, g, orari(c.id, g).filter((_, j) => j !== k))}><X className="w-3.5 h-3.5" /></button>
+                          </div>
+                        ))}
+                        <button type="button" title="Aggiungi orario" className="text-bordeaux-700 hover:bg-rose-50 rounded p-0.5"
+                          onClick={() => imposta(c.id, g, [...orari(c.id, g), conPubblico('19:00', evidenzia === 'professionisti')])}><Plus className="w-3.5 h-3.5" /></button>
+                      </td>
+                    )
+                  })}
+                  <td className="py-2 pl-2 text-right text-xs font-semibold whitespace-nowrap"><span className="text-bordeaux-700">I {nc}</span> · <span className="text-sky-700">A {np}</span></td>
                 </tr>
               )
             })}
           </tbody>
-          <tfoot>
-            <tr className="border-t text-xs font-semibold text-gray-700">
-              <td className="py-2 pr-3">Totale settimana</td>
-              {COLONNE.map(c => { const nc = totale(c.id, false), np = totale(c.id, true); return <td key={c.id} className="text-center"><span className="text-bordeaux-700">C {nc}</span> · <span className="text-sky-700">P {np}</span></td> })}
-            </tr>
-          </tfoot>
         </table>
       </div>
       {nConflitti > 0 && <p className="text-xs text-red-600">In rosso: post per imprenditori e Academy a meno di 2 ore nello stesso giorno. Spostane uno: l'IA non li userebbe insieme. In giallo: stesso social e stesso giorno, meglio evitarlo.</p>}
