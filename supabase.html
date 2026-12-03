@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Nocanty Private · Area riservata</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="private-area.css">
+<script defer src="catalog.js"></script><script defer src="area-structure.js"></script>
+<script defer src="supabase-config.js"></script><script defer src="supabase-api.js"></script><script defer src="supabase-dashboard.js"></script>
+</head>
+<body class="private-area">
+<a class="skip-link" href="#main">Vai al contenuto</a>
+<div id="access-screen">
+ <a class="brand" href="./supabase.html"><span class="mark">AN</span><span>NOCANTY<small>PRIVATE</small></span></a>
+ <div class="access-layout">
+  <section class="access-intro"><p class="eyebrow">Strategy · Intelligence · Execution</p><h1>Le idee prendono<br>forma, ogni giorno.</h1><p>Lo spazio per il tuo lavoro, i tuoi progetti e il tuo percorso imprenditoriale.</p><div class="access-rule"></div><p class="access-caption">Nocanty Private<br>Area riservata</p></section>
+  <section id="sign-in" class="card"><p class="eyebrow">Benvenuto</p><h2>Accedi al tuo spazio</h2><p>Usa il tuo account autorizzato.</p>
+   <form id="login"><label>Email<input required type="email" name="email" autocomplete="username"></label>
+   <label>Password<input required type="password" name="password" autocomplete="current-password"></label><button class="primary">Accedi</button></form>
+   <p id="access-feedback" role="status"></p>
+  </section>
+ </div>
+</div>
+<div id="workspace" class="shell" hidden>
+ <aside id="private-sidebar">
+  <a class="brand" href="#dashboard"><span class="mark">AN</span><span>NOCANTY<small>PRIVATE</small></span></a>
+  <label class="nav-search">Cerca un modulo<input id="module-search" type="search" placeholder="Cerca nel tuo spazio" autocomplete="off"></label>
+  <nav id="area-navigation" aria-label="Navigazione principale"></nav>
+  <footer><span class="avatar" aria-hidden="true">NP</span><div class="account-summary"><strong id="role-label"></strong><small id="account-label"></small></div></footer>
+ </aside>
+ <div class="workspace">
+  <header>
+   <button id="area-menu" type="button" aria-controls="private-sidebar" aria-expanded="false" aria-label="Apri menu">☰</button>
+   <span id="area-crumb">Panoramica</span>
+   <div class="controls"><label class="sr-only" for="company">Società</label><select id="company"></select><button id="area-theme" type="button" aria-label="Attiva tema chiaro">◐</button><button id="logout" type="button">Esci</button></div>
+  </header>
+  <main id="main" tabindex="-1">
+   <div class="page-heading"><div><p id="area-context" class="eyebrow"></p><h1 id="heading"></h1><p id="description"></p></div><span id="module-status"></span></div>
+   <p id="feedback" role="status" aria-live="polite"></p>
+   <div id="panels"></div>
+  </main>
+ </div>
+</div>
+</body></html>

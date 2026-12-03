@@ -1,0 +1,477 @@
+const select = document.querySelector('#company');
+const panels = document.querySelector('#panels');
+const form = document.querySelector('#login');
+const feedback = document.querySelector('#feedback');
+const login = document.querySelector('#sign-in');
+const workspace = document.querySelector('#workspace');
+const heading = document.querySelector('#heading');
+const description = document.querySelector('#description');
+const api = createNocantyApi(NOCANTY_SUPABASE);
+let generation = 0;
+let activeData = null;
+let companies = [];
+let accountEmail = '';
+let dirty = false;
+let activeRoute = 'dashboard';
+let currentTab = 0;
+const navigation = document.querySelector('#area-navigation');
+const sidebar = document.querySelector('#private-sidebar');
+const menuButton = document.querySelector('#area-menu');
+const search = document.querySelector('#module-search');
+const roleLabels = {admin:'Amministratore',client:'Cliente',coach:'Coach'};
+
+
+function node(tag, value) {
+ const element = document.createElement(tag);
+ element.textContent = value;
+ return element;
+}
+function section(title) {
+ const element = node('section', '');
+ element.className = 'card';
+ element.append(node('h2', title));
+ return element;
+}
+function showSession(active) {
+ generation++;
+ document.querySelector('#access-screen').hidden = active;
+ workspace.hidden = !active;
+ panels.replaceChildren();
+ activeData = null;
+ dirty = false;
+ if (!active) {
+  companies = [];
+  select.replaceChildren();
+  navigation.replaceChildren();
+  accountEmail = '';
+ }
+}
+async function run(operation, control, loginAttempt = false) {
+ if (control) control.disabled = true;
+ feedback.textContent = '';
+ document.querySelector('#access-feedback').textContent = '';
+ try { await operation(); }
+ catch (error) {
+  if (error.status === 401 && !loginAttempt) {
+   showSession(false);
+   feedback.textContent = 'Sessione scaduta. Accedi di nuovo.';
+  } else if (loginAttempt && [400,401,422].includes(error.status)) {
+   feedback.textContent = 'Accesso non riuscito. Controlla email e password.';
+  } else {
+   feedback.textContent = ['42501','55000','22023'].includes(error.code) ? error.message : 'Operazione non riuscita. Riprova.';
+  }
+  if (workspace.hidden) document.querySelector('#access-feedback').textContent = feedback.textContent;
+ } finally { if (control) control.disabled = false; }
+}
+const worksheetLabels = {
+ 6: ['Quali azioni concrete realizzerai, entro quando e con quali responsabilità?', 'Come verificherai i progressi e come affronterai ostacoli e correzioni?'],
+ 2: ['Quale micronicchia hai scelto?', 'Perché vale la pena approfondirla?'],
+ 3: ['Quale problema concreto vuoi risolvere per la tua micronicchia?', 'Quale soluzione proponi e come verificherai che funzioni?'],
+ 5: ['Come raggiungerai i clienti della micronicchia e con quale offerta?', 'Quali passaggi porteranno dalla prima richiesta alla vendita e come ne misurerai i risultati?'],
+ 4: ['Quali persone, strumenti e risorse servono per realizzare la soluzione?', 'Quali attività avvierai e chi sarà responsabile di ciascuna?']
+};
+function workEditor(company, record, admin) {
+ const work = record.work || {};
+ const box = node('div', '');
+ box.className = 'niche-editor';
+ if (admin && !record.submitted) {
+  box.append(node('p', 'In attesa del lavoro del cliente.'));
+  return box;
+ }
+ function field(title, value, editable, limit) {
+  const label = node('label', title);
+  const area = node('textarea', '');
+  area.value = value || '';
+  area.readOnly = !editable;
+  area.maxLength = limit;
+  area.addEventListener('input', () => { dirty = true; });
+  label.append(area);
+  box.append(label);
+  return area;
+ }
+ const editable = !admin && !record.submitted;
+ const [descriptionLabel, rationaleLabel] = worksheetLabels[record.stage];
+ const description = field(descriptionLabel, work.description, editable, 8000);
+ const rationale = field(rationaleLabel, work.rationale, editable, 8000);
+ if (work.feedback) box.append(node('p', 'Ultimo commento del coach · ' + work.feedback));
+ const comment = admin ? field('Commento per il cliente', '', true, 4000) : null;
+ let writing = false;
+ function action(title, kind) {
+  const button = node('button', title);
+  button.addEventListener('click', () => {
+   if (writing) return;
+   run(async () => {
+    writing = true;
+    try {
+     await api.editWork(company, record, kind, description.value, rationale.value, comment?.value || '');
+     dirty = false;
+     if (select.value === company) {
+      await load();
+      feedback.textContent = {save:'Bozza salvata.',submit:'Lavoro inviato in revisione.',return:'Modifica richiesta al cliente.'}[kind];
+     }
+    } finally { writing = false; }
+   }, button);
+  });
+  box.append(button);
+ }
+ if (editable) { action('Salva bozza', 'save'); action('Invia in revisione', 'submit'); }
+ if (admin) action('Richiedi modifica', 'return');
+ return box;
+}
+function coachingCard(company, data, admin) {
+ const card = section('Business Coaching');
+ if (!data.coaching.length) card.append(node('p', 'Nessun percorso assegnato.'));
+ for (const record of data.coaching) {
+  const row = node('div', '');
+  row.className = 'row';
+  const phase = phases[record.stage - 1];
+  row.append(node('span', (admin ? record.user_id + ' · ' : '') +
+   (phase ? record.stage + ' / 6 · ' + phase : 'Percorso completato') +
+   (record.submitted ? ' · In revisione' : '')));
+  const hasWorksheet = Object.hasOwn(worksheetLabels, record.stage);
+  if (phase && (!hasWorksheet || admin) && (admin ? record.submitted : data.role === 'client' && !record.submitted)) {
+   const button = node('button', admin ? (record.stage === 6 ? 'Approva e completa il percorso' : 'Approva fase') : 'Invia in revisione');
+   button.addEventListener('click', () => run(async () => {
+    await api.advance(company, record, admin);
+    dirty = false;
+    if (select.value === company) await load();
+   }, button));
+   row.append(button);
+  }
+  card.append(row);
+  if (hasWorksheet && (admin || data.role === 'client')) card.append(workEditor(company, record, admin));
+ }
+ return card;
+}
+function crmCard(company, contacts) {
+ const card = section('Contatti CRM');
+ const filter = node('input', '');
+ filter.type = 'search';
+ filter.className = 'contact-search';
+ filter.placeholder = 'Cerca nei contatti';
+ filter.setAttribute('aria-label', 'Cerca nei contatti');
+ const list = node('div', '');
+ function showContacts() {
+  const found = contacts.filter(contact => contact.name.toLocaleLowerCase('it').includes(filter.value.toLocaleLowerCase('it')));
+  list.replaceChildren(...found.map(contact => node('p', contact.name)));
+  if (!found.length) list.append(node('p', contacts.length ? 'Nessun contatto corrisponde alla ricerca.' : 'Nessun contatto in questa società.'));
+ }
+ filter.addEventListener('input', showContacts);
+ card.append(filter, list);
+ showContacts();
+ const entry = node('form', '');
+ const input = node('input', '');
+ input.required = true;
+ input.maxLength = 120;
+ input.placeholder = 'Nome del contatto';
+ input.setAttribute('aria-label', input.placeholder);
+ const add = node('button', 'Aggiungi');
+ entry.append(input, add);
+ entry.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!input.value.trim()) return;
+  run(async () => {
+   await api.addContact(company, input.value.trim());
+   if (select.value === company) await load();
+  }, add);
+ });
+ card.append(entry);
+ return card;
+}
+function statusFor(id) {
+ if (id === 'academy') return ['Disattivata', ''];
+ if (id === 'societa') return ['Consultazione', 'live'];
+ if (['dashboard', 'coaching'].includes(id)) return ['Operativo', 'live'];
+ if (id === 'crm') return ['Contatti operativi', 'live'];
+ return ['Da implementare', 'build'];
+}
+function statusElement(id) {
+ const [text, style] = statusFor(id);
+ const element = node('span', text);
+ element.className = 'status-label ' + style;
+ return element;
+}
+function visibleModules() {
+ return visibleAreaModules(activeData?.role, modules, clientModules);
+}
+function closeMenu() {
+ sidebar.classList.remove('open');
+ menuButton.setAttribute('aria-expanded', 'false');
+}
+function mayLeave() {
+ return !dirty || window.confirm('Ci sono modifiche non salvate. Vuoi lasciare questa pagina?');
+}
+function renderNavigation() {
+ const visible = new Set(visibleModules().map(([id]) => id));
+ const query = search.value.trim().toLocaleLowerCase('it');
+ navigation.replaceChildren();
+ for (const [group, entries] of groups) {
+  const matches = entries.filter(([id, name]) => visible.has(id) && name.toLocaleLowerCase('it').includes(query));
+  if (!matches.length) continue;
+  navigation.append(node('h2', group));
+  for (const [id, name, icon] of matches) {
+   const link = node('a', '');
+   link.href = '#' + id;
+   const symbol = node('i', icon);
+   symbol.setAttribute('aria-hidden', 'true');
+   const label = node('span', name);
+   label.className = 'nav-name';
+   link.append(symbol, label);
+   if (id === activeRoute) link.setAttribute('aria-current', 'page');
+   if (id === 'academy') link.append(node('small', 'Disattivata'));
+   navigation.append(link);
+  }
+ }
+ if (!navigation.children.length) navigation.append(node('p', 'Nessun modulo trovato.'));
+}
+function routeLink(id, title) {
+ const link = node('a', title);
+ link.href = '#' + id;
+ link.className = 'action';
+ return link;
+}
+function metric(label, value) {
+ const card = section(label);
+ const number = node('strong', String(value));
+ number.className = 'metric';
+ card.append(number);
+ return card;
+}
+function overview() {
+ const admin = activeData.role === 'admin';
+ const summary = section(admin ? 'Il tuo centro operativo' : 'Il tuo percorso, un passo alla volta');
+ summary.classList.add('hero');
+ summary.append(node('p', admin ? 'Segui il lavoro della società, rivedi le schede inviate e accedi agli strumenti della piattaforma.' : 'Riprendi il lavoro del coaching, rileggi i commenti e segui l’avanzamento delle sei fasi.'));
+ const links = node('div', '');
+ links.className = 'quick-links';
+ links.append(routeLink('coaching', admin ? 'Revisiona i percorsi' : 'Apri il percorso'));
+ if (admin) links.append(routeLink('crm', 'Apri il CRM'));
+ else links.append(routeLink('documenti', 'Documenti e materiali'));
+ summary.append(links);
+ panels.append(summary);
+ const metrics = node('div', '');
+ metrics.className = 'area-metrics';
+ const completed = activeData.coaching.filter(record => record.stage === 7).length;
+ if (admin) {
+  metrics.append(metric('Contatti nella società', activeData.contacts.length),
+   metric('Schede in revisione', activeData.coaching.filter(record => record.submitted).length),
+   metric('Percorsi completati', completed));
+ } else {
+  const record = activeData.coaching[0];
+  metrics.append(metric('Fasi completate', record ? Math.min(record.stage - 1, 6) + ' / 6' : '—'),
+   metric('Stato', !record ? 'Da assegnare' : record.stage === 7 ? 'Completato' : record.submitted ? 'In revisione' : 'In corso'),
+   metric('Società accessibili', companies.length));
+ }
+ panels.append(metrics);
+ const columns = node('div', '');
+ columns.className = 'area-columns';
+ const path = section('Le sei fasi del metodo');
+ const steps = node('ol', '');
+ steps.className = 'phase-list';
+ const record = !admin && activeData.coaching[0];
+ phases.forEach((phase, index) => {
+  const item = node('li', '');
+  item.append(node('span', phase));
+  const progress = node('small', record ? (record.stage > index + 1 ? 'Completata' : record.stage === index + 1 ? (record.submitted ? 'In revisione' : 'In corso') : 'Da avviare') : '');
+  progress.className = record?.stage === index + 1 ? 'current' : 'muted';
+  item.append(progress);
+  steps.append(item);
+ });
+ path.append(steps, routeLink('coaching', 'Business Coaching'));
+ const attention = section(admin ? 'Da rivedere' : 'Il tuo spazio');
+ const pending = activeData.coaching.filter(record => record.submitted).length;
+ attention.append(node('p', admin ? (pending ? pending + ' schede attendono una tua decisione.' : 'Tutte le schede inviate sono state esaminate.') :
+  (completed ? 'Hai completato il percorso di collaudo delle sei fasi.' : 'Le tue schede e i commenti del coach sono nel Business Coaching.')));
+ attention.append(routeLink('coaching', 'Apri il coaching'));
+ attention.append(node('p', 'Consulta lo stato dei moduli qui sotto per vedere quali strumenti sono disponibili.'));
+ columns.append(path, attention);
+ panels.append(columns, node('h2', 'I tuoi strumenti'));
+ const directory = node('div', '');
+ directory.className = 'module-directory';
+ for (const [id, name, , copy] of visibleModules().filter(([id]) => id !== 'dashboard')) {
+  const link = node('a', '');
+  link.href = '#' + id;
+  link.className = 'card directory-card';
+  link.append(node('h3', name), node('p', copy), statusElement(id));
+  directory.append(link);
+ }
+ panels.append(directory);
+}
+function companyTable() {
+ const card = section('Società accessibili');
+ const wrapper = node('div', '');
+ wrapper.className = 'table-scroll';
+ const table = node('table', '');
+ const head = node('thead', '');
+ const titles = node('tr', '');
+ for (const title of ['Società', 'Il tuo ruolo', 'Contesto']) titles.append(node('th', title));
+ head.append(titles);
+ const body = node('tbody', '');
+ for (const company of companies) {
+  const row = node('tr', '');
+  row.append(node('td', company.name), node('td', roleLabels[company.role] || company.role),
+   node('td', company.id === select.value ? 'Selezionata' : 'Disponibile dal selettore in alto'));
+  body.append(row);
+ }
+ table.append(head, body);
+ wrapper.append(table);
+ card.append(wrapper);
+ return card;
+}
+function plannedPanel(id, definition) {
+ const [title, copy, fields] = definition;
+ const card = section(title);
+ card.append(node('p', copy));
+ const list = node('ul', '');
+ list.className = 'planned-list';
+ for (const field of fields) list.append(node('li', field));
+ card.append(list);
+ const notice = node('p', id === 'academy' ? 'Academy disattivata. I corsi e le iscrizioni saranno disponibili con una futura attivazione.' :
+  'Sezione predisposta. Le funzioni di gestione e le relative integrazioni sono da implementare.');
+ notice.className = 'module-notice';
+ card.append(notice);
+ return card;
+}
+function moduleSections(id) {
+ const definitions = areaSections[id];
+ if (!definitions) return;
+ const tabs = node('div', '');
+ tabs.className = 'area-tabs';
+ tabs.setAttribute('role', 'tablist');
+ tabs.setAttribute('aria-label', 'Sezioni del modulo');
+ const content = node('div', '');
+ content.id = 'area-tab-panel';
+ content.setAttribute('role', 'tabpanel');
+ function activate(index, focus = false) {
+  currentTab = index;
+  [...tabs.children].forEach((button, i) => {
+   button.setAttribute('aria-selected', String(i === index));
+   button.tabIndex = i === index ? 0 : -1;
+  });
+  content.setAttribute('aria-labelledby', 'area-tab-' + index);
+  content.replaceChildren();
+  if (id === 'crm' && index === 0) content.append(crmCard(select.value, activeData.contacts));
+  else if (id === 'societa' && index === 0) content.append(companyTable());
+  else content.append(plannedPanel(id, definitions[index]));
+  if (focus) tabs.children[index].focus();
+ }
+ definitions.forEach(([title], index) => {
+  const button = node('button', title);
+  button.id = 'area-tab-' + index;
+  button.type = 'button';
+  button.setAttribute('role', 'tab');
+  button.setAttribute('aria-controls', content.id);
+  button.addEventListener('click', () => activate(index));
+  button.addEventListener('keydown', event => {
+   const direction = {ArrowRight:1, ArrowLeft:-1}[event.key];
+   if (!direction && !['Home', 'End'].includes(event.key)) return;
+   event.preventDefault();
+   activate(direction ? (currentTab + direction + definitions.length) % definitions.length : event.key === 'Home' ? 0 : definitions.length - 1, true);
+  });
+  tabs.append(button);
+ });
+ panels.append(tabs, content);
+ activate(Math.min(currentTab, definitions.length - 1));
+}
+function renderPage() {
+ if (!activeData) return;
+ const entry = resolveAreaModule(location.hash, visibleModules());
+ const [id, name, , copy] = entry;
+ activeRoute = id;
+ if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+ heading.textContent = id === 'dashboard' ? (activeData.role === 'admin' ? 'Dashboard amministratore' : 'Dashboard cliente') : name;
+ description.textContent = id === 'dashboard' ? select.selectedOptions[0]?.textContent : copy;
+ document.title = name + ' · Nocanty Private';
+ document.querySelector('#area-crumb').textContent = name;
+ document.querySelector('#area-context').textContent = roleLabels[activeData.role] || 'Collaboratore';
+ document.querySelector('#role-label').textContent = roleLabels[activeData.role] || 'Collaboratore';
+ document.querySelector('#account-label').textContent = accountEmail;
+ document.querySelector('#module-status').replaceChildren(statusElement(id));
+ panels.replaceChildren();
+ renderNavigation();
+ if (id === 'dashboard') overview();
+ else if (id === 'coaching') panels.append(coachingCard(select.value, activeData, activeData.role === 'admin'));
+ else moduleSections(id);
+}
+async function load() {
+ const version = ++generation;
+ const company = select.value;
+ activeData = null;
+ panels.replaceChildren();
+ navigation.replaceChildren();
+ if (!company) {
+  heading.textContent = 'Il tuo spazio';
+  description.textContent = 'Il tuo account non è ancora assegnato a una società.';
+  return;
+ }
+ panels.append(node('p', 'Caricamento dello spazio di lavoro…'));
+ const data = await api.dashboard(company);
+ if (version !== generation) return;
+ activeData = data;
+ renderPage();
+}
+form.addEventListener('submit', event => {
+ event.preventDefault();
+ run(async () => {
+  const credentials = new FormData(form);
+  const user = await api.login(credentials.get('email').trim(), credentials.get('password'));
+  form.reset();
+  const assigned = await api.companies();
+  showSession(true);
+  accountEmail = user.email || '';
+  companies = assigned;
+  select.replaceChildren(...companies.map(company => {
+   const option = node('option', company.name);
+   option.value = company.id;
+   return option;
+  }));
+  await load();
+ }, form.querySelector('button'), true);
+});
+let previousCompany = '';
+select.addEventListener('focus', () => { previousCompany = select.value; });
+select.addEventListener('change', () => {
+ if (!mayLeave()) { select.value = previousCompany; return; }
+ dirty = false;
+ previousCompany = select.value;
+ run(load);
+});
+document.querySelector('#logout').addEventListener('click', event => {
+ if (!mayLeave()) return;
+ run(async () => {
+  try { await api.logout(); } finally { showSession(false); }
+ }, event.currentTarget);
+});
+window.addEventListener('hashchange', () => {
+ if (!activeData) return;
+ if (!mayLeave()) { history.replaceState(null, '', '#' + activeRoute); return; }
+ dirty = false;
+ currentTab = 0;
+ feedback.textContent = '';
+ renderPage();
+ closeMenu();
+ document.querySelector('#main').focus();
+});
+window.addEventListener('beforeunload', event => {
+ if (dirty) { event.preventDefault(); event.returnValue = ''; }
+});
+search.addEventListener('input', renderNavigation);
+menuButton.addEventListener('click', () => {
+ menuButton.setAttribute('aria-expanded', String(sidebar.classList.toggle('open')));
+});
+document.addEventListener('keydown', event => {
+ if (event.key === 'Escape') closeMenu();
+});
+document.querySelector('#area-theme').addEventListener('click', event => {
+ const light = document.body.classList.toggle('light');
+ event.currentTarget.setAttribute('aria-label', light ? 'Attiva tema scuro' : 'Attiva tema chiaro');
+});
+
+navigation.addEventListener('click', event => {
+ const link = event.target.closest('a');
+ if (link && link.hash === location.hash) closeMenu();
+});
+document.querySelector('.skip-link').addEventListener('click', event => {
+ event.preventDefault();
+ document.querySelector('#main').focus();
+});
