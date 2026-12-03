@@ -102,8 +102,9 @@ export function settimane(d) {
   const lun = lunediRoma(), righe = []
   const tutti = [...d.art, ...d.post, ...d.camp, ...d.pg].map(x => new Date(x.created_at).getTime())
   const inizio = tutti.length ? Math.min(...tutti) : Infinity  // prima di questa data la macchina non c'era ancora
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 520; i++) {
     const da = new Date(lun.getTime() - i * 7 * 864e5), a = new Date(da.getTime() + 7 * 864e5)
+    if (i > 0 && a.getTime() <= inizio) break  // le settimane prima dell'avvio non si mostrano
     const creati = d.art.filter(x => x.lingua === 'it' && nel(x.created_at, da, a)).length + d.post.filter(x => nel(x.created_at, da, a)).length
       + d.camp.filter(x => nel(x.created_at, da, a)).length + d.pg.filter(x => nel(x.created_at, da, a)).length
     const usciti = d.art.filter(x => x.lingua === 'it' && x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length + d.post.filter(x => x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length
