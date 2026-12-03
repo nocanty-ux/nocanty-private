@@ -281,6 +281,7 @@ function socialPanel() {
    const item = node('article', '');
    item.className = 'review-item social-item';
    if (post.image_url) { const img = node('img', ''); img.src = post.image_url; img.alt = 'Immagine del post'; img.loading = 'lazy'; img.className = 'zoomable'; item.append(img); }
+   else if (post.kind === 'grafico' || post.kind === 'scritta') item.append(node('p', 'Immagine in preparazione…'));
    const text = node('div', '');
    const meta = node('p', [kindNames[post.kind] || '', socialLabels[post.channel] || post.channel, siteDate.format(new Date(post.scheduled_at)), socialStatusLabels[post.status] || post.status].filter(Boolean).join(' · '));
    meta.className = 'review-meta';
@@ -776,6 +777,37 @@ function marketingAudiencePage(audience) {
   go.append(node('p', 'I contenuti si approvano in Contenuti → Da approvare.'), routeLink('contenuti', 'Vai a Da approvare'));
   children.push(go);
   wrap.replaceChildren(...children);
+ }
+ run(show);
+ return wrap;
+}
+
+/* ---------- Impostazioni marketing → Regole per i contenuti: linee editoriali per pubblico e parole vietate ---------- */
+function marketingRulesPanel() {
+ const wrap = node('div', '');
+ async function show() {
+  const settings = await api.marketingSettings();
+  const lines = settings.linee || {};
+  const card = section('Regole per i contenuti');
+  card.append(node('p', 'L’IA rilegge queste regole a ogni giro e le segue alla lettera. Un contenuto con una parola vietata viene rifiutato prima ancora di arrivare in Da approvare.'));
+  const form = node('div', ''); form.className = 'site-form';
+  const imprenditori = textArea(lines.imprenditori, 8, 6000);
+  const academy = textArea(lines.academy, 8, 6000);
+  const banned = textArea((settings.parole_vietate || []).join(', '), 3, 4000);
+  banned.placeholder = 'Parole o frasi separate da virgola';
+  form.append(labeled('Linee editoriali · Imprenditori', imprenditori), labeled('Linee editoriali · Academy', academy), labeled('Parole vietate (per tutti e due i pubblici)', banned));
+  const actions = node('div', ''); actions.className = 'review-actions';
+  actions.append(button('Salva', async () => {
+   await api.saveMarketingRules({imprenditori: imprenditori.value, academy: academy.value}, banned.value.split(',').map(word => word.trim()).filter(Boolean));
+   dirty = false;
+   feedback.textContent = 'Regole salvate: valgono dal prossimo giro.';
+  }, 'primary'));
+  card.append(form, actions);
+  const last = settings.last_compito;
+  const who = section('Chi scrive');
+  who.append(node('p', 'I contenuti della settimana li scrive il compito programmato di Claude, ogni venerdì alle 8:51, con il tuo abbonamento. Se alle 10:30 non ha mandato niente, scrive l’API di riserva e l’agente di controllo te lo segnala.'));
+  if (last) who.append(node('p', 'Ultimo invio del compito: ' + siteDate.format(new Date(last.quando)) + ' · ' + last.articoli + ' articoli, ' + last.newsletter + ' newsletter, ' + last.post + ' post.'));
+  wrap.replaceChildren(card, who);
  }
  run(show);
  return wrap;

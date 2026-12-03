@@ -607,6 +607,7 @@ function moduleSections(id) {
   else if (id === 'contenuti' && index === 1) content.append(articlesPanel());
   else if (id === 'contenuti' && index === 2) content.append(socialPanel());
   else if (id === 'risultati' && index === 0) content.append(resultsPanel());
+  else if (id === 'mk-impostazioni' && index === 0) content.append(marketingRulesPanel());
   else if (id === 'ia' && index === 0) content.append(aiJobsPanel());
   else if (id === 'kb') content.append(kbPanel());
   else if (id === 'messaggi') content.append(messagesPanel());
