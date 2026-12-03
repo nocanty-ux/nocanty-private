@@ -35,6 +35,9 @@ function NavItem({ to, icon: Icon, label, end = false, anche, n = 0, giallo = 0 
   )
 }
 
+// Icona di ogni sezione del menu
+const ICONE_SEZIONI = { persone: Users, amministrazione: Wallet, marketing: Megaphone, ia: Bot, prodotti: BookOpen, lavoro: Briefcase }
+
 export default function AdminLayout({ isManager = false }) {
   const { lingua } = useLingua()
   const { profile, signOut } = useAuth()
@@ -126,14 +129,16 @@ export default function AdminLayout({ isManager = false }) {
           const contieneAttiva = g.voci.some(attiva)
           const aperto = contieneAttiva || !chiusi.includes(g.id)
           return (
-            <div key={g.id} className={i ? 'pt-3' : ''}>
+            <div key={g.id} className={i ? 'pt-2' : ''}>
               <button onClick={() => !contieneAttiva && apriChiudi(g.id)}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-600">
-                <span className="flex items-center gap-2">{g.titolo}
+                className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold transition-colors ${contieneAttiva ? 'bg-bordeaux-50 text-bordeaux-800' : 'text-gray-800 hover:bg-gray-100'}`}>
+                <span className="flex items-center gap-2.5">
+                  {(() => { const I = ICONE_SEZIONI[g.id] || Users; return <span className={`grid h-6 w-6 place-items-center rounded-md ${contieneAttiva ? 'bg-bordeaux-700 text-white' : 'bg-gray-100 text-gray-600'}`}><I className="h-3.5 w-3.5" /></span> })()}
+                  {g.titolo}
                   {!aperto && g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0) > 0 && <span className="rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white normal-case tracking-normal">{g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0)}</span>}</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${aperto ? '' : '-rotate-90'} ${contieneAttiva ? 'opacity-30' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${aperto ? '' : '-rotate-90'} ${contieneAttiva ? 'opacity-40' : ''}`} />
               </button>
-              {aperto && <div className="mt-0.5 space-y-0.5">{g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} giallo={contatori[v.conta + '_gialli'] || 0} />)}</div>}
+              {aperto && <div className="mt-1 mb-1 ml-5 space-y-0.5 border-l-2 border-gray-200 pl-2">{g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} giallo={contatori[v.conta + '_gialli'] || 0} />)}</div>}
             </div>
           )
         })}
