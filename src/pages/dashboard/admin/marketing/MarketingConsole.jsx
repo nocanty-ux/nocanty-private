@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import OrganigrammaFlusso from './OrganigrammaFlusso'
 import { FileText, Mail, Users, Sparkles, Hourglass, Clock, Send, CheckCircle2, AlertTriangle, Bot, RefreshCw, Search } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
@@ -24,16 +25,16 @@ const RIGHE = [
   ...Object.entries(CANALI).map(([id, c]) => ({ id, label: c.label, icona: c.icona, colore: c.colore })),
   { id: 'gruppi', label: 'Gruppi', icona: Users, colore: '#7c3aed' },
 ]
-const giornoRoma = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' })
-const oraRoma = d => new Date(d).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' })
+const giornoRoma = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' })
+const oraRoma = d => new Date(d).toLocaleTimeString('it-IT', { timeZone: 'Europe/Zurich', hour: '2-digit', minute: '2-digit' })
 
 async function fetchTutto() {
   const da = new Date(Date.now() - 864e5).toISOString(), a = new Date(Date.now() + 8 * 864e5).toISOString()
   const [art, post, news, gru, imp, canali, auto, piani] = await Promise.all([
-    supabase.from('articoli_blog').select('id, titolo, lingua, gruppo_id, stato, programmato_il, pubblicato_il').in('stato', ['da_approvare', 'programmato', 'pubblicato']).or(`programmato_il.gte.${da},pubblicato_il.gte.${da}`),
-    supabase.from('post_social').select('id, canale, lingua, articolo_id, stato, programmato_il, pubblicato_il, testo').in('stato', ['da_approvare', 'programmato', 'pubblicato', 'errore']).gte('programmato_il', da).lte('programmato_il', a),
-    supabase.from('campagne_email').select('id, titolo, stato, programmata_il').in('stato', ['da_approvare', 'programmata', 'in_invio', 'inviata']).gte('programmata_il', da).lte('programmata_il', a),
-    supabase.from('post_gruppi').select('id, stato, dal, testo, gruppo:gruppi_community(nome, piattaforma, collegato)').in('stato', ['da_approvare', 'da_pubblicare', 'pubblicato']).gte('dal', da).lte('dal', a),
+    supabase.from('articoli_blog').select('id, titolo, lingua, gruppo_id, stato, programmato_il, pubblicato_il, pubblico').in('stato', ['da_approvare', 'programmato', 'pubblicato']).or(`programmato_il.gte.${da},pubblicato_il.gte.${da}`),
+    supabase.from('post_social').select('id, canale, lingua, articolo_id, stato, programmato_il, pubblicato_il, testo, pubblico').in('stato', ['da_approvare', 'programmato', 'pubblicato', 'errore']).gte('programmato_il', da).lte('programmato_il', a),
+    supabase.from('campagne_email').select('id, titolo, stato, programmata_il, destinatari').in('stato', ['da_approvare', 'programmata', 'in_invio', 'inviata']).gte('programmata_il', da).lte('programmata_il', a),
+    supabase.from('post_gruppi').select('id, stato, dal, testo, gruppo:gruppi_community(nome, piattaforma, collegato, pubblico)').in('stato', ['da_approvare', 'da_pubblicare', 'pubblicato']).gte('dal', da).lte('dal', a),
     supabase.from('impostazioni_sito').select('valore').eq('chiave', 'marketing_ia').maybeSingle(),
     supabase.from('canali_social').select('canale, collegato'),
     supabase.from('email_automatiche').select('titolo, attiva'),
@@ -44,16 +45,16 @@ async function fetchTutto() {
   for (const x of art.data || []) (gruppiArt[x.gruppo_id || x.id] ||= []).push(x)
   for (const g of Object.values(gruppiArt)) {
     const it = g.find(x => x.lingua === 'it') || g[0]
-    voci.push({ riga: 'blog', quando: it.pubblicato_il || it.programmato_il, stato: statoDi(it.stato), titolo: it.titolo })
+    voci.push({ id: it.id, riga: 'blog', quando: it.pubblicato_il || it.programmato_il, stato: statoDi(it.stato), titolo: it.titolo, link: `/dashboard/admin/blog/${it.id}` })
   }
   const gruppiPost = {}
   for (const x of post.data || []) (gruppiPost[`${x.articolo_id}|${x.canale}|${x.programmato_il}`] ||= []).push(x)
   for (const g of Object.values(gruppiPost)) {
     const p = g.find(x => x.lingua === 'it') || g[0]
-    voci.push({ riga: p.canale, quando: p.pubblicato_il || p.programmato_il, stato: statoDi(p.stato), titolo: (p.testo || '').slice(0, 70), lingue: g.length })
+    voci.push({ id: p.id, riga: p.canale, quando: p.pubblicato_il || p.programmato_il, stato: statoDi(p.stato), titolo: (p.testo || '').slice(0, 70), lingue: g.length, link: `/dashboard/admin/marketing/${p.pubblico === 'professionisti' ? 'pro/' : ''}social?post=${p.id}` })
   }
-  for (const x of news.data || []) voci.push({ riga: 'newsletter', quando: x.programmata_il, stato: statoDi(x.stato), titolo: x.titolo })
-  for (const x of gru.data || []) voci.push({ riga: 'gruppi', quando: x.dal, stato: x.stato === 'da_pubblicare' && x.gruppo?.collegato ? 'coda' : statoDi(x.stato), titolo: (x.gruppo?.nome || 'Gruppo') + (x.gruppo?.collegato ? ' · automatico' : '') })
+  for (const x of news.data || []) voci.push({ id: x.id, riga: 'newsletter', quando: x.programmata_il, stato: statoDi(x.stato), titolo: x.titolo, link: x.destinatari === 'contatti_pro' ? '/dashboard/admin/marketing/pro/newsletter' : `/dashboard/admin/marketing/email/${x.id}` })
+  for (const x of gru.data || []) voci.push({ id: x.id, link: `/dashboard/admin/marketing/${x.gruppo?.pubblico === 'professionisti' ? 'pro/' : ''}gruppi`, riga: 'gruppi', quando: x.dal, stato: x.stato === 'da_pubblicare' && x.gruppo?.collegato ? 'coda' : statoDi(x.stato), titolo: (x.gruppo?.nome || 'Gruppo') + (x.gruppo?.collegato ? ' · automatico' : '') })
   let ia = { attivo: false }
   try { ia = { attivo: false, ...JSON.parse(imp.data?.valore || '{}') } } catch { /* predefinito */ }
   return {
@@ -63,9 +64,9 @@ async function fetchTutto() {
 }
 
 function prossimoLunedi() {
-  const ora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Rome' }))
+  const ora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Zurich' }))
   const d = new Date(ora); d.setHours(6, 37, 0, 0)
-  const g = (8 - d.getDay()) % 7
+  const g = (12 - d.getDay()) % 7 // venerdì
   d.setDate(d.getDate() + g)
   if (d <= ora) d.setDate(d.getDate() + 7)
   return d
@@ -77,7 +78,18 @@ function Freccia() {
   return <div className="hidden lg:flex items-center justify-center text-gray-300"><svg width="28" height="16" viewBox="0 0 28 16"><path d="M0 8h24M18 2l6 6-6 6" stroke="currentColor" strokeWidth="2" fill="none" /></svg></div>
 }
 
+// «Vai»: porta al primo contenuto dell'avviso non ancora aperto; tornando qui, al successivo
+function vaiAlProssimo(chiave, voci, navigate) {
+  let visti = []
+  try { visti = JSON.parse(sessionStorage.getItem('console-visti-' + chiave) || '[]') } catch { /* vuoto */ }
+  let v = voci.find(x => !visti.includes(x.id))
+  if (!v) { visti = []; v = voci[0] }
+  try { sessionStorage.setItem('console-visti-' + chiave, JSON.stringify([...visti, v.id])) } catch { /* niente */ }
+  navigate(v.link)
+}
+
 export default function MarketingConsole() {
+  const navigate = useNavigate()
   const { data, dataUpdatedAt } = useQuery({ queryKey: ['mkt-console'], queryFn: fetchTutto, refetchInterval: 60000 })
   const voci = data?.voci || []
   const oggi = giornoRoma(new Date())
@@ -92,13 +104,13 @@ export default function MarketingConsole() {
   // Avvisi: solo quello che cambia cosa succede
   const avvisi = []
   const urgenti = futuro.filter(v => v.stato === 'attesa' && new Date(v.quando) - Date.now() < 864e5)
-  if (urgenti.length) avvisi.push({ tipo: 'attesa', testo: `${urgenti.length} ${urgenti.length === 1 ? 'contenuto esce' : 'contenuti escono'} entro 24 ore ma non ${urgenti.length === 1 ? 'è approvato' : 'sono approvati'}: se non li approvi, non escono.` })
+  if (urgenti.length) avvisi.push({ chiave: 'urgenti', voci: urgenti, tipo: 'attesa', testo: `${urgenti.length} ${urgenti.length === 1 ? 'contenuto esce' : 'contenuti escono'} entro 24 ore ma non ${urgenti.length === 1 ? 'è approvato' : 'sono approvati'}: se non li approvi, non escono.` })
   const sociaiFermi = futuro.filter(v => CANALI[v.riga] && v.stato === 'coda' && !collegati.includes(v.riga))
-  if (sociaiFermi.length) avvisi.push({ tipo: 'errore', testo: `${sociaiFermi.length === 1 ? '1 post programmato' : `${sociaiFermi.length} post programmati`} su social non collegati (${[...new Set(sociaiFermi.map(v => CANALI[v.riga].label))].join(', ')}): non ${sociaiFermi.length === 1 ? 'uscirà' : 'usciranno'} finché il canale non è collegato.` })
+  if (sociaiFermi.length) avvisi.push({ chiave: 'fermi', voci: [{ id: 'canali', link: '/dashboard/admin/marketing/canali' }], etichetta: 'Collega i social', tipo: 'errore', testo: `${sociaiFermi.length === 1 ? '1 post programmato' : `${sociaiFermi.length} post programmati`} su social non collegati (${[...new Set(sociaiFermi.map(v => CANALI[v.riga].label))].join(', ')}): non ${sociaiFermi.length === 1 ? 'uscirà' : 'usciranno'} finché il canale non è collegato.` })
   const aMano = diOggi.filter(v => v.stato === 'amano')
-  if (aMano.length) avvisi.push({ tipo: 'amano', testo: aMano.length === 1 ? "Oggi c'è 1 post da pubblicare a mano nei gruppi." : `Oggi ci sono ${aMano.length} post da pubblicare a mano nei gruppi.` })
+  if (aMano.length) avvisi.push({ chiave: 'amano', voci: aMano, tipo: 'amano', testo: aMano.length === 1 ? "Oggi c'è 1 post da pubblicare a mano nei gruppi." : `Oggi ci sono ${aMano.length} post da pubblicare a mano nei gruppi.` })
   const errori = voci.filter(v => v.stato === 'errore')
-  if (errori.length) avvisi.push({ tipo: 'errore', testo: errori.length === 1 ? '1 pubblicazione non è riuscita.' : `${errori.length} pubblicazioni non sono riuscite.` })
+  if (errori.length) avvisi.push({ chiave: 'errori', voci: errori, tipo: 'errore', testo: errori.length === 1 ? '1 pubblicazione non è riuscita.' : `${errori.length} pubblicazioni non sono riuscite.` })
 
   return (
     <div className="space-y-6">
@@ -123,7 +135,13 @@ export default function MarketingConsole() {
         <div className="space-y-2">
           {avvisi.map((a, i) => (
             <div key={i} className="rounded-xl px-4 py-3 text-sm flex items-start gap-2" style={{ backgroundColor: STATI[a.tipo].sfondo, color: STATI[a.tipo].colore }}>
-              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /><span>{a.testo}</span>
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /><span className="flex-1">{a.testo}</span>
+              {a.voci?.some(v => v.link) && (
+                <button onClick={() => vaiAlProssimo(a.chiave, [...a.voci].filter(v => v.link).sort((x, y) => new Date(x.quando || 0) - new Date(y.quando || 0)), navigate)}
+                  className="shrink-0 rounded-lg bg-white/70 px-3 py-1 text-xs font-semibold hover:bg-white" style={{ color: STATI[a.tipo].colore }}>
+                  {a.etichetta || (a.voci.length > 1 ? `Vai al prossimo (${a.voci.length})` : 'Vai al problema')} →
+                </button>
+              )}
             </div>
           ))}
         </div>

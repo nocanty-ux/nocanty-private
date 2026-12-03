@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -35,6 +35,18 @@ export default function MarketingSocial() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['mkt-post'] }); setInModifica(null) },
     onError: e => toast.error(e.message),
   })
+
+  // Arrivo da un avviso (?post=id): lingua giusta, filtri tolti, scorre fino al post e lo evidenzia
+  const daAprire = params.get('post')
+  useEffect(() => {
+    if (!daAprire || !post.length) return
+    const p = post.find(x => x.id === daAprire)
+    if (!p) return
+    if (p.lingua !== lingua) { setLingua(p.lingua); return }
+    if (canale !== 'tutti' || stato !== 'tutti') { const q = new URLSearchParams(params); q.delete('canale'); q.delete('stato'); setParams(q, { replace: true }); return }
+    const el = document.getElementById('post-' + daAprire)
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('ring-2', 'ring-amber-400'); setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 4000) }
+  }, [daAprire, post.length, lingua, canale, stato])
 
   const imposta = (k, v) => { const p = new URLSearchParams(params); v === 'tutti' ? p.delete(k) : p.set(k, v); setParams(p) }
   const conta = s => post.filter(p => p.stato === s && p.lingua === lingua).length
@@ -74,7 +86,7 @@ export default function MarketingSocial() {
                 const st = STATI_MKT[p.stato]
                 const modifica = inModifica === p.id
                 return (
-                  <div key={p.id} className="card overflow-hidden flex flex-col">
+                  <div key={p.id} id={`post-${p.id}`} className="card overflow-hidden flex flex-col transition-shadow">
                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100" style={{ backgroundColor: c.sfondo }}>
                       <span className="inline-flex items-center gap-1.5 text-sm font-medium" style={{ color: c.colore }}><c.icona className="w-4 h-4" />{c.label}</span>
                       <span className={`badge ${st.badge}`}>{st.label}</span>
