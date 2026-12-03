@@ -160,10 +160,9 @@ function coachingCard(company, data, admin) {
  return card;
 }
 function statusFor(id) {
- if (['dashboard', 'coaching', 'iscritti', 'articoli', 'messaggi'].includes(id)) return ['Operativo', 'live'];
+ if (['dashboard', 'coaching', 'iscritti', 'messaggi', 'marketing', 'kb'].includes(id)) return ['Operativo', 'live'];
  if (id === 'ia') return ['Lavori e consumi operativi', 'live'];
- if (id === 'documenti') return ['Knowledge Base operativa', 'live'];
- if (id === 'marketing') return ['Console, approvazioni, social e risultati', 'live'];
+ if (['mk-ia', 'contenuti', 'risultati'].includes(id)) return ['In parte operativo', 'live'];
  return ['In costruzione', 'build'];
 }
 function statusElement(id) {
@@ -602,13 +601,14 @@ function moduleSections(id) {
   else if (id === 'coaching' && index === 1) content.append(labPanel());
   else if (id === 'societa' && index === 0) content.append(companyTable());
   else if (id === 'iscritti' && index === 0) content.append(contactsCard());
-  else if (id === 'marketing' && index === 0) content.append(marketingOverview(), marketingReviewPanel(true), cycleCard(), consoleCard());
-  else if (id === 'marketing' && index === 1) content.append(marketingReviewPanel(false));
-  else if (id === 'marketing' && index === 4) content.append(socialPanel());
-  else if (id === 'marketing' && index === 5) content.append(resultsPanel());
+  else if (id === 'marketing') content.append(marketingOverview(), marketingReviewPanel(true));
+  else if (id === 'mk-ia') content.append(cycleCard(), consoleCard());
+  else if (id === 'contenuti' && index === 0) content.append(marketingReviewPanel(false));
+  else if (id === 'contenuti' && index === 1) content.append(articlesPanel());
+  else if (id === 'contenuti' && index === 2) content.append(socialPanel());
+  else if (id === 'risultati' && index === 0) content.append(resultsPanel());
   else if (id === 'ia' && index === 0) content.append(aiJobsPanel());
-  else if (id === 'documenti' && index === 1 && activeData.role === 'admin') content.append(kbPanel());
-  else if (id === 'articoli') content.append(articlesPanel());
+  else if (id === 'kb') content.append(kbPanel());
   else if (id === 'messaggi') content.append(messagesPanel());
   else content.append(plannedPanel(id, definitions[index]));
   if (focus) tabs.children[index].focus();
@@ -633,6 +633,11 @@ function moduleSections(id) {
 }
 function renderPage() {
  if (!activeData) return;
+ // Ritorno dal collegamento di Facebook e Instagram: si apre la pagina dei post, dove c'è l'esito.
+ if (new URLSearchParams(location.search).has('esito') && location.hash === '#marketing') {
+  history.replaceState(null, '', location.search + '#contenuti');
+  currentTab = 2;
+ }
  const entry = resolveAreaModule(location.hash, visibleModules());
  const [id, name, , copy] = entry;
  activeRoute = id;

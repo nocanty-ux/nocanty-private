@@ -17,12 +17,38 @@ const areaSections = {
   ['Crediti IA', 'Pacchetti di crediti acquistati.', ['Persona', 'Pacchetto', 'Stato']]
  ],
  marketing: [
-  ['Console', 'Cosa succede oggi e nei prossimi 7 giorni, e quanti contenuti fare.', ['Limiti della settimana', 'Calendario', 'Flusso']],
-  ['Da approvare', 'Tutto ciò che l’IA ha scritto e aspetta il tuo sì.', ['Contenuto', 'Canale e orario', 'Approva, correggi o scarta']],
-  ['Newsletter', 'Le newsletter inviate e programmate.', ['Oggetto', 'Destinatari con consenso', 'Aperture e clic']],
-  ['Email automatiche', 'Le email che partono da sole quando succede qualcosa.', ['Evento', 'Testo', 'Interruttore']],
-  ['Social e gruppi', 'Canali collegati e gruppi dove pubblicare a mano.', ['Canale', 'Collegamento', 'Post da pubblicare']],
-  ['Risultati', 'Chi arriva, da dove, e chi si iscrive.', ['Visite', 'Iscrizioni', 'Provenienza']]
+  ['Resoconto', 'Capire in 10 secondi se il marketing va.', ['Stato', 'Aspetta te', 'Agente di controllo']]
+ ],
+ 'mk-ia': [
+  ['Impostazioni', 'Pubblico Imprenditori: chi decide giorni e orari, obiettivi, limiti e indicazioni per l’IA.', ['Interruttore', 'Calendario unico', 'Obiettivi e limiti']]
+ ],
+ 'mk-ia-academy': [
+  ['Impostazioni', 'Pubblico Academy: chi decide giorni e orari, obiettivi, limiti e indicazioni per l’IA.', ['Interruttore', 'Calendario unico', 'Obiettivi e limiti']]
+ ],
+ contenuti: [
+  ['Da approvare', 'Tutto ciò che aspetta il tuo sì, giorno per giorno.', ['Contenuto', 'Canale e orario', 'Approva o scarta']],
+  ['Articoli del blog', 'Gli articoli di nocanty.com.', ['Titolo', 'Stato', 'Uscita']],
+  ['Post social', 'Il calendario dei post, come usciranno.', ['Post', 'Canale', 'Stato']],
+  ['Newsletter', 'Le newsletter preparate dall’IA o scritte da te.', ['Oggetto', 'Destinatari con consenso', 'Prova']],
+  ['Email automatiche', 'Le email che partono da sole quando succede qualcosa.', ['Evento', 'Testo', 'Interruttore']]
+ ],
+ gruppi: [
+  ['Da pubblicare', 'Post approvati per i gruppi dove si pubblica a mano.', ['Gruppo', 'Testo', 'Copia e apri']],
+  ['Trovati dall’IA', 'Gruppi nuovi sul tema, proposti dall’IA ogni settimana.', ['Gruppo', 'Piattaforma', 'Accetta o scarta']],
+  ['Gruppi', 'I gruppi e lo stato del contatto.', ['Gruppo', 'Stato', 'Regole']],
+  ['Collegati', 'Gruppi e canali Telegram dove il bot pubblica da solo.', ['Canale', 'Iscritti', 'Iscrizioni portate']]
+ ],
+ risultati: [
+  ['Panoramica', 'Chi arriva, da dove, e chi si iscrive.', ['Visite', 'Iscrizioni', 'Provenienza']],
+  ['Statistiche', 'Numeri del periodo scelto.', ['Visite', 'Iscrizioni', 'Visite per iscrizione']],
+  ['Chi paga', 'Da dove arriva chi paga: si accende con i pagamenti.', ['Fonte', 'Paganti', 'Incasso']],
+  ['Google', 'Search Console e Analytics.', ['Ricerche', 'Clic', 'Posizione']]
+ ],
+ 'mk-impostazioni': [
+  ['Regole per i contenuti', 'Linee editoriali per pubblico e parole vietate.', ['Linee editoriali', 'Parole vietate', 'Mittenti']],
+  ['Formati dei post', 'Modelli grafici e regole per ogni social.', ['Modelli', 'Formato', 'Hashtag e invito']],
+  ['Canali social', 'Profili collegati, pubblico e lingue.', ['Profilo', 'Pubblico', 'Stato']],
+  ['Gruppi Telegram e altri', 'Il bot Telegram e le piattaforme a mano.', ['Bot', 'Gruppi', 'Piattaforme']]
  ],
  ia: [
   ['Lavori', 'Quale IA fa ogni lavoro, quanto può spendere e quanto ha speso.', ['Lavoro', 'Modello', 'Limite di spesa']],
@@ -37,9 +63,6 @@ const areaSections = {
   ['Incontri', 'Incontri con chi segue il percorso e lezioni dal vivo.', ['Partecipanti', 'Data e ora', 'Collegamento']],
   ['Consensi', 'Consenso prima di registrare.', ['Partecipanti', 'Finalità', 'Consenso']]
  ],
- articoli: [
-  ['Articoli', 'Gli articoli del blog di nocanty.com.', ['Titolo', 'Stato', 'Uscita']]
- ],
  messaggi: [
   ['Messaggi', 'I messaggi del modulo contatti di nocanty.com.', ['Mittente', 'Oggetto', 'Letto']]
  ],
@@ -47,7 +70,9 @@ const areaSections = {
   ['Agenda', 'Gli spazi che apri qui si prenotano dal sito.', ['Giorno e ora', 'Prenotato da', 'Google Calendar']]
  ],
  documenti: [
-  ['Documenti', 'Materiali per chi segue il percorso.', ['File', 'Versione', 'Accessi']],
+  ['Documenti', 'Materiali per chi segue il percorso.', ['File', 'Versione', 'Accessi']]
+ ],
+ kb: [
   ['Knowledge Base', 'Libri, metodo e regole usati dall’IA.', ['Fonte', 'Usata da', 'Attiva']]
  ],
  permessi: [

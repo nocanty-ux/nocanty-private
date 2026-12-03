@@ -423,8 +423,7 @@ function visitsSummary() {
   }
   status.replaceWith(row);
   if (!ga.connected || ga.error) card.append(node('p', 'Google Analytics non risponde in questo momento.'));
-  const link = routeLink('marketing', 'Apri i Risultati completi');
-  link.addEventListener('click', () => { nextTab = 5; });
+  const link = routeLink('risultati', 'Apri i Risultati completi');
   card.append(link);
  });
  return card;
