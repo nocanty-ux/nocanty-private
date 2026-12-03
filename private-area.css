@@ -135,3 +135,8 @@
 .image-viewer{border:0;padding:0;background:transparent;max-width:94vw;max-height:94vh;cursor:zoom-out}
 .image-viewer::backdrop{background:rgba(0,0,0,.82)}
 .image-viewer img{display:block;max-width:94vw;max-height:94vh;object-fit:contain;border-radius:8px}
+.private-area .ai-switch{font-weight:600;font-size:1.05rem;margin-bottom:10px}
+.private-area .check-list{margin:8px 0 12px;padding-left:20px;line-height:1.6}
+.private-area .check-problema{color:#b3412e}
+.private-area .check-avviso{color:var(--copper)}
+.private-area .check-ok{color:var(--green)}

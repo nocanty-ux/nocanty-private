@@ -564,3 +564,70 @@ function kbPanel() {
  run(showList);
  return wrap;
 }
+
+/* ---------- Console marketing: resoconto di ciò che è attivo, interruttore IA, controllo dell'agente ---------- */
+const dayNames = ['lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'];
+function marketingOverview() {
+ const wrap = node('div', '');
+ async function show() {
+  const [settings, items, posts, accounts, check] = await Promise.all([
+   api.marketingSettings(),
+   api.marketingItems(),
+   api.table('GET', 'social_posts?select=kind,status,scheduled_at&scheduled_at=gte.' + encodeURIComponent(new Date().toISOString()) + '&limit=500'),
+   api.table('GET', 'social_accounts?select=channel,account_name,status'),
+   api.lastMarketingCheck()
+  ]);
+  const on = settings.ai_enabled !== false;
+  const children = [];
+  const head = section('Resoconto del marketing');
+  const toggle = node('input', ''); toggle.type = 'checkbox'; toggle.checked = on;
+  toggle.addEventListener('change', () => run(async () => {
+   await api.saveMarketingAi(toggle.checked);
+   feedback.textContent = toggle.checked ? 'Marketing IA acceso: l’IA riprende a preparare i contenuti.' : 'Marketing IA spento: l’IA non prepara più niente, escono solo i contenuti che programmi tu.';
+   await show();
+  }));
+  const switchLabel = labeled(on ? 'Marketing IA acceso' : 'Marketing IA spento: tutto manuale', toggle); switchLabel.classList.add('site-check', 'ai-switch');
+  head.append(switchLabel);
+  const cycle = settings.cycle || {prepare_day: 5, prepare_time: '09:00', approve_day: 7, approve_time: '23:59', start_day: 1};
+  const daily = settings.social_daily || {};
+  const waitingItems = (items.items || []).filter(item => item.status === 'waiting').length;
+  const waitingPosts = posts.filter(post => post.status === 'needs_approval').length;
+  const scheduled = posts.filter(post => post.status === 'scheduled').length + (items.items || []).filter(item => item.status === 'approved').length;
+  const connected = accounts.filter(account => account.status === 'connected').map(account => socialLabels[account.channel] || account.channel);
+  const lines = [
+   ['Giro settimanale', on ? 'L’IA prepara il ' + dayNames[cycle.prepare_day - 1] + ' alle ' + cycle.prepare_time + ', approvi entro ' + dayNames[cycle.approve_day - 1] + ' alle ' + cycle.approve_time + ', si esce da ' + dayNames[cycle.start_day - 1] + '.' : 'Fermo: Marketing IA spento.'],
+   ['Ogni settimana', (settings.limits?.articles ?? 0) + ' articoli, ' + (settings.limits?.newsletters ?? 0) + ' newsletter.'],
+   ['Post quotidiani', daily.enabled ? (daily.graphic?.per_day ?? 0) + ' grafici alle ' + (daily.graphic?.time || '') + ', ' + (daily.text?.per_day ?? 0) + ' scritte alle ' + (daily.text?.time || '') + ' su ' + (daily.channels || []).map(id => socialLabels[id] || id).join(' e ') + (daily.auto_publish ? ', escono senza approvazione.' : ', da approvare.') : 'Spenti.'],
+   ['Account collegati', connected.length ? connected.join(', ') : 'Nessuno: i post si preparano ma non possono uscire.'],
+   ['Da approvare', (waitingItems + waitingPosts) + ' (' + waitingItems + ' tra articoli e newsletter, ' + waitingPosts + ' post).'],
+   ['In programma', scheduled + ' contenuti approvati che escono da soli.']
+  ];
+  for (const [label, text] of lines) {
+   const row = node('div', ''); row.className = 'row';
+   row.append(node('strong', label), node('span', text));
+   head.append(row);
+  }
+  children.push(head);
+  const agent = section('Agente di controllo');
+  agent.append(node('p', 'Ogni mattina alle 08:00 controlla che i compiti siano fatti: giro della settimana, post pronti, scadenze di approvazione, uscite non riuscite, account social, limiti e credito delle IA. Se qualcosa non va ti scrive un’email.'));
+  if (check) {
+   agent.append(node('p', 'Ultimo controllo: ' + siteDate.format(new Date(check.checked_at)) + (check.emailed ? ' · email inviata' : '')));
+   const list = node('ul', ''); list.className = 'check-list';
+   for (const finding of check.findings || []) {
+    const item = node('li', finding.text); item.className = 'check-' + finding.level;
+    list.append(item);
+   }
+   agent.append(list);
+  } else agent.append(node('p', 'Nessun controllo ancora: il primo è domani alle 08:00.'));
+  const actions = node('div', ''); actions.className = 'review-actions';
+  actions.append(button('Controlla adesso', async () => {
+   await api.requestMarketingCheck();
+   feedback.textContent = 'Controllo richiesto: il resoconto si aggiorna entro una decina di minuti.';
+  }));
+  agent.append(actions);
+  children.push(agent);
+  wrap.replaceChildren(...children);
+ }
+ run(show);
+ return wrap;
+}
