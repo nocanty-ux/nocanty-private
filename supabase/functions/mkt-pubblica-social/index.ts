@@ -57,7 +57,19 @@ async function facebook(p: Post, c: Canale, token: string, link: string | null):
   const img = p.immagine_url || p.immagini?.[0]
   const body = new URLSearchParams({ access_token: token })
   let d
-  if (img) {
+  if ((p.immagini?.length || 0) > 1) {
+    // Carosello: ogni immagine caricata senza pubblicarla, poi un solo post con tutte le foto (si scorrono)
+    const media: string[] = []
+    for (const u of p.immagini!) {
+      const f = await json(await fetch(`${GRAPH}/${c.account_id}/photos`, { method: 'POST',
+        body: new URLSearchParams({ access_token: token, url: assoluto(u), published: 'false' }) }))
+      if (!f.id) throw new Error(`facebook: foto del carosello non caricata (${JSON.stringify(f).slice(0, 200)})`)
+      media.push(f.id)
+    }
+    body.set('message', testo)
+    media.forEach((m, i) => body.set(`attached_media[${i}]`, JSON.stringify({ media_fbid: m })))
+    d = await json(await fetch(`${GRAPH}/${c.account_id}/feed`, { method: 'POST', body }))
+  } else if (img) {
     body.set('url', assoluto(img)); body.set('caption', testo)
     d = await json(await fetch(`${GRAPH}/${c.account_id}/photos`, { method: 'POST', body }))
   } else {
