@@ -10,3 +10,4 @@
 ## Correzioni fatte qui e non ancora nel pacchetto
 - 5/12/2026, mkt_giro(): la chiamata a mkt-pubblica-social non aveva timeout (5 secondi di default) e Allarmi segnava «Rotto» anche quando i post uscivano. Aggiunto `timeout_milliseconds := 120000`. Se un aggiornamento riscrive mkt_giro() senza questa correzione, va rimessa.
 - 5/12/2026, mkt-pubblica-social: su Facebook il carosello usciva con la sola prima immagine. Ora carica tutte le immagini (published=false) e pubblica un post con attached_media. Se un aggiornamento riscrive la funzione senza questa correzione, va rimessa.
+- 5/12/2026, Facebook: i caroselli escono come Reel (le pagine non possono pubblicare via API un carosello che si scorre). Il video lo crea /api/reel sul pannello (ffmpeg-static) dalle slide; mkt-pubblica-social usa video_reels (start → rupload con file_url → finish). Se un aggiornamento riscrive la funzione facebook(), va rimesso.

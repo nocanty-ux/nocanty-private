@@ -58,17 +58,18 @@ async function facebook(p: Post, c: Canale, token: string, link: string | null):
   const body = new URLSearchParams({ access_token: token })
   let d
   if ((p.immagini?.length || 0) > 1) {
-    // Carosello: ogni immagine caricata senza pubblicarla, poi un solo post con tutte le foto (si scorrono)
-    const media: string[] = []
-    for (const u of p.immagini!) {
-      const f = await json(await fetch(`${GRAPH}/${c.account_id}/photos`, { method: 'POST',
-        body: new URLSearchParams({ access_token: token, url: assoluto(u), published: 'false' }) }))
-      if (!f.id) throw new Error(`facebook: foto del carosello non caricata (${JSON.stringify(f).slice(0, 200)})`)
-      media.push(f.id)
-    }
-    body.set('message', testo)
-    media.forEach((m, i) => body.set(`attached_media[${i}]`, JSON.stringify({ media_fbid: m })))
-    d = await json(await fetch(`${GRAPH}/${c.account_id}/feed`, { method: 'POST', body }))
+    // Carosello → Reel: su Facebook le pagine non possono pubblicare un carosello che si scorre,
+    // quindi le slide diventano un video verticale che scorre da solo (/api/reel sul pannello)
+    const reel = `${IMG.replace(/\/api\/slide$/, "")}/api/reel?i=${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(p.immagini!.map(assoluto))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+    const inizio = await json(await fetch(`${GRAPH}/${c.account_id}/video_reels`, { method: 'POST',
+      body: new URLSearchParams({ access_token: token, upload_phase: 'start' }) }))
+    const video = inizio.video_id
+    if (!video) throw new Error('facebook: reel non avviato')
+    await json(await fetch(`https://rupload.facebook.com/video-upload/${GRAPH.split('/').pop()}/${video}`, { method: 'POST',
+      headers: { Authorization: `OAuth ${token}`, file_url: reel } }))
+    await json(await fetch(`${GRAPH}/${c.account_id}/video_reels`, { method: 'POST',
+      body: new URLSearchParams({ access_token: token, upload_phase: 'finish', video_id: video, video_state: 'PUBLISHED', description: testo }) }))
+    return { id_esterno: video, link_esterno: `https://www.facebook.com/reel/${video}` }
   } else if (img) {
     body.set('url', assoluto(img)); body.set('caption', testo)
     d = await json(await fetch(`${GRAPH}/${c.account_id}/photos`, { method: 'POST', body }))

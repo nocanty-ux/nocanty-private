@@ -59,6 +59,10 @@
       "includeFiles": "api/_font/**",
       "memory": 1024,
       "maxDuration": 30
+    },
+    "api/reel.js": {
+      "memory": 1769,
+      "maxDuration": 60
     }
   }
 }
