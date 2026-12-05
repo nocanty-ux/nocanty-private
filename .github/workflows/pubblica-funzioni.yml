@@ -1,0 +1,25 @@
+name: Pubblica le funzioni di SteadyPost
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/functions/mkt-**', '.github/workflows/pubblica-funzioni.yml']
+  workflow_dispatch:
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROGETTO: bpnpqopqmlrjewwunonw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Pubblica
+        run: |
+          for f in mkt-bozze mkt-ia mkt-invia-email mkt-pubblica-social mkt-telegram mkt-sito mkt-social-collega mkt-google-dati mkt-crm; do
+            supabase functions deploy "$f" --project-ref "$PROGETTO" --no-verify-jwt --use-api
+          done
+          supabase functions deploy mkt-foto-copertina --project-ref "$PROGETTO" --use-api
