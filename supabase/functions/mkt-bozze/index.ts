@@ -239,9 +239,13 @@ async function contestoGrafica() {
       pubblico: "principale = Imprenditori (imprenditori e aspiranti imprenditori con un’idea o un’attività da rilanciare che vogliono metodo, non motivazione vuota; devono iscriversi alla newsletter o proporre il loro progetto) oppure secondo = Academy (chi vuole imparare a costruire un’impresa con i corsi dell’Academy; deve lasciare l’email e iscriversi all’Academy). Per il pubblico Academy usa formati_post_pro, linee_editoriali_pro e il link /academy",
       testo: "rispetta formati_post[canale] (Imprenditori) o formati_post_pro[canale] (Academy): max_caratteri, hashtag_n, hashtag_fissi in fondo, invito finale, emoji",
       immagine: "non mandare immagine_url né immagini: le crea il sistema",
+      promo: "true se il post parla di un'offerta, uno sconto, un prezzo o una promozione (serve per le immagini create con l'IA)",
+      foto_ia: "facoltativo, per foto e carosello quando immagini_ia.modo non è «gratuite»: la scena IN INGLESE per un'immagine creata con l'IA (soggetto, luogo, luce, inquadratura, 15-40 parole; niente scritte nell'immagine). Se manca si usa foto_cerca",
     },
+    // Immagini create con l'IA (Graphic Designer): gratuite = solo foto pronte; ia = tutte le foto; misto = solo quelle in «per»
+    immagini_ia: await immaginiConf().then(c => ({ modo: c.modo || 'gratuite', per: c.per || [] })),
     // Articoli: «foto» = parole in inglese della scena per la copertina, «tono» = serio | neutro | positivo (come per i post)
-    come_fare_le_copertine: "ogni articolo nella lingua principale: foto (3-8 parole in inglese per una foto simbolica coerente con il tema) e tono",
+    come_fare_le_copertine: "ogni articolo nella lingua principale: foto (3-8 parole in inglese per una foto simbolica coerente con il tema) e tono; se immagini_ia.modo non è «gratuite» anche foto_ia (la scena in inglese per l'immagine creata con l'IA, 15-40 parole, niente scritte)",
   }
 }
 
@@ -289,7 +293,8 @@ async function contestoPubblicita() {
       // campagne create dallo staff (o rimandate) a cui mancano gli annunci: quelle in «chieste» hanno la precedenza
       campagne_da_completare: (campagne || []).map(c => ({ ...c, chiesta: chieste.includes(c.id) })),
       risultati_recenti: risultati || [],
-      // annunci: [{ campagna_id, lingua, titolo (max 40), testo (max 300), invito_azione: LEARN_MORE|SIGN_UP|SHOP_NOW|CONTACT_US|DOWNLOAD, formato: 1x1|4x5|9x16, immagine_url? }]
+      // annunci: [{ campagna_id, lingua, titolo (max 40), testo (max 300), invito_azione: LEARN_MORE|SIGN_UP|SHOP_NOW|CONTACT_US|DOWNLOAD, formato: 1x1|4x5|9x16, immagine_url?, foto? }]
+      //   foto: la scena IN INGLESE per l'immagine dell'annuncio creata con l'IA (solo se immagini_ia.modo non è «gratuite»)
       //   2-3 annunci per campagna e per lingua della campagna (varianti diverse da confrontare)
       // campagne_pubblicita: al massimo 1 nuova proposta a settimana se proposte_settimanali, con budget_giorno entro i limiti:
       //   [{ nome, piattaforma: meta|linkedin|google|tiktok, obiettivo: traffico|iscrizioni|vendite|notorieta|interazioni, pubblico (età, zona, interessi),
@@ -744,6 +749,17 @@ async function salva(body: any): Promise<Response> {
       }
     } catch { /* senza foto l'articolo esce lo stesso: si può sceglierla dall'editor */ }
   }
+  {
+    const c = await immaginiConf()
+    if (serveIA(c, 'articolo')) {
+      const righeImm = Object.keys(gruppoId).map(g => {
+        const it = articoli.find(x => x.gruppo === g && x.lingua === LP())
+        return it?.foto ? { tipo: 'articolo', rif: gruppoId[g], lavoro_id: lavoroId, tono: it.tono || null, prompt: String(it.foto_ia || it.foto).slice(0, 800), formato: '191x100' } : null
+      }).filter(Boolean)
+      for (const x of righeImm as any[]) await db.from('mkt_articoli_blog').update({ immagine_ia: 'da_fare' }).eq('gruppo_id', x.rif)
+      await inCodaImmagini(righeImm)
+    }
+  }
 
   // Post legati a un articolo già esistente (per slug)
   const slugEsterni = [...new Set(post.filter(p => p.articolo_slug).map(p => p.articolo_slug))]
@@ -794,8 +810,17 @@ async function salva(body: any): Promise<Response> {
     rischio: rischioDi(p.testo, p.rischio, vietate),
     lavoro_id: lavoroId, revisione: revisioneIniziale, richiesta_id: richiestaId,
   }))
-  const { error: e2 } = righePost.length ? await db.from('mkt_post_social').insert(righePost) : { error: null }
+  const confImm = await immaginiConf()
+  const daIA = post.map(p => serveIA(confImm, 'post', p))
+  righePost.forEach((rp: any, i: number) => { if (daIA[i]) rp.immagine_ia = 'da_fare' })
+  const { data: postInseriti, error: e2 } = righePost.length ? await db.from('mkt_post_social').insert(righePost).select('id') : { data: [], error: null }
   if (e2) return risposta({ ok: false, errori: [e2.message], nota: 'Gli articoli sono stati inseriti, i post no' }, 400)
+  // le immagini create con l'IA: intanto il post ha la foto gratuita, poi il Graphic Designer la sostituisce
+  await inCodaImmagini(post.map((p, i) => daIA[i] && postInseriti?.[i]?.id ? {
+    tipo: 'post', rif: postInseriti[i].id, lavoro_id: lavoroId, tono: p.tono || null,
+    prompt: String(p.foto_ia || p.foto_cerca || p.titolo_immagine || p.testo).slice(0, 800),
+    formato: (pub(p) === 'secondo' ? formatiPro : formati)[p.canale]?.formato || (p.canale === 'tiktok' ? '9x16' : p.canale === 'instagram' ? '4x5' : '191x100'),
+  } : null).filter(Boolean))
 
   if (newsletters.length) {
     const { error: e3 } = await db.from('mkt_campagne_email').insert(newsletters.map(nl => ({
@@ -821,9 +846,12 @@ async function salva(body: any): Promise<Response> {
     titolo: a.titolo ? String(a.titolo).slice(0, 60) : null, testo: String(a.testo).slice(0, 600), invito_azione: a.invito_azione || 'LEARN_MORE',
     immagine_url: a.immagine_url || null, stato: 'da_approvare',
   })
+  const confAnn = await immaginiConf()
   for (const a of annunci) {
-    const { error } = await db.from('mkt_annunci').insert(rigaAnnuncio(a, a.campagna_id))
+    const ia = serveIA(confAnn, 'annuncio') && String(a.foto || '').trim()
+    const { data: ann, error } = await db.from('mkt_annunci').insert({ ...rigaAnnuncio(a, a.campagna_id), ...(ia ? { immagine_ia: 'da_fare' } : {}) }).select('id').maybeSingle()
     if (!error) await db.from('mkt_campagne_pubblicita').update({ stato: 'da_approvare' }).eq('id', a.campagna_id).in('stato', ['bozza', 'rifiutata', 'errore'])
+    if (!error && ia && ann?.id) await inCodaImmagini([{ tipo: 'annuncio', rif: ann.id, lavoro_id: lavoroId, prompt: String(a.foto).slice(0, 800), formato: a.formato || '1x1' }])
   }
   for (const c of campagneNuove) {
     const { data: id, error } = await db.rpc('mkt_campagna_pubblicita_crea', { p_dati: { ...c, fonte: 'ia' } })
@@ -890,6 +918,27 @@ const RUOLI: Record<string, string> = {
 const MAX_TENTATIVI = 3
 const SOCIAL_PASSI = ['facebook', 'instagram', 'linkedin', 'tiktok']
 const ora = () => new Date().toISOString()
+
+// ── Immagini create con l'IA (Impostazioni → Intelligenza artificiale → Immagini dei post)
+async function immaginiConf(): Promise<any> {
+  const { data } = await db.rpc('mkt_immagini_conf')
+  return data || {}
+}
+function serveIA(c: any, tipo: 'post' | 'articolo' | 'annuncio', p?: any) {
+  const modo = c.modo || 'gratuite'
+  if (modo === 'gratuite' || (c.pausa_fino && new Date() < new Date(c.pausa_fino))) return false
+  if (tipo === 'post' && !['foto', 'carosello'].includes(p?.stile)) return false
+  if (modo === 'ia') return true
+  const per: string[] = c.per || []
+  if (tipo === 'articolo') return per.includes('copertine')
+  if (tipo === 'annuncio') return per.includes('annunci')
+  return (p?.stile === 'carosello' && per.includes('caroselli')) || (p?.promo === true && per.includes('promozioni'))
+}
+async function inCodaImmagini(righe: any[]) {
+  if (!righe.length) return
+  await db.from('mkt_immagini_ia').insert(righe)
+  await db.rpc('mkt_immagini_sveglia').then(() => null, () => null)
+}
 
 async function impVal(chiave: string): Promise<string | null> {
   const { data } = await db.from('mkt_impostazioni').select('valore').eq('chiave', chiave).maybeSingle()
@@ -1027,7 +1076,10 @@ async function istruzioneDi(l: any, passo: string, ctx: any, conv: string | null
   if (passo === 'annunci') return { sistema: 'settimanale', web: false, testo: `${testa}PASSO «annunci»: segui il paragrafo PUBBLICITÀ: prepara SOLO "annunci" per le campagne da completare e, se serve, al massimo una proposta in "campagne_pubblicita", dentro il tetto di spesa. Niente altri campi. Se non serve niente rispondi {"messaggio": "<perché>"}. ${messaggio}` }
   if (passo === 'controllo') {
     const contenuti = await contenutiDelLavoro(l.id)
-    return { sistema: 'team', web: false, extra: { contenuti, dna: await dnaAziendale() }, testo: `${testa}PASSO «controllo» (sei il Brand Controller): rileggi UNO PER UNO i contenuti in contenuti prima che arrivino al cliente. Bocci solo per motivi concreti: tono sbagliato per le linee editoriali, parole vietate, promesse di risultato, prezzi o sconti che non sono nel DNA aziendale, errori di fatto, rischi per la reputazione, testo che non c'entra con il compito. Rispondi {"revisione": [{ "tipo": "<tipo>", "id": "<id>", "esito": "ok" | "rifare", "motivo": "<solo se rifare: una frase>", "lezione": "<solo se rifare: la regola generale da imparare, una frase>" }], "messaggio": "<al team: quanti ok, quanti da rifare e perché>"}. Ogni contenuto di contenuti deve avere la sua riga.` }
+    const { data: imm } = await db.from('mkt_immagini_ia').select('id, tipo, rif, url').eq('lavoro_id', l.id).eq('stato', 'fatta')
+    const immagini = (imm || []).map((x: any) => ({ immagine_id: x.id, tipo: x.tipo, contenuto: x.rif, url: x.url }))
+    const suImmagini = immagini.length ? ` Guarda anche le immagini in immagini (create con l'IA): bocciale per marchio sbagliato, scritte o lettere storte, mani o volti deformati, cose fuori tema o di cattivo gusto, con una riga in "immagini_revisione": [{ "immagine_id": "<id>", "esito": "ok" | "rifare", "motivo": "<solo se rifare>" }].` : ''
+    return { sistema: 'team', web: false, extra: { contenuti, immagini, dna: await dnaAziendale() }, testo: `${testa}PASSO «controllo» (sei il Brand Controller): rileggi UNO PER UNO i contenuti in contenuti prima che arrivino al cliente.${suImmagini} Bocci solo per motivi concreti: tono sbagliato per le linee editoriali, parole vietate, promesse di risultato, prezzi o sconti che non sono nel DNA aziendale, errori di fatto, rischi per la reputazione, testo che non c'entra con il compito. Rispondi {"revisione": [{ "tipo": "<tipo>", "id": "<id>", "esito": "ok" | "rifare", "motivo": "<solo se rifare: una frase>", "lezione": "<solo se rifare: la regola generale da imparare, una frase>" }], "messaggio": "<al team: quanti ok, quanti da rifare e perché>"}. Ogni contenuto di contenuti deve avere la sua riga.` }
   }
   if (passo.startsWith('rifai:')) {
     const { data: b } = await db.from('mkt_bocciati').select('id, tipo, contenuto_id, dove, prima, motivo').eq('lavoro_id', l.id).eq('specialista', spec).is('dopo', null)
@@ -1115,6 +1167,9 @@ async function preparaPasso(l: any): Promise<any> {
     // Brand Controller spento, o niente da rileggere: si salta (anche negli «Esegui ora» di un solo specialista)
     if (passo === 'controllo' && (ctx.ia_ruoli?.brand === false || !(await contenutiDelLavoro(l.id)).length)) { await avanza(l, ''); continue }
     if (passo.startsWith('rifai:') && !(await db.from('mkt_bocciati').select('id').eq('lavoro_id', l.id).eq('specialista', passo.slice(6)).is('dopo', null).limit(1)).data?.length) { await avanza(l, ''); continue }
+    // Prima della revisione il Graphic Designer finisce le immagini create con l'IA (il Brand Controller guarda anche quelle).
+    // Se mancano, il lavoro torna in coda e lascia passare gli altri: riprende quando mkt-immagini ha finito (o dopo la decisione sul budget).
+    if (passo === 'controllo' && !(await immaginiPronte(l))) { await db.from('mkt_ia_lavori').update({ stato: 'in_coda', aggiornato_il: ora() }).eq('id', l.id); return null }
     break
   }
   const passo = passi[l.passo]
@@ -1125,6 +1180,24 @@ async function preparaPasso(l: any): Promise<any> {
     istruzione: istr.testo + errori,
     contesto: { oggi: ora(), direttore: await nomeDirettore(), dna_aziendale: await dnaAziendale(), ...ctx, ...(istr.extra || {}) },
   }
+}
+
+// Le immagini IA del lavoro sono pronte? Alla prima volta che lo sono, il Graphic Designer scrive in chat cosa ha fatto
+async function immaginiPronte(l: any) {
+  const { data: imm } = await db.from('mkt_immagini_ia').select('stato, costo').eq('lavoro_id', l.id)
+  if (!imm?.length) return true
+  if (imm.some((x: any) => ['da_fare', 'in_corso', 'attesa_budget'].includes(x.stato))) {
+    if (imm.some((x: any) => x.stato === 'da_fare')) await db.rpc('mkt_immagini_sveglia').then(() => null, () => null)
+    return false
+  }
+  const conv = l.conversazione_id
+  const { data: gia } = conv ? await db.from('mkt_messaggi').select('id').eq('conversazione_id', conv).eq('autore', 'grafica').limit(1) : { data: [1] }
+  if (!gia?.length) {
+    const fatte = imm.filter((x: any) => x.stato === 'fatta'), costo = fatte.reduce((t: number, x: any) => t + Number(x.costo || 0), 0)
+    const altre = imm.length - fatte.length
+    await scrive(conv, 'grafica', ['brand'], `Ho creato ${fatte.length} ${fatte.length === 1 ? 'immagine' : 'immagini'} con l'IA (${costo.toFixed(2).replace('.', ',')} €)${altre ? `; ${altre} con la foto gratuita` : ''}. Te le passo per il controllo.`)
+  }
+  return true
 }
 
 async function avanza(l: any, riepilogo: string, fallitoPasso = false) {
@@ -1226,6 +1299,16 @@ async function esitoPasso(body: any): Promise<Response> {
       }
       // quello che il Brand Controller non ha nominato passa: non resta nascosto
       for (const c of contenuti) if (!visti.has(c.id)) await segnaRevisione(c.tipo, c.id, 'ok')
+      // immagini bocciate: il Graphic Designer le rifà una volta, con il motivo (il costo della prima resta nel budget)
+      let nImm = 0
+      for (const v of Array.isArray(body.immagini_revisione) ? body.immagini_revisione : []) {
+        if (v?.esito !== 'rifare' || !String(v.motivo || '').trim()) continue
+        const { data: x } = await db.from('mkt_immagini_ia').update({ stato: 'bocciata', errore: String(v.motivo).slice(0, 300) }).eq('id', v.immagine_id).eq('lavoro_id', l.id).eq('stato', 'fatta').select('*').maybeSingle()
+        if (!x || /Avoid:/.test(x.prompt)) continue
+        await db.from('mkt_immagini_ia').insert({ tipo: x.tipo, rif: x.rif, lavoro_id: null, tono: x.tono, formato: x.formato, prompt: `${x.prompt}. Avoid: ${String(v.motivo).slice(0, 200)}` })
+        nImm++
+      }
+      if (nImm) await db.rpc('mkt_immagini_sveglia').then(() => null, () => null)
       await scrive(conv, 'brand', ['team'], body.messaggio)
       // i passi per rifare, prima della chiusura del direttore
       if (n) {

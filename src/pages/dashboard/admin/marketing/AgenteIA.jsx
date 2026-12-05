@@ -12,7 +12,7 @@ import { puo } from '@/lib/permessi'
 import ApprovazioneAutomatica from '@/components/admin/ApprovazioneAutomatica'
 
 // Direttore IA (2.0.0), tre schede da questo file:
-//   parte «team»: il lavoro del team e gli specialisti (acceso / spento, «Esegui ora»); Graphic Designer e Video Creator «in sviluppo»
+//   parte «team»: il lavoro del team e gli specialisti (acceso / spento, «Esegui ora»); Graphic Designer (immagini IA, 2.0.2); Video Creator «in sviluppo»
 //   parte «regole»: regole fisse (anche quella dei post a basso rischio) e istruzioni per la prossima settimana, del pubblico della pagina
 //   parte «percorso»: settimana per settimana cosa ha imparato | cosa prova, le istruzioni date, com'è andata
 
@@ -57,6 +57,7 @@ const Interruttore = ({ acceso, onCambio, disabled }) => (
 export default function AgenteIA({ pubblico, v, imposta, salva, colonneNumeri, parte = 'team' }) {
   const { profile } = useAuth()
   const puoImpostazioni = puo(profile, 'impostazioni')
+  const { data: imgIA } = useQuery({ queryKey: ['mkt-immagini'], queryFn: async () => (await supabase.rpc('mkt_immagini_stato')).data || {} })
   const pro = pubblico === 'secondo'
   const qc = useQueryClient()
   const aggiunte = useAggiunte()
@@ -105,7 +106,10 @@ export default function AgenteIA({ pubblico, v, imposta, salva, colonneNumeri, p
     ...(imp?.sitoFrasi ? [{ id: 'frasi', icona: Quote, nome: 'Frasi del giorno', quando: "Le scrive il Social Manager per l'anno che viene, 60 per volta; tu approvi a blocchi di 25", acceso: imp?.ambito?.frasi !== false, cambia: x => scrivi.mutate([['ia_ambito', JSON.stringify({ ...(imp?.ambito || {}), frasi: x })]]), esegui: 'frasi',
       ultima: perc.frasiScritte ? `Ultime scritte: ${formatQuando(perc.frasiScritte)}` : null }] : []),
     { id: 'post_canale', icona: MessageSquarePlus, nome: 'Lavori chiesti a mano', quando: '«Crea i post di questa settimana» in un canale, «Scrivi la bozza con l\'IA» nel Calendario, gli ordini in Chat', apri: `${B}/marketing/ia/lavori` },
-    { id: 'grafica', icona: Palette, nome: 'Graphic Designer', quando: 'Immagini e creatività coerenti con il marchio. Oggi le immagini nascono dai modelli grafici dei post', sviluppo: true },
+    { id: 'grafica', icona: Palette, nome: 'Graphic Designer', acceso: imgIA?.modo && imgIA.modo !== 'gratuite',
+      quando: !imgIA?.modo || imgIA.modo === 'gratuite' ? 'Immagini create con l\'IA: spento, i post usano foto gratuite e modelli grafici'
+        : `Crea le immagini con l'IA (${imgIA.modo === 'ia' ? 'tutte' : 'solo i post scelti'}) · ${String(Number(imgIA.speso_mese || 0).toFixed(2)).replace('.', ',')} € su ${imgIA.budget_mese} € questo mese`,
+      apri: puoImpostazioni ? `${B}/marketing/intelligenza-artificiale` : null },
     { id: 'video', icona: Clapperboard, nome: 'Video Creator', quando: 'Reel e video brevi', sviluppo: true },
   ]
 

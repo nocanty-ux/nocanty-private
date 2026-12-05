@@ -32,11 +32,14 @@ COME LAVORI QUI (vale più di ogni istruzione su GET, POST, curl, indirizzi e ch
 
 function uguali(a: string, b: string) { if (!a || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 }
 
-async function chiediAlModello(sistema: string, messaggio: string, ricercaWeb: boolean): Promise<any> {
+async function chiediAlModello(sistema: string, messaggio: string, ricercaWeb: boolean, immagini: string[] = []): Promise<any> {
   const chiave = Deno.env.get('ANTHROPIC_API_KEY')
   if (!chiave) throw new Error('manca il segreto ANTHROPIC_API_KEY')
   const modello = (await impostazione('ia_modello')) || 'claude-sonnet-5-5'
-  const corpo: any = { model: modello, max_tokens: 16000, system: sistema + '\n' + REGOLE_INTERNE, messages: [{ role: 'user', content: messaggio }] }
+  const corpo: any = { model: modello, max_tokens: 16000, system: sistema + '\n' + REGOLE_INTERNE, messages: [{ role: 'user', content: immagini.length
+    // il Brand Controller guarda anche le immagini create con l'IA (al massimo 20 per passo)
+    ? [...immagini.slice(0, 20).flatMap((u, i) => [{ type: 'text', text: `Immagine ${i + 1}: ${u}` }, { type: 'image', source: { type: 'url', url: u } }]), { type: 'text', text: messaggio }]
+    : messaggio }] }
   if (ricercaWeb) corpo.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 8 }]
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -94,7 +97,8 @@ async function unPasso(): Promise<'fatto' | 'niente'> {
   let corpo: any
   try {
     const json = await chiediAlModello(SISTEMI[p.sistema] || SISTEMI.team,
-      `${p.istruzione}\n\nCONTESTO (oggi ${p.contesto?.oggi}):\n${JSON.stringify(p.contesto)}`, !!p.ricerca_web)
+      `${p.istruzione}\n\nCONTESTO (oggi ${p.contesto?.oggi}):\n${JSON.stringify(p.contesto)}`, !!p.ricerca_web,
+      (p.contesto?.immagini || []).map((x: any) => x.url).filter(Boolean))
     corpo = { ...json, lavoro_id: p.lavoro_id, passo: p.passo }
   } catch (e) {
     corpo = { lavoro_id: p.lavoro_id, passo: p.passo, errore: (e as Error).message }

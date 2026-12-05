@@ -51,7 +51,7 @@ async function aPagine(crea) {
 
 export async function fetchArticoliMkt() {
   return aPagine(() => supabase.from('mkt_articoli_blog')
-    .select('id, titolo, slug, stato, lingua, gruppo_id, programmato_il, pubblicato_il, fonte, copertina_url, estratto, pubblico, revisione')
+    .select('id, titolo, slug, stato, lingua, gruppo_id, programmato_il, pubblicato_il, fonte, copertina_url, estratto, pubblico, revisione, immagine_ia')
     .order('programmato_il', { ascending: true, nullsFirst: false }).order('id'))
 }
 

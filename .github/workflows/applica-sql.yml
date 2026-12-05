@@ -1,0 +1,27 @@
+name: Applica gli aggiornamenti del database di SteadyPost
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/aggiornamenti-steadypost/*.sql']
+
+jobs:
+  applica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Applica i file nuovi, in ordine di nome
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          for f in $(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'supabase/aggiornamenti-steadypost/*.sql' | sort); do
+            echo "Applico $f"
+            jq -Rs '{query: .}' "$f" > corpo.json
+            codice=$(curl -s -o risposta.json -w '%{http_code}' -X POST \
+              "https://api.supabase.com/v1/projects/bpnpqopqmlrjewwunonw/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @corpo.json)
+            cat risposta.json | head -c 2000; echo
+            if [ "$codice" -ge 300 ]; then echo "Errore $codice su $f"; exit 1; fi
+          done

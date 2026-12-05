@@ -20,6 +20,11 @@ export async function fetchCampagneDaApprovare() {
   return data || []
 }
 
+// Immagine creata con l'IA ancora da fare (2.0.2): intanto c'è la foto gratuita
+const ImmagineIA = ({ s }) => s === 'da_fare' || s === 'in_corso'
+  ? <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-violet-700">immagine IA in preparazione</span>
+  : s === 'attesa_budget' ? <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-amber-700">immagine IA ferma: budget finito</span> : null
+
 // Segnale della revisione del Brand Controller (2.0.0)
 const Revisione = ({ r }) => r === 'rifatto'
   ? <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-indigo-700">rifatto dopo la revisione</span>
@@ -138,7 +143,7 @@ export default function MarketingInAttesa({ incorporato = false }) {
                   ? <img src={it.copertina_url} alt="" className="w-14 h-10 rounded-lg object-cover shrink-0" />
                   : <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#8345201a' }}><FileText className="w-5 h-5" style={{ color: '#834520' }} /></div>}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Articolo · esce {formatQuando(it.programmato_il)}{<Revisione r={(g.find(a => a.revisione) || {}).revisione} />}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Articolo · esce {formatQuando(it.programmato_il)}{<Revisione r={(g.find(a => a.revisione) || {}).revisione} />}{<ImmagineIA s={(g.find(a => a.immagine_ia) || {}).immagine_ia} />}</p>
                   <p className="font-semibold text-gray-900 truncate">{it.titolo}</p>
                   <p className="text-xs text-gray-500 mt-0.5">{g.map(a => LINGUE_CONTENUTI[a.lingua]).join('  ')}</p>
                 </div>
@@ -154,7 +159,7 @@ export default function MarketingInAttesa({ incorporato = false }) {
               <div className="card p-4 flex items-start gap-4">
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: c.sfondo }}><c.icona className="w-5 h-5" style={{ color: c.colore }} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{c.label} · {formatQuando(p.programmato_il)} · {p.lingue.length} lingue{p.rischio === 'basso' && approvaDaSola && <span title="Se nessuno lo approva, esce da solo all'orario (approvazione automatica dei contenuti a basso rischio)" className="ml-2 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-emerald-700">basso rischio: esce anche se non lo approvi</span>}{<Revisione r={p.revisione} />}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{c.label} · {formatQuando(p.programmato_il)} · {p.lingue.length} lingue{p.rischio === 'basso' && approvaDaSola && <span title="Se nessuno lo approva, esce da solo all'orario (approvazione automatica dei contenuti a basso rischio)" className="ml-2 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-emerald-700">basso rischio: esce anche se non lo approvi</span>}{<Revisione r={p.revisione} />}{<ImmagineIA s={p.immagine_ia} />}</p>
                   <p className="text-sm text-gray-800 line-clamp-3 whitespace-pre-line">{p.testo}</p>
                 </div>
                 <GalleriaPost piccola immagini={p.immagini?.length ? p.immagini : [p.immagine_url]} />

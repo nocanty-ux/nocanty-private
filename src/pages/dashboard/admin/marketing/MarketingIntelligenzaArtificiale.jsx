@@ -8,6 +8,7 @@ import { useAggiunte } from '@/lib/aggiunte'
 import { formatQuando } from '@/lib/marketing'
 import SezioneIA from '@/components/admin/SezioneIA'
 import LogoSocial from '@/components/admin/LogoSocial'
+import ImmaginiIA from '@/components/admin/ImmaginiIA'
 
 // Impostazioni → Intelligenza artificiale (1.5.0)
 //  1. Connessione: chiave API (crediti) o abbonamento Claude (compito programmato), con «Verifica connessione».
@@ -78,7 +79,7 @@ export default function MarketingIntelligenzaArtificiale() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Intelligenza artificiale" subtitle="Come si collega l'IA, di cosa si occupa e cosa va avanti da solo anche senza IA." />
+      <PageHeader title="Intelligenza artificiale" subtitle="Come si collega l'IA, di cosa si occupa, da dove prende le immagini e cosa va avanti da solo anche senza IA." />
 
       {/* 1. Connessione */}
       <SezioneIA />
@@ -110,7 +111,10 @@ export default function MarketingIntelligenzaArtificiale() {
         </div>
       </div>
 
-      {/* 3. Cosa va in automatico anche senza IA */}
+      {/* 3. Immagini dei post (Graphic Designer) */}
+      <ImmaginiIA />
+
+      {/* 4. Cosa va in automatico anche senza IA */}
       <div className="card p-5">
         <h2 className="text-base font-semibold text-gray-900">Cosa va in automatico anche senza IA</h2>
         <p className="text-xs text-gray-500">Funziona sempre, in Automatico e in Manuale.</p>
