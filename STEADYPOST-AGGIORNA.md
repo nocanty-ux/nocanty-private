@@ -6,3 +6,6 @@
 - Database: i file nuovi di database/aggiornamenti/ si mettono in supabase/aggiornamenti-steadypost/ (con i segnaposto sostituiti). Al push su main li applica `.github/workflows/applica-sql.yml`, solo quelli aggiunti in quel commit, in ordine di nome.
 - Prima del push: `npm run build`, `python3 <pacchetto>/installatore/controlla-pannello.py --progetto .` e il controllo esbuild delle funzioni.
 - Escluse le funzioni mkt-pubblicita e mkt-whatsapp (non installate).
+
+## Correzioni fatte qui e non ancora nel pacchetto
+- 5/12/2026, mkt_giro(): la chiamata a mkt-pubblica-social non aveva timeout (5 secondi di default) e Allarmi segnava «Rotto» anche quando i post uscivano. Aggiunto `timeout_milliseconds := 120000`. Se un aggiornamento riscrive mkt_giro() senza questa correzione, va rimessa.
