@@ -4,24 +4,24 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, SearchInput, EmptyState } from '@/components/shared'
 import { Pencil, Check, X, Eye, EyeOff } from 'lucide-react'
 import { toast } from 'sonner'
+import { useLingueAttive, etichettaLunga, etichettaBreve } from '@/lib/lingue'
 
 async function fetchFrasi() {
     const { data, error } = await supabase
-        .from('frasi_motivazionali')
+        .from('mkt_frasi')
         .select('*')
         .order('giorno_anno', { ascending: true })
     if (error) throw error
     return data || []
 }
 
-const CATEGORIE = ['Tutte', 'Forza e dignità', 'Autonomia e rinascita', 'Chiarezza e decisione', 'Calma e consolazione']
-
 export default function AdminFrasi() {
     const queryClient = useQueryClient()
     const [search, setSearch] = useState('')
     const [filterCategoria, setFilterCategoria] = useState('Tutte')
     const [editingId, setEditingId] = useState(null)
-    const [editForm, setEditForm] = useState({ testo: '', categoria: '', testo_en: '', testo_fr: '', testo_ru: '' })
+    const [editForm, setEditForm] = useState({ testo: '', categoria: '', traduzioni: {} })
+    const altreLingue = useLingueAttive().slice(1)
 
     const { data: frasi = [], isLoading } = useQuery({
         queryKey: ['admin-frasi'],
@@ -37,20 +37,22 @@ export default function AdminFrasi() {
         return true
     })
 
+    // Le categorie sono quelle delle frasi caricate all'installazione (nessun elenco fisso)
     const categorieUniche = [...new Set(frasi.map(f => f.categoria).filter(Boolean))]
+    const CATEGORIE = ['Tutte', ...categorieUniche]
 
     const salvaFrase = useMutation({
         mutationFn: async (id) => {
             const { error } = await supabase
-                .from('frasi_motivazionali')
-                .update({ testo: editForm.testo.trim(), categoria: editForm.categoria.trim(), testo_en: editForm.testo_en.trim() || null, testo_fr: editForm.testo_fr.trim() || null, testo_ru: editForm.testo_ru.trim() || null })
+                .from('mkt_frasi')
+                .update({ testo: editForm.testo.trim(), categoria: editForm.categoria.trim(), traduzioni: Object.fromEntries(Object.entries(editForm.traduzioni || {}).map(([l, t]) => [l, String(t || '').trim()]).filter(([, t]) => t)) })
                 .eq('id', id)
             if (error) throw error
         },
         onSuccess: () => {
             toast.success('Frase aggiornata!')
             setEditingId(null)
-            queryClient.invalidateQueries(['admin-frasi'])
+            ['admin-frasi', 'mkt-frasi-da-approvare', 'admin-contatori'].forEach(k => queryClient.invalidateQueries({ queryKey: [k] }))
         },
         onError: () => toast.error('Errore nel salvataggio'),
     })
@@ -58,12 +60,12 @@ export default function AdminFrasi() {
     const toggleAttiva = useMutation({
         mutationFn: async ({ id, attiva }) => {
             const { error } = await supabase
-                .from('frasi_motivazionali')
+                .from('mkt_frasi')
                 .update({ attiva })
                 .eq('id', id)
             if (error) throw error
         },
-        onSuccess: () => queryClient.invalidateQueries(['admin-frasi']),
+        onSuccess: () => ['admin-frasi', 'mkt-frasi-da-approvare', 'admin-contatori'].forEach(k => queryClient.invalidateQueries({ queryKey: [k] })),
         onError: () => toast.error('Errore'),
     })
 
@@ -76,13 +78,13 @@ export default function AdminFrasi() {
         <div className="space-y-6">
             <PageHeader
                 title="Frasi del giorno"
-                subtitle={`${frasi.length} frasi · ${frasi.filter(f => f.attiva).length} attive`}
+                subtitle={`Le scrive l'IA di SteadyPost per tutto l'anno che viene, in tutte le lingue attive; il sito mostra solo quelle approvate (si approvano a blocchi di 25 in Da approvare). Qui le correggi o le spegni: dopo un anno l'IA riscrive quelle già uscite, mentre quelle che hai corretto o spento restano. ${frasi.length} frasi · ${frasi.filter(f => f.attiva).length} attive`}
             />
 
             {/* Frase di oggi */}
             {fraseOggi && (
-                <div className="card p-5" style={{ backgroundColor: '#fff5f2', borderColor: '#fec6b3' }}>
-                    <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#ac4f61' }}>
+                <div className="card p-5" style={{ backgroundColor: '#8345200d', borderColor: '#8345204d' }}>
+                    <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: '#834520' }}>
                         💬 Frase di oggi — Giorno {giornoAnno}
                     </p>
                     <p className="text-base font-medium text-gray-800 italic">"{fraseOggi.testo}"</p>
@@ -107,7 +109,7 @@ export default function AdminFrasi() {
             {isLoading ? (
                 <div className="card p-8 text-center text-gray-400">Caricamento...</div>
             ) : filtrate.length === 0 ? (
-                <div className="card"><EmptyState title="Nessuna frase trovata" /></div>
+                <div className="card"><EmptyState title="Nessuna frase trovata" description={frasi.length ? undefined : "L'IA comincia a scrivere le frasi dell'anno che viene entro un giorno dall'installazione."} /></div>
             ) : (
                 <div className="space-y-2">
                     {filtrate.map(f => (
@@ -117,13 +119,14 @@ export default function AdminFrasi() {
                                     <textarea rows={2} className="input text-sm resize-none w-full"
                                         value={editForm.testo}
                                         onChange={e => setEditForm(v => ({ ...v, testo: e.target.value }))} />
-                                    {[['testo_en', '🇬🇧 English'], ['testo_fr', '🇫🇷 Français'], ['testo_ru', '🇷🇺 Русский']].map(([k, l]) => (
+                                    {altreLingue.map(k => [k, etichettaLunga(k)]).map(([k, l]) => (
                                         <textarea key={k} rows={2} className="input text-sm resize-none w-full" placeholder={l}
-                                            value={editForm[k]} onChange={e => setEditForm(v => ({ ...v, [k]: e.target.value }))} />
+                                            value={editForm.traduzioni?.[k] || ''} onChange={e => setEditForm(v => ({ ...v, traduzioni: { ...v.traduzioni, [k]: e.target.value } }))} />
                                     ))}
                                     <div className="flex items-center gap-3">
                                         <select className="input text-sm w-auto" value={editForm.categoria}
                                             onChange={e => setEditForm(v => ({ ...v, categoria: e.target.value }))}>
+                                            {!editForm.categoria && <option value="">—</option>}
                                             {categorieUniche.map(c => <option key={c} value={c}>{c}</option>)}
                                         </select>
                                         <div className="flex gap-2 ml-auto">
@@ -145,10 +148,10 @@ export default function AdminFrasi() {
                                             {f.giorno_anno}
                                         </span>
                                         <div className="flex-1">
-                                            <p className="text-sm text-gray-800">{f.testo}</p>
-                                            {(f.testo_en || f.testo_fr || f.testo_ru) && <p className="mt-0.5 text-xs text-gray-400">{[f.testo_en && '🇬🇧', f.testo_fr && '🇫🇷', f.testo_ru && '🇷🇺'].filter(Boolean).join(' ')} tradotta</p>}
+                                            <p className="text-sm text-gray-800">{f.testo}{!f.approvata && f.attiva && <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">da approvare</span>}</p>
+                                            {Object.keys(f.traduzioni || {}).length > 0 && <p className="mt-0.5 text-xs text-gray-400">{Object.keys(f.traduzioni).map(etichettaBreve).join(' ')} tradotta</p>}
                                             <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded-full"
-                                                style={{ backgroundColor: '#fce7eb', color: '#ac4f61' }}>
+                                                style={{ backgroundColor: '#8345201a', color: '#834520' }}>
                                                 {f.categoria}
                                             </span>
                                         </div>
@@ -158,7 +161,7 @@ export default function AdminFrasi() {
                                             className="btn-ghost p-1.5" title={f.attiva ? 'Disattiva' : 'Attiva'}>
                                             {f.attiva ? <Eye className="w-4 h-4 text-gray-500" /> : <EyeOff className="w-4 h-4 text-gray-400" />}
                                         </button>
-                                        <button onClick={() => { setEditingId(f.id); setEditForm({ testo: f.testo, categoria: f.categoria || '', testo_en: f.testo_en || '', testo_fr: f.testo_fr || '', testo_ru: f.testo_ru || '' }) }}
+                                        <button onClick={() => { setEditingId(f.id); setEditForm({ testo: f.testo, categoria: f.categoria || '', traduzioni: f.traduzioni || {} }) }}
                                             className="btn-ghost p-1.5">
                                             <Pencil className="w-4 h-4" style={{ color: '#826fdc' }} />
                                         </button>

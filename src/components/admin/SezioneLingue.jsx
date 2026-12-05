@@ -13,7 +13,7 @@ export default function SezioneLingue() {
   useEffect(() => { setLista(attive) }, [attive.join(',')])
   const salva = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from('impostazioni_sito').upsert({ chiave: 'lingue_attive', valore: JSON.stringify(lista), aggiornato_il: new Date().toISOString() })
+      const { error } = await supabase.from('mkt_impostazioni').upsert({ chiave: 'lingue_attive', valore: JSON.stringify(lista), aggiornato_il: new Date().toISOString() })
       if (error) throw error
     },
     onSuccess: () => { toast.success('Lingue salvate'); qc.invalidateQueries({ queryKey: ['lingue-attive'] }) },

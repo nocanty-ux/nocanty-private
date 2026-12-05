@@ -5,43 +5,44 @@ import { toast } from 'sonner'
 import { Copy, ExternalLink, Check, X, Plus, MessageSquare, Pencil, Users, Link2, Search, Zap, AlertTriangle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
-import { usaPubblico } from '@/components/admin/SchedeMarketing'
+import { usePubblico } from '@/components/admin/SchedeMarketing'
 import { formatQuando } from '@/lib/marketing'
 import BadgePiattaforma, { coloreSocial } from '@/components/admin/BadgePiattaforma'
 import { PIATTAFORME, LINGUE_GRUPPI, STATI_GRUPPO, messaggioAmministratore } from '@/lib/gruppi'
+import { lp } from '@/lib/lingue'
 
 async function fetchGruppi() {
-  const { data, error } = await supabase.from('gruppi_community').select('*').order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('mkt_gruppi_community').select('*').order('created_at', { ascending: false })
   if (error) throw error
   return data || []
 }
 async function fetchPost() {
-  const { data, error } = await supabase.from('post_gruppi').select('*, gruppo:gruppi_community(nome, link, lingua, piattaforma, collegato, pubblico)')
+  const { data, error } = await supabase.from('mkt_post_gruppi').select('*, gruppo:mkt_gruppi_community(nome, link, lingua, piattaforma, collegato, pubblico)')
     .in('stato', ['da_approvare', 'da_pubblicare']).order('dal', { ascending: true })
   if (error) throw error
   return data || []
 }
 async function fetchIscrizioni() {
-  const { data, error } = await supabase.from('iscrizioni_origine').select('campagna').like('campagna', 'gruppo-%')
+  const { data, error } = await supabase.from('mkt_iscrizioni').select('campagna').like('campagna', 'gruppo-%')
   if (error) throw error
   return (data || []).reduce((o, r) => ({ ...o, [r.campagna]: (o[r.campagna] || 0) + 1 }), {})
 }
 
-const VUOTO = { stato: 'da_contattare', post_settimana: '', piattaforma: 'facebook', nome: '', link: '', lingua: 'it', luogo: '', iscritti: '', privacy: 'privato', regole: '', note: '' }
+const VUOTO = { stato: 'da_contattare', post_settimana: '', piattaforma: 'facebook', nome: '', link: '', lingua: lp(), luogo: '', iscritti: '', privacy: 'privato', regole: '', note: '' }
 
-/** Gruppi e community (Facebook, Telegram, WhatsApp…): Antonio partecipa con il suo profilo, l'IA scrive i post, lei li pubblica. */
+/** Gruppi e community (Facebook, Telegram, WhatsApp…): Antonio Nocera partecipa con il suo profilo, l'IA scrive i post, lo staff li pubblica. */
 export default function MarketingGruppi() {
   const qc = useQueryClient()
   const [scheda, setScheda] = useState('pubblicare')
   const [modulo, setModulo] = useState(null) // null | gruppo da modificare o nuovo
   const [messaggio, setMessaggio] = useState(null) // gruppo di cui mostrare il messaggio
-  const pubblico = usaPubblico()
-  const pro = pubblico === 'professionisti'
+  const pubblico = usePubblico()
+  const pro = pubblico === 'secondo'
   const { data: gruppiTutti = [] } = useQuery({ queryKey: ['mkt-gruppi'], queryFn: fetchGruppi })
   const { data: postTutti = [] } = useQuery({ queryKey: ['mkt-post-gruppi'], queryFn: fetchPost })
-  // Ogni pubblico ha i suoi gruppi: quelli delgli imprenditori e quelli del’Academy
-  const gruppi = gruppiTutti.filter(g => (g.pubblico || 'clienti') === pubblico)
-  const post = postTutti.filter(p => (p.gruppo?.pubblico || 'clienti') === pubblico)
+  // Ogni pubblico ha i suoi gruppi: quelli del pubblico Imprenditori e quelli del pubblico Academy
+  const gruppi = gruppiTutti.filter(g => (g.pubblico || 'principale') === pubblico)
+  const post = postTutti.filter(p => (p.gruppo?.pubblico || 'principale') === pubblico)
   const { data: iscritte = {} } = useQuery({ queryKey: ['mkt-gruppi-iscritte'], queryFn: fetchIscrizioni })
   const daPubblicare = post.filter(p => p.stato === 'da_pubblicare')
   const proposti = gruppi.filter(g => g.stato === 'proposto')
@@ -50,7 +51,7 @@ export default function MarketingGruppi() {
   const { data: pubblicati = {} } = useQuery({
     queryKey: ['mkt-gruppi-pubblicati'],
     queryFn: async () => {
-      const { data } = await supabase.from('post_gruppi').select('gruppo_id, pubblicato_il').eq('stato', 'pubblicato')
+      const { data } = await supabase.from('mkt_post_gruppi').select('gruppo_id, pubblicato_il').eq('stato', 'pubblicato')
       return (data || []).reduce((o, r) => { const x = o[r.gruppo_id] || { n: 0, ultimo: null }; x.n++; if (!x.ultimo || r.pubblicato_il > x.ultimo) x.ultimo = r.pubblicato_il; return { ...o, [r.gruppo_id]: x } }, {})
     },
   })
@@ -61,19 +62,19 @@ export default function MarketingGruppi() {
     mutationFn: async g => {
       const riga = { ...g, iscritti: g.iscritti === '' || g.iscritti == null ? null : Number(g.iscritti), post_settimana: g.post_settimana === '' || g.post_settimana == null ? null : Math.max(1, Math.min(21, Number(g.post_settimana))), aggiornato_il: new Date().toISOString() }
       const { id, created_at, codice, ...dati } = riga // eslint-disable-line no-unused-vars
-      const { error } = id ? await supabase.from('gruppi_community').update(dati).eq('id', id) : await supabase.from('gruppi_community').insert(dati)
+      const { error } = id ? await supabase.from('mkt_gruppi_community').update(dati).eq('id', id) : await supabase.from('mkt_gruppi_community').insert(dati)
       if (error) throw error
     },
     onSuccess: () => { toast.success('Gruppo salvato'); setModulo(null); aggiorna() },
     onError: e => toast.error(e.message),
   })
   const statoGruppo = useMutation({
-    mutationFn: async ({ id, stato }) => { const { error } = await supabase.from('gruppi_community').update({ stato, aggiornato_il: new Date().toISOString() }).eq('id', id); if (error) throw error },
+    mutationFn: async ({ id, stato }) => { const { error } = await supabase.from('mkt_gruppi_community').update({ stato, aggiornato_il: new Date().toISOString() }).eq('id', id); if (error) throw error },
     onSuccess: aggiorna, onError: e => toast.error(e.message),
   })
   const statoPost = useMutation({
     mutationFn: async ({ id, stato }) => {
-      const { error } = await supabase.from('post_gruppi').update({ stato, pubblicato_il: stato === 'pubblicato' ? new Date().toISOString() : null }).eq('id', id)
+      const { error } = await supabase.from('mkt_post_gruppi').update({ stato, pubblicato_il: stato === 'pubblicato' ? new Date().toISOString() : null }).eq('id', id)
       if (error) throw error
       return stato
     },
@@ -97,11 +98,11 @@ export default function MarketingGruppi() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={pro ? 'Gruppi del’Academy' : 'Gruppi e community'}
-        subtitle={pro ? "Gruppi LinkedIn, Facebook e Telegram su formazione e imprenditorialità. L'IA li cerca ogni venerdì e scrive i post; tu li approvi e li pubblichi con «Copia e apri»." : "Facebook, Telegram, WhatsApp e altri gruppi, nostri o di altri. L'IA scrive i post nella lingua di ogni gruppo e tu li approvi. Nei gruppi e canali Telegram collegati escono da soli; negli altri li pubblichi tu con «Copia e apri» (quei social non permettono di farlo con un programma)."}
+      <PageHeader title={pro ? 'Gruppi del pubblico Academy' : 'Gruppi e community'}
+        subtitle={pro ? "Gruppi LinkedIn, Facebook e Telegram dove si trova il pubblico Academy. L'IA li cerca ogni settimana e scrive i post; tu li approvi e li pubblichi con «Copia e apri»." : "Facebook, Telegram, WhatsApp e altri gruppi, nostri o di altri. L'IA scrive i post nella lingua di ogni gruppo e tu li approvi. Nei gruppi e canali Telegram collegati escono da soli; negli altri li pubblichi tu con «Copia e apri» (quei social non permettono di farlo con un programma)."}
         action={<div className="flex flex-wrap gap-2">
           <Link to="/dashboard/admin/marketing/collegamenti" className="btn-secondary text-sm inline-flex items-center gap-1.5"><Link2 className="w-4 h-4" />Collega nuovo gruppo</Link>
-          <button onClick={() => { setModulo({ ...VUOTO, pubblico, piattaforma: pro ? 'linkedin' : 'facebook' }); setScheda('gruppi') }} className="btn-primary text-sm inline-flex items-center gap-1.5"><Plus className="w-4 h-4" />Aggiungi gruppo</button>
+          <button onClick={() => { setModulo({ ...VUOTO, lingua: lp(), pubblico, piattaforma: pro ? 'linkedin' : 'facebook' }); setScheda('gruppi') }} className="btn-primary text-sm inline-flex items-center gap-1.5"><Plus className="w-4 h-4" />Aggiungi gruppo</button>
         </div>} />
 
       <div className="inline-flex gap-1 rounded-xl bg-gray-100 p-1">
@@ -114,10 +115,10 @@ export default function MarketingGruppi() {
       {scheda === 'pubblicare' && (
         <div className="space-y-3">
           {daApprovare > 0 && (
-            <Link to="/dashboard/admin/marketing/in-attesa" className="card p-4 flex items-center gap-3 hover:shadow-md transition-shadow">
-              <Users className="w-5 h-5" style={{ color: '#ac4f61' }} />
-              <span className="flex-1 text-sm text-gray-700">{daApprovare} post per i gruppi aspettano la tua approvazione in <strong>Contenuti → Da approvare</strong>.</span>
-              <span className="text-sm font-medium" style={{ color: '#ac4f61' }}>Apri →</span>
+            <Link to={pro ? '/dashboard/admin/marketing/secondo/in-attesa' : '/dashboard/admin/marketing/in-attesa'} className="card p-4 flex items-center gap-3 hover:shadow-md transition-shadow">
+              <Users className="w-5 h-5" style={{ color: '#834520' }} />
+              <span className="flex-1 text-sm text-gray-700">{daApprovare} post per i gruppi aspettano la tua approvazione in <strong>Da approvare</strong>.</span>
+              <span className="text-sm font-medium" style={{ color: '#834520' }}>Apri →</span>
             </Link>
           )}
           {daPubblicare.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Niente da pubblicare. I post arrivano quando esce un articolo e ci sono gruppi approvati.</div>}
@@ -153,7 +154,7 @@ export default function MarketingGruppi() {
             <p className="text-sm text-gray-600">Gruppi e canali Telegram dove i post escono da soli: post approvati, newsletter, nuovi articoli e una guida a settimana.</p>
             <Link to="/dashboard/admin/marketing/collegamenti" className="btn-primary text-sm inline-flex items-center gap-1.5"><Link2 className="w-4 h-4" />Collega nuovo gruppo</Link>
           </div>
-          {collegati.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Nessun gruppo collegato. Si collegano da Impostazioni marketing → Gruppi Telegram e altri.</div>}
+          {collegati.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Nessun gruppo collegato. Si collegano da Impostazioni → Gruppi Telegram.</div>}
           {collegati.length > 0 && (
             <div className="card overflow-x-auto">
               <table className="w-full text-sm">
@@ -179,17 +180,17 @@ export default function MarketingGruppi() {
               </table>
             </div>
           )}
-          <p className="text-xs text-gray-400">Le iscrizioni contano chi si è iscritta dopo aver cliccato un link di quel gruppo. Newsletter, articoli e guide inviati in automatico non compaiono tra i «post usciti».</p>
+          <p className="text-xs text-gray-400">Le iscrizioni contano chi si è iscritto dopo aver cliccato un link di quel gruppo. Newsletter, articoli e guide inviati in automatico non compaiono tra i «post usciti».</p>
         </div>
       )}
 
       {scheda === 'proposti' && (
         <div className="space-y-3">
           <div className="card p-4 flex gap-3 text-sm text-gray-700">
-            <Search className="w-5 h-5 shrink-0" style={{ color: '#ac4f61' }} />
-            <p>Ogni venerdì, insieme ai contenuti, l'IA cerca nuovi gruppi e canali <b>Telegram</b>, <b>Facebook</b>, WhatsApp e altri di aspiranti imprenditori, startup e piccole imprese, in Italia e nella Svizzera italiana. Li trovi qui: <b>Accetta</b> li sposta in Gruppi (da contattare), <b>Scarta</b> li toglie e non vengono più proposti. Se vuoi una ricerca subito, chiedila a Claude in chat.</p>
+            <Search className="w-5 h-5 shrink-0" style={{ color: '#834520' }} />
+            <p>Ogni settimana, insieme ai contenuti, l'IA cerca nuovi gruppi e canali <b>Telegram</b>, <b>Facebook</b>, WhatsApp e altri sui temi del pubblico {pro ? 'Academy' : 'Imprenditori'}, nelle lingue attive. Li trovi qui: <b>Accetta</b> li sposta in Gruppi (da contattare), <b>Scarta</b> li toglie e non vengono più proposti. Se vuoi una ricerca subito, chiedila all'IA.</p>
           </div>
-          {proposti.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Nessun gruppo nuovo da valutare. La prossima ricerca è lunedì.</div>}
+          {proposti.length === 0 && <div className="card p-6 text-center text-sm text-gray-500">Nessun gruppo nuovo da valutare. La prossima ricerca arriva con la preparazione settimanale dell'IA.</div>}
           {proposti.map(g => (
             <div key={g.id} className="card p-4 flex flex-wrap items-start gap-3" style={coloreSocial(g.piattaforma)}>
               <div className="flex-1 min-w-[240px]">

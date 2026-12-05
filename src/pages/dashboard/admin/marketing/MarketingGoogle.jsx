@@ -6,16 +6,20 @@ import { PageHeader } from '@/components/shared'
 import { Barre, Quote, Riquadro, giorniTra, giornoBreve } from '@/components/admin/Grafici'
 
 const SITO = 'https://www.nocanty.com'
-const PAESI = { ita: 'Italia', ukr: 'Ucraina', rus: 'Russia', rou: 'Romania', mda: 'Moldavia', alb: 'Albania', fra: 'Francia', gbr: 'Regno Unito', usa: 'Stati Uniti', deu: 'Germania', che: 'Svizzera', esp: 'Spagna', pol: 'Polonia', blr: 'Bielorussia', kaz: 'Kazakistan', bra: 'Brasile', mar: 'Marocco', nga: 'Nigeria', per: 'Perù', ecu: 'Ecuador', phl: 'Filippine', chn: 'Cina', ind: 'India', geo: 'Georgia', bel: 'Belgio', aut: 'Austria' }
+// Search Console dà il Paese con il codice a tre lettere: lo si converte in due lettere e il nome lo scrive il browser.
+// Elenco neutro dei Paesi più comuni; un codice che non c'è resta in maiuscolo.
+const A3 = Object.fromEntries(('aus:au,aut:at,bel:be,bgr:bg,bra:br,can:ca,che:ch,chn:cn,cyp:cy,cze:cz,deu:de,dnk:dk,egy:eg,esp:es,est:ee,fin:fi,fra:fr,gbr:gb,grc:gr,hrv:hr,hun:hu,idn:id,ind:in,irl:ie,isl:is,isr:il,ita:it,jpn:jp,kor:kr,ltu:lt,lux:lu,lva:lv,mex:mx,mlt:mt,nld:nl,nor:no,nzl:nz,pol:pl,prt:pt,rou:ro,svk:sk,svn:si,swe:se,tur:tr,usa:us,zaf:za,arg:ar,chl:cl,col:co,per:pe,are:ae,sau:sa,sgp:sg,tha:th,phl:ph,vnm:vn,mys:my,ukr:ua,srb:rs,bih:ba,alb:al,mkd:mk,mne:me,mda:md,mar:ma,tun:tn,dza:dz,nga:ng,ken:ke').split(',').map(x => x.split(':')))
+const nomiPaesi = (() => { try { return new Intl.DisplayNames(['it'], { type: 'region' }) } catch { return null } })()
+const nomePaese = c => { const a2 = A3[(c || '').toLowerCase()]; return (a2 && nomiPaesi?.of(a2.toUpperCase())) || (c || '').toUpperCase() }
 const DISPOSITIVI = { MOBILE: 'Telefono', DESKTOP: 'Computer', TABLET: 'Tablet' }
 const num = n => Math.round(n || 0).toLocaleString('it-IT')
 const pct = n => `${((n || 0) * 100).toLocaleString('it-IT', { maximumFractionDigits: 1 })}%`
-const COL = ['#4285F4', '#AC4F61', '#F9AB00', '#34A853', '#826FDC', '#E89066', '#9ca3af', '#C9C3C6']
+const COL = ['#4285F4', '#834520', '#F9AB00', '#34A853', '#826FDC', '#E89066', '#9ca3af', '#C9C3C6']
 const quota = (righe, nome, v) => righe.slice(0, 7).map((r, i) => ({ label: nome(r), valore: v(r), colore: COL[i % COL.length] }))
 const pagina = u => (u || '').replace(SITO, '') || '/'
 
 async function carica(giorni) {
-  const { data, error } = await supabase.functions.invoke('google-dati', { body: { giorni } })
+  const { data, error } = await supabase.functions.invoke('mkt-google-dati', { body: { giorni } })
   if (error) {
     // mostro il motivo vero che manda la funzione, non il messaggio generico
     let motivo = error.message
@@ -66,7 +70,7 @@ export default function MarketingGoogle() {
                 <Barre dati={perG(gsc.perGiorno, r => r.chiave[0], [['imp', r => r.impressioni]])} serie={[{ k: 'imp', label: 'Impressioni', colore: '#826FDC' }]} etichetta={et} altezza={170} />
               </Riquadro>
               <Riquadro titolo="Da quali paesi" sotto="Impressioni su Google">
-                {gsc.paesi.length ? <Quote voci={quota(gsc.paesi, r => PAESI[r.chiave[0]] || r.chiave[0].toUpperCase(), r => r.impressioni)} formato={num} /> : <Vuoto />}
+                {gsc.paesi.length ? <Quote voci={quota(gsc.paesi, r => nomePaese(r.chiave[0]), r => r.impressioni)} formato={num} /> : <Vuoto />}
               </Riquadro>
               <Riquadro titolo="Con quale dispositivo" sotto="Impressioni su Google">
                 {gsc.dispositivi.length ? <Quote voci={quota(gsc.dispositivi, r => DISPOSITIVI[r.chiave[0]] || r.chiave[0], r => r.impressioni)} formato={num} /> : <Vuoto />}
@@ -89,11 +93,11 @@ export default function MarketingGoogle() {
             : ga.errore ? <div className="card p-4 text-sm text-red-700">{ga.errore}</div> : <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Kpi icona={Activity} label="Visite" valore={num(ga.totale.sessioni)} nota="solo chi ha accettato le statistiche" />
-                <Kpi icona={Users} label="Persone" valore={num(ga.totale.utenti)} nota="visitatrici diverse" />
+                <Kpi icona={Users} label="Persone" valore={num(ga.totale.utenti)} nota="visitatori diversi" />
                 <Kpi icona={FileText} label="Pagine viste" valore={num(ga.totale.pagine)} />
                 <Kpi icona={TrendingUp} label="Coinvolgimento" valore={pct(ga.totale.coinvolgimento)} nota="visite in cui si è letto davvero" />
               </div>
-              {(() => { const sGa = [{ k: 'visite', label: 'Visite', colore: '#F9AB00' }, { k: 'persone', label: 'Persone', colore: '#AC4F61' }]; return (
+              {(() => { const sGa = [{ k: 'visite', label: 'Visite', colore: '#F9AB00' }, { k: 'persone', label: 'Persone', colore: '#834520' }]; return (
                 <Riquadro titolo="Visite e persone al giorno" legenda={sGa}>
                   <Barre dati={perG(ga.perGiorno, r => r.chiave[0].replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'), [['visite', r => r.valori[0]], ['persone', r => r.valori[1]]])} serie={sGa} etichetta={et} />
                 </Riquadro>) })()}
@@ -121,7 +125,7 @@ export default function MarketingGoogle() {
 function Kpi({ icona: Icona, label, valore, nota }) {
   return (
     <div className="card p-5">
-      <p className="text-sm text-gray-500 inline-flex items-center gap-2"><Icona className="w-4 h-4" style={{ color: '#ac4f61' }} />{label}</p>
+      <p className="text-sm text-gray-500 inline-flex items-center gap-2"><Icona className="w-4 h-4" style={{ color: '#834520' }} />{label}</p>
       <p className="mt-2 text-2xl font-bold text-gray-900">{valore}</p>
       {nota && <p className="text-xs text-gray-400 mt-0.5">{nota}</p>}
     </div>
@@ -146,13 +150,13 @@ function Tabella({ titolo, colonne, righe, vuoto = 'Nessun dato.' }) {
   )
 }
 
-const NOMI_CTA = { iscriviti: 'Iscriviti alla newsletter', guida: 'Scarica la guida', coaching: 'Presenta il tuo progetto', academy: 'Scopri l’Academy', contatti: 'Contatti' }
-const NOMI_POS = { home_hero: 'home, in alto', blog: 'blog', academy: 'pagina Academy' }
-// Il percorso delle visitatrici: dal clic sui pulsanti alla richiesta a un professionista
+const NOMI_CTA = { iscriviti: 'Iscriviti alla newsletter', guida: 'Scarica la guida', richiesta: 'Presenta la tua idea', pubblico_2: 'Scopri il pubblico Academy', contatti: 'Contatti' }
+const NOMI_POS = { home_hero: 'home, in alto', blog: 'blog', pubblico_2: 'pagina Academy' }
+// Il percorso dei visitatori: dal clic sui pulsanti all'iscrizione
 function Percorso({ a, cta }) {
   // Azioni che il sito Nocanty segnala ad Analytics (solo quelle presenti)
   const passi = [
-    ['Clic sui pulsanti principali', a.cta_click], ['Moduli inviati (newsletter, guide, contatti)', a.generate_lead], ['Iscrizioni all’area riservata', a.sign_up],
+    ['Clic sui pulsanti principali', a.cta_click], ['Moduli inviati (newsletter, guide, contatti)', a.generate_lead], ['Iscrizioni al prodotto', a.sign_up], ['Acquisti', a.purchase],
   ].filter(([, v]) => v).map(([l, v]) => [l, { persone: v.persone || 0, volte: v.volte || 0 }])
   const max = Math.max(1, ...passi.map(([, v]) => v.persone || v.volte))
   return (
@@ -162,7 +166,7 @@ function Percorso({ a, cta }) {
           {passi.map(([l, v]) => (
             <div key={l}>
               <div className="mb-1 flex justify-between text-sm"><span className="text-gray-700">{l}</span><span className="font-medium text-gray-900">{num(v.persone || v.volte)}</span></div>
-              <div className="h-2.5 rounded-full bg-gray-100"><div className="h-2.5 rounded-full" style={{ width: `${((v.persone || v.volte) / max) * 100}%`, background: '#AC4F61' }} /></div>
+              <div className="h-2.5 rounded-full bg-gray-100"><div className="h-2.5 rounded-full" style={{ width: `${((v.persone || v.volte) / max) * 100}%`, background: '#834520' }} /></div>
             </div>
           ))}
         </div>
@@ -184,7 +188,7 @@ function DaCollegare() {
       <div className="card p-6 space-y-3 max-w-2xl">
         <p className="font-semibold text-gray-900 inline-flex items-center gap-2"><Settings2 className="w-4 h-4" />Da collegare</p>
         <p className="text-sm text-gray-600">Quando Search Console e Google Analytics sono collegati, qui vedi cosa cercano le persone su Google, in che posizione compare il sito, quante visite arrivano e da dove.</p>
-        <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium" style={{ color: '#ac4f61' }}>Apri Search Console <ExternalLink className="w-3.5 h-3.5" /></a>
+        <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium" style={{ color: '#834520' }}>Apri Search Console <ExternalLink className="w-3.5 h-3.5" /></a>
       </div>
     </div>
   )

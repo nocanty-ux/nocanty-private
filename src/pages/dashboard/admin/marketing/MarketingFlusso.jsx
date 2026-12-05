@@ -3,6 +3,7 @@ import { Bot, PenLine, CheckCircle2, RefreshCw, FileText, Mail, Zap, Send, Users
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { CANALI } from '@/lib/marketing'
+import { lp } from '@/lib/lingue'
 
 /**
  * Console marketing → scheda «Flusso e salute»: lo schema della macchina con lo stato di ogni pezzo adesso
@@ -16,27 +17,27 @@ export const STATO = {
 }
 const ORA = () => Date.now()
 const min = n => n * 60e3
-const lunediRoma = (d = new Date()) => { const r = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Rome' })); r.setHours(0, 0, 0, 0); r.setDate(r.getDate() - ((r.getDay() + 6) % 7)); return r }
+const lunediLocale = (d = new Date()) => { const r = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Zurich' })); r.setHours(0, 0, 0, 0); r.setDate(r.getDate() - ((r.getDay() + 6) % 7)); return r }
 const nel = (iso, da, a) => iso && new Date(iso) >= da && new Date(iso) < a
 
 export async function fetchTutto() {
-  const da = new Date(lunediRoma().getTime() - 7 * 7 * 864e5).toISOString()
-  const q = (t, c) => supabase.from(t).select(c).gte('created_at', da)
+  const da = new Date(lunediLocale().getTime() - 7 * 7 * 864e5).toISOString()
+  const q = (t, c) => supabase.from('mkt_' + t).select(c).gte('created_at', da)
   const [art, post, camp, pg, gru, canali, cont, rich, auto, numeri, imp] = await Promise.all([
     q('articoli_blog', 'id, gruppo_id, lingua, stato, fonte, created_at, programmato_il, pubblicato_il'),
     q('post_social', 'id, canale, stato, fonte, created_at, programmato_il, pubblicato_il, errore'),
     q('campagne_email', 'id, stato, fonte, created_at, programmata_il, inviata_il, errore'),
-    q('post_gruppi', 'id, stato, fonte, created_at, dal, pubblicato_il, errore, gruppo:gruppi_community(collegato, piattaforma)'),
-    supabase.from('gruppi_community').select('id, piattaforma, stato, collegato, ultimo_errore'),
-    supabase.from('canali_social').select('canale, collegato, ultimo_errore'),
-    q('contatti_email', 'id, created_at, newsletter'),
-    supabase.from('richieste_guide').select('id, created_at, email_inviata').gte('created_at', da),
-    supabase.from('email_automatiche').select('evento, attiva'),
-    supabase.rpc('marketing_numeri_settimane', { p_settimane: 8 }),
-    supabase.from('impostazioni_sito').select('valore').eq('chiave', 'marketing_ia').maybeSingle(),
+    q('post_gruppi', 'id, stato, fonte, created_at, dal, pubblicato_il, errore, gruppo:mkt_gruppi_community(collegato, piattaforma)'),
+    supabase.from('mkt_gruppi_community').select('id, piattaforma, stato, collegato, ultimo_errore'),
+    supabase.from('mkt_canali_social').select('canale, collegato, ultimo_errore').eq('pubblico', 'principale'),
+    q('contatti', 'id, created_at, newsletter'),
+    supabase.from('mkt_richieste_guide').select('id, created_at, email_inviata').gte('created_at', da),
+    supabase.from('mkt_email_automatiche').select('evento, attiva'),
+    supabase.rpc('mkt_numeri_settimane', { p_settimane: 8 }),
+    supabase.from('mkt_impostazioni').select('valore').eq('chiave', 'marketing_ia').maybeSingle(),
   ])
   let google = null
-  try { const { data } = await supabase.functions.invoke('google-dati', { body: { giorni: 28 } }); google = data || null } catch { google = null }
+  try { const { data } = await supabase.functions.invoke('mkt-google-dati', { body: { giorni: 28 } }); google = data || null } catch { google = null }
   let ia = false
   try { ia = !!JSON.parse(imp.data?.valore || '{}').attivo } catch { /* predefinito */ }
   return { art: art.data || [], post: post.data || [], camp: camp.data || [], pg: pg.data || [], gru: gru.data || [], canali: canali.data || [],
@@ -44,10 +45,12 @@ export async function fetchTutto() {
 }
 
 export function statoAdesso(d) {
-  const ora = ORA(), lun = lunediRoma(), lunMs = lun.getTime()
+  const ora = ORA()
+  // Il compito settimanale dell'IA gira una volta a settimana (giorno scelto all'installazione): si guardano gli ultimi 8 giorni
   const creatiIa = [...d.art.filter(a => a.fonte === 'claude'), ...d.post.filter(p => p.fonte === 'claude'), ...d.camp.filter(c => c.fonte === 'claude'), ...d.pg.filter(p => p.fonte === 'claude')]
-    .filter(x => new Date(x.created_at).getTime() >= lunMs)
-  const passatoLunedi = ora > lunMs + 9 * 3600e3
+    .filter(x => new Date(x.created_at).getTime() >= ora - 8 * 864e5)
+  const tuttiCreati = [...d.art, ...d.post, ...d.camp, ...d.pg].map(x => new Date(x.created_at).getTime())
+  const avviato = tuttiCreati.length && Math.min(...tuttiCreati) < ora - 8 * 864e5
   const daApprovare = [...d.art.filter(a => a.stato === 'da_approvare').map(a => a.programmato_il), ...d.post.filter(p => p.stato === 'da_approvare').map(p => p.programmato_il),
     ...d.camp.filter(c => c.stato === 'da_approvare').map(c => c.programmata_il), ...d.pg.filter(p => p.stato === 'da_approvare').map(p => p.dal)]
   const inRitardo = daApprovare.filter(t => t && new Date(t).getTime() < ora).length
@@ -59,11 +62,11 @@ export function statoAdesso(d) {
   const sett = x => new Date(x).getTime() >= ora - 7 * 864e5
   const tg = d.gru.filter(g => g.collegato)
   const s = {}
-  s.lunedi = creatiIa.length ? ['ok', `${creatiIa.length} contenuti creati questa settimana`] : passatoLunedi ? ['fermo', 'Questa settimana non ha creato niente'] : ['ok', 'Parte lunedì alle 6:37']
-  s.tu = ['ok', d.ia ? "Decide l'IA giorni e orari" : 'Decidi tu, con il calendario']
+  s.lunedi = !d.ia ? ['spento', "Manuale: l'IA non prepara niente"] : creatiIa.length ? ['ok', `${creatiIa.length} contenuti creati negli ultimi 8 giorni`] : avviato ? ['fermo', 'Negli ultimi 8 giorni non ha creato niente'] : ['ok', 'Parte venerdì alle 9:00']
+  s.tu = ['ok', d.ia ? "Automatico: decide l'IA" : 'Manuale: fai tutto tu']
   s.approva = inRitardo ? ['attenzione', `${inRitardo} con l'orario già passato`] : daApprovare.length ? ['ok', `${daApprovare.length} da approvare, in tempo`] : ['ok', 'Niente in attesa']
   s.giro = bloccati ? ['fermo', `${bloccati} contenuti dovevano già uscire`] : ['ok', 'Ogni 10 minuti, nessun ritardo']
-  const usciti = d.art.filter(a => a.stato === 'pubblicato' && a.lingua === 'it' && sett(a.pubblicato_il)).length
+  const usciti = d.art.filter(a => a.stato === 'pubblicato' && a.lingua === lp() && sett(a.pubblicato_il)).length
   s.blog = ['ok', `${usciti} articoli negli ultimi 7 giorni`]
   for (const k of Object.keys(CANALI)) {
     const c = d.canali.find(x => x.canale === k)
@@ -99,18 +102,18 @@ export function statoAdesso(d) {
 }
 
 export function settimane(d) {
-  const lun = lunediRoma(), righe = []
+  const lun = lunediLocale(), righe = []
   const tutti = [...d.art, ...d.post, ...d.camp, ...d.pg].map(x => new Date(x.created_at).getTime())
   const inizio = tutti.length ? Math.min(...tutti) : Infinity  // prima di questa data la macchina non c'era ancora
   for (let i = 0; i < 520; i++) {
     const da = new Date(lun.getTime() - i * 7 * 864e5), a = new Date(da.getTime() + 7 * 864e5)
     if (i > 0 && a.getTime() <= inizio) break  // le settimane prima dell'avvio non si mostrano
-    const creati = d.art.filter(x => x.lingua === 'it' && nel(x.created_at, da, a)).length + d.post.filter(x => nel(x.created_at, da, a)).length
+    const creati = d.art.filter(x => x.lingua === lp() && nel(x.created_at, da, a)).length + d.post.filter(x => nel(x.created_at, da, a)).length
       + d.camp.filter(x => nel(x.created_at, da, a)).length + d.pg.filter(x => nel(x.created_at, da, a)).length
-    const usciti = d.art.filter(x => x.lingua === 'it' && x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length + d.post.filter(x => x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length
+    const usciti = d.art.filter(x => x.lingua === lp() && x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length + d.post.filter(x => x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length
       + d.camp.filter(x => x.stato === 'inviata' && nel(x.inviata_il, da, a)).length + d.pg.filter(x => x.stato === 'pubblicato' && nel(x.pubblicato_il, da, a)).length
     const errori = d.post.filter(x => x.stato === 'errore' && nel(x.programmato_il, da, a)).length + d.pg.filter(x => x.errore && nel(x.dal, da, a)).length + d.camp.filter(x => x.errore && nel(x.programmata_il, da, a)).length
-    const scaduti = [...d.art.filter(x => x.lingua === 'it' && x.stato === 'da_approvare').map(x => x.programmato_il), ...d.post.filter(x => x.stato === 'da_approvare').map(x => x.programmato_il),
+    const scaduti = [...d.art.filter(x => x.lingua === lp() && x.stato === 'da_approvare').map(x => x.programmato_il), ...d.post.filter(x => x.stato === 'da_approvare').map(x => x.programmato_il),
       ...d.camp.filter(x => x.stato === 'da_approvare').map(x => x.programmata_il)].filter(t => nel(t, da, a) && new Date(t) < new Date()).length
     const n = d.numeri.find(x => x.settimana === da.toLocaleDateString('sv-SE')) || {}
     const passata = i > 0
@@ -161,10 +164,10 @@ export default function MarketingFlusso({ incorporato = false }) { // eslint-dis
 
       <div className="card p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">1 · Chi crea</p>
-        <div className="grid gap-3 sm:grid-cols-2"><Nodo icona={Bot} nome="Compito del venerdì (IA)" s={s.lunedi} /><Nodo icona={PenLine} nome="Giorni e orari" s={s.tu} /></div>
+        <div className="grid gap-3 sm:grid-cols-2"><Nodo icona={Bot} nome="Compito settimanale (IA)" s={s.lunedi} /><Nodo icona={PenLine} nome="Giorni e orari" s={s.tu} /></div>
         <Freccia />
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">2 · Chi approva</p>
-        <Nodo icona={CheckCircle2} nome="Tu, uno a uno (Contenuti → Da approvare)" s={s.approva} />
+        <Nodo icona={CheckCircle2} nome="Tu, uno a uno (Da approvare)" s={s.approva} />
         <Freccia />
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">3 · Chi pubblica</p>
         <Nodo icona={RefreshCw} nome="Giro automatico (ogni 10 minuti)" s={s.giro} />
@@ -184,7 +187,7 @@ export default function MarketingFlusso({ incorporato = false }) { // eslint-dis
         <Freccia />
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">6 · Come si misura</p>
         <Nodo icona={BarChart3} nome="Visite, iscrizioni e Google" s={s.misura} />
-        <p className="mt-3 text-center text-xs text-gray-400">↻ ogni venerdì l'IA rilegge questi numeri e corregge il piano della settimana</p>
+        <p className="mt-3 text-center text-xs text-gray-400">↻ ogni settimana l'IA rilegge questi numeri e corregge il piano</p>
       </div>
 
       <div className="card p-5 overflow-x-auto">

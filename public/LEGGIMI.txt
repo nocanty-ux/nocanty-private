@@ -1,0 +1,1 @@
+Metti qui il logo del cliente come logo.png e, se usato, la foto del portavoce come volto.jpg.

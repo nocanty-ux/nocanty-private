@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { perCampo, daCampo, fusoDiverso, etichettaFuso } from '@/lib/fuso'
 import ScegliFotoUnsplash from '@/components/ScegliFotoUnsplash'
 import { useNavigate, useParams, Link, useSearchParams } from 'react-router-dom'
 import {
@@ -25,16 +26,17 @@ import DOMPurify from 'dompurify'
 import { STATI_MKT, LINGUE_CONTENUTI } from '@/lib/marketing'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
-import { useLingueAttive } from '@/lib/lingue'
+import { useLingueAttive, lp } from '@/lib/lingue'
+import { useAggiunte } from '@/lib/aggiunte'
 
 /**
  * AdminBlogEditor — editor articolo (nuovo o modifica).
  * Path: src/pages/dashboard/admin/AdminBlogEditor.jsx
  * Rotte: /dashboard/admin/blog/nuovo  e  /dashboard/admin/blog/:id
  *
- * Upload immagini: bucket Supabase Storage `blog-images` (deve esistere).
- *  - Copertine: prefisso `copertine/`
- *  - Immagini inline nel contenuto: prefisso `inline/`
+ * Upload immagini: cartella `mkt_risorse` dello storage del modulo (la crea base.sql).
+ *  - Copertine: prefisso `blog/copertine/`
+ *  - Immagini inline nel contenuto: prefisso `blog/inline/`
  */
 export default function AdminBlogEditor() {
     const lingueAttive = useLingueAttive()
@@ -55,11 +57,14 @@ export default function AdminBlogEditor() {
     const [autoreNome, setAutoreNome] = useState('')
     const [autoreAvatarUrl, setAutoreAvatarUrl] = useState('')
     const [stato, setStato] = useState('bozza')
-    const [lingua, setLinguaArt] = useState('it')
+    const [lingua, setLinguaArt] = useState(lp())
     const [cerca] = useSearchParams()
-    const [pubblico, setPubblico] = useState(cerca.get('pubblico') === 'professionisti' ? 'professionisti' : 'clienti')
+    const [pubblico, setPubblico] = useState(cerca.get('pubblico') === 'secondo' ? 'secondo' : 'principale')
     const [versioni, setVersioni] = useState([])
-    // datetime-local vuole «YYYY-MM-DDTHH:mm» in ora locale
+    const conSecondo = (useAggiunte() || []).includes('secondo_pubblico')
+    // Lista degli articoli del pubblico dell'articolo (il secondo pubblico ha la sua)
+    const lista = pubblico === 'secondo' ? '/dashboard/admin/marketing/secondo/blog' : '/dashboard/admin/blog'
+    // datetime-local vuole «YYYY-MM-DDTHH:mm»: qui è l'ora del cliente (Europe/Zurich), non quella del computer
     const [uscita, setUscita] = useState('')
 
     // UI state
@@ -84,7 +89,7 @@ export default function AdminBlogEditor() {
         }
         ; (async () => {
             const { data, error } = await supabase
-                .from('articoli_blog')
+                .from('mkt_articoli_blog')
                 .select('*')
                 .eq('id', id)
                 .single()
@@ -103,20 +108,24 @@ export default function AdminBlogEditor() {
             setAutoreNome(data.autore_nome || '')
             setAutoreAvatarUrl(data.autore_avatar_url || '')
             setStato(data.stato || 'bozza')
-            setLinguaArt(data.lingua || 'it')
-            setPubblico(data.pubblico || 'clienti')
+            setLinguaArt(data.lingua || lp())
+            setPubblico(data.pubblico || 'principale')
             if (data.programmato_il) {
-                const d = new Date(data.programmato_il)
-                setUscita(new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16))
+                setUscita(perCampo(data.programmato_il))
             }
             if (data.gruppo_id) {
-                const { data: v } = await supabase.from('articoli_blog').select('id, lingua, stato')
+                const { data: v } = await supabase.from('mkt_articoli_blog').select('id, lingua, stato')
                     .eq('gruppo_id', data.gruppo_id).neq('id', data.id)
                 setVersioni(v || [])
             }
             setLoading(false)
         })()
     }, [id, isNew, profile])
+
+    // Articolo nuovo: le lingue attive arrivano dopo il primo render; se quella scelta non è attiva si usa la principale
+    useEffect(() => {
+        if (isNew && !lingueAttive.includes(lingua)) setLinguaArt(lingueAttive[0])
+    }, [isNew, lingueAttive.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         if (!slugManuale) {
@@ -149,7 +158,7 @@ export default function AdminBlogEditor() {
         const path = `${prefisso}/${Date.now()}-${nomeBase}.${ext}`
 
         const { error: uploadError } = await supabase.storage
-            .from('blog-images')
+            .from('mkt_risorse')
             .upload(path, file, {
                 cacheControl: '3600',
                 upsert: false,
@@ -164,7 +173,7 @@ export default function AdminBlogEditor() {
         }
 
         const { data: { publicUrl } } = supabase.storage
-            .from('blog-images')
+            .from('mkt_risorse')
             .getPublicUrl(path)
 
         return publicUrl
@@ -174,7 +183,7 @@ export default function AdminBlogEditor() {
         const file = e.target.files?.[0]
         if (!file) return
         setUploadCopertina(true)
-        const url = await uploadImmagine(file, 'copertine')
+        const url = await uploadImmagine(file, 'blog/copertine')
         setUploadCopertina(false)
         if (url) {
             setCopertinaUrl(url)
@@ -188,7 +197,7 @@ export default function AdminBlogEditor() {
         const file = e.target.files?.[0]
         if (!file) return
         setUploadInline(true)
-        const url = await uploadImmagine(file, 'inline')
+        const url = await uploadImmagine(file, 'blog/inline')
         setUploadInline(false)
         if (url) {
             // Inserisci <img> al cursore
@@ -216,21 +225,18 @@ export default function AdminBlogEditor() {
             setFeedback({ type: 'error', message: 'Il titolo è obbligatorio.' })
             return
         }
-        if (!slug.trim()) {
-            setFeedback({ type: 'error', message: 'Lo slug è obbligatorio.' })
-            return
-        }
+        // Slug vuoto (per esempio titolo in cirillico, arabo o cinese): lo crea il database dall'id dell'articolo
 
         setSalvataggio(true)
         setFeedback(null)
 
         // «Pubblica» con una data futura = programmato: esce da solo a quell'ora
-        const dataUscita = uscita ? new Date(uscita) : null
+        const dataUscita = uscita ? new Date(daCampo(uscita)) : null
         let statoFinale = nuovoStato || stato
         if (statoFinale === 'pubblicato' && dataUscita && dataUscita > new Date() && stato !== 'pubblicato') statoFinale = 'programmato'
         const articolo = {
             titolo: titolo.trim(),
-            slug: slug.trim(),
+            slug: generaSlug(slug),
             estratto: estratto.trim() || null,
             contenuto: contenuto.trim() || null,
             copertina_url: copertinaUrl.trim() || null,
@@ -255,7 +261,7 @@ export default function AdminBlogEditor() {
         }
 
         const { data, error } = await supabase
-            .from('articoli_blog')
+            .from('mkt_articoli_blog')
             .upsert(articolo)
             .select()
             .single()
@@ -286,14 +292,14 @@ export default function AdminBlogEditor() {
     async function elimina() {
         if (!window.confirm(`Eliminare definitivamente "${titolo}"?`)) return
         const { error } = await supabase
-            .from('articoli_blog')
+            .from('mkt_articoli_blog')
             .delete()
             .eq('id', id)
         if (error) {
             setFeedback({ type: 'error', message: error.message })
             return
         }
-        navigate('/dashboard/admin/blog')
+        navigate(lista)
     }
 
     // Toolbar HTML
@@ -341,7 +347,7 @@ export default function AdminBlogEditor() {
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
                     <Link
-                        to="/dashboard/admin/blog"
+                        to={lista}
                         className="btn-ghost"
                         title="Torna alla lista"
                     >
@@ -355,7 +361,7 @@ export default function AdminBlogEditor() {
                                 {versioni.length > 0 && (
                                     <span className="ml-2">Altre lingue:{' '}
                                         {versioni.map(v => (
-                                            <Link key={v.id} to={`/dashboard/admin/blog/${v.id}`} className="ml-1 underline" style={{ color: '#ac4f61' }}>{LINGUE_CONTENUTI[v.lingua]}</Link>
+                                            <Link key={v.id} to={`/dashboard/admin/blog/${v.id}`} className="ml-1 underline" style={{ color: '#834520' }}>{LINGUE_CONTENUTI[v.lingua]}</Link>
                                         ))}
                                     </span>
                                 )}
@@ -367,7 +373,7 @@ export default function AdminBlogEditor() {
                 <div className="flex flex-wrap items-center gap-2">
                     {!isNew && stato === 'pubblicato' && slug && (
                         <a
-                            href={`/blog/${slug}`}
+                            href={`https://www.nocanty.com${lingua === lp() ? '' : '/' + lingua}/blog/${slug}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn-secondary"
@@ -408,7 +414,7 @@ export default function AdminBlogEditor() {
                         ) : (
                             <Send size={15} className="mr-1.5" />
                         )}
-                        {uscita && new Date(uscita) > new Date() && stato !== 'pubblicato' ? 'Approva e programma' : 'Pubblica ora'}
+                        {uscita && new Date(daCampo(uscita)) > new Date() && stato !== 'pubblicato' ? 'Approva e programma' : 'Pubblica ora'}
                     </button>
                     {!isNew && (
                         <button
@@ -470,7 +476,7 @@ export default function AdminBlogEditor() {
                                     type="text"
                                     value={titolo}
                                     onChange={(e) => setTitolo(e.target.value)}
-                                    placeholder="Es. Il mercato viene prima dell'idea"
+                                    placeholder="Es. Come capire se la tua idea ha un mercato"
                                     className="input mt-2 text-lg"
                                 />
                             </div>
@@ -505,7 +511,7 @@ export default function AdminBlogEditor() {
                                 {/* Toolbar */}
                                 <div
                                     className="mt-2 flex flex-wrap items-center gap-1 rounded-t-md border border-b-0 bg-gray-50 p-2"
-                                    style={{ borderColor: '#fec6b3' }}
+                                    style={{ borderColor: '#8345204d' }}
                                 >
                                     <ToolbarBtn
                                         title="Titolo H2"
@@ -578,7 +584,7 @@ export default function AdminBlogEditor() {
                                     value={contenuto}
                                     onChange={(e) => setContenuto(e.target.value)}
                                     rows={20}
-                                    placeholder={`Scrivi qui il contenuto in HTML.\n\nEsempio:\n<p>Prima di spendere un franco, chiediti chi ha davvero il problema...</p>\n<h2>1. Il mercato ricco</h2>\n<p>Chi spende già per risolverlo?</p>`}
+                                    placeholder={`Scrivi qui il contenuto in HTML.\n\nEsempio:\n<p>Primo paragrafo...</p>\n<h2>Un sottotitolo</h2>\n<p>Testo...</p>`}
                                     className="input rounded-t-none font-mono text-sm leading-relaxed"
                                     style={{ minHeight: 480 }}
                                 />
@@ -607,6 +613,7 @@ export default function AdminBlogEditor() {
                             <label className="block text-xs font-medium uppercase tracking-wider text-gray-600">Data e ora di uscita</label>
                             <p className="mt-1 text-xs text-gray-500">Vuoto = esce quando premi «Pubblica ora».</p>
                             <input type="datetime-local" className="input mt-2 text-sm" value={uscita} onChange={e => setUscita(e.target.value)} />
+                            {fusoDiverso && <p className="mt-1 text-[11px] text-gray-400">{etichettaFuso}</p>}
                         </div>
                     </div>
                     {/* Slug */}
@@ -624,7 +631,7 @@ export default function AdminBlogEditor() {
                                 setSlug(e.target.value)
                                 setSlugManuale(true)
                             }}
-                            placeholder="il-mercato-viene-prima"
+                            placeholder="titolo-dell-articolo"
                             className="input mt-3 font-mono text-sm"
                         />
                         {slug && (
@@ -719,14 +726,14 @@ export default function AdminBlogEditor() {
                         </p>
                     </div>
 
-                    {/* Pubblico */}
-                    <div className="card p-5">
+                    {/* Pubblico (solo con l'aggiunta «secondo pubblico») */}
+                    {(conSecondo || pubblico === 'secondo') && <div className="card p-5">
                         <label className="block text-xs font-medium uppercase tracking-wider text-gray-600">Per chi è</label>
                         <select value={pubblico} onChange={e => setPubblico(e.target.value)} className="input mt-2 text-sm">
-                            <option value="clienti">Imprenditori (donne che si separano)</option>
-                            <option value="professionisti">Academy</option>
+                            <option value="principale">Imprenditori</option>
+                            <option value="secondo">Academy</option>
                         </select>
-                    </div>
+                    </div>}
 
                     {/* Autore */}
                     <div className="card p-5">

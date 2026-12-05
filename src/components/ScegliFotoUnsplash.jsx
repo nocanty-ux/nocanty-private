@@ -17,22 +17,22 @@ export default function ScegliFotoUnsplash({ articoloId, postIds, suggerimento =
     e?.preventDefault()
     if (!q.trim()) return
     setCarico(true)
-    const { data, error } = await supabase.functions.invoke('foto-copertina', { body: { azione: 'cerca', q } })
+    const { data, error } = await supabase.functions.invoke('mkt-foto-copertina', { body: { azione: 'cerca', q } })
     setCarico(false)
     if (error || data?.errore) return toast.error(data?.errore || 'Ricerca non riuscita')
     setFoto(data.foto || [])
-    if (!data.foto?.length) toast('Nessuna foto: prova parole in inglese (es. "woman documents")')
+    if (!data.foto?.length) toast('Nessuna foto: prova parole in inglese (es. "office desk")')
   }
 
   async function scegli(f) {
     setScelgo(f.id)
     if (postIds?.length) {
-      const { data, error } = await supabase.functions.invoke('foto-copertina', { body: { azione: 'scegli_post', post_ids: postIds, foto: f } })
+      const { data, error } = await supabase.functions.invoke('mkt-foto-copertina', { body: { azione: 'scegli_post', post_ids: postIds, foto: f } })
       if (error || data?.errore) { setScelgo(null); return toast.error(data?.errore || 'Non riuscito') }
       onScelta?.(f); toast.success('Foto cambiata in tutte le lingue del post'); onChiudi(); return
     }
     if (articoloId) {
-      const { data, error } = await supabase.functions.invoke('foto-copertina', { body: { azione: 'scegli', articolo_id: articoloId, foto: f } })
+      const { data, error } = await supabase.functions.invoke('mkt-foto-copertina', { body: { azione: 'scegli', articolo_id: articoloId, foto: f } })
       if (error || data?.errore) { setScelgo(null); return toast.error(data?.errore || 'Non riuscito') }
     }
     onScelta({ url: f.url, credito: f.autore, credito_url: f.autore_url })
@@ -49,7 +49,7 @@ export default function ScegliFotoUnsplash({ articoloId, postIds, suggerimento =
           <button onClick={onChiudi} className="p-1.5 rounded-md hover:bg-gray-100"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={cerca} className="flex gap-2 px-5 py-3">
-          <input className="input text-sm flex-1" value={q} onChange={e => setQ(e.target.value)} placeholder='Parole in inglese, es. "woman lawyer office"' autoFocus />
+          <input className="input text-sm flex-1" value={q} onChange={e => setQ(e.target.value)} placeholder='Parole in inglese, es. "people working together"' autoFocus />
           <button className="btn-primary text-sm inline-flex items-center gap-1.5" disabled={carico}>{carico ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}Cerca</button>
         </form>
         <div className="flex-1 overflow-y-auto px-5 pb-5 grid grid-cols-2 sm:grid-cols-3 gap-3">

@@ -62,7 +62,7 @@ export default function OrganigrammaFlusso() {
 
       <svg viewBox="0 0 1000 730" className="w-full" role="img" aria-label="Organigramma della macchina marketing con lo stato di ogni pezzo">
         <defs><marker id="fr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeLinecap="round" /></marker></defs>
-        <Box x={230} y={10} w={260} titolo="Compito del venerdì (IA)" s={s.lunedi} />
+        <Box x={230} y={10} w={260} titolo="Compito settimanale (IA)" s={s.lunedi} />
         <Box x={510} y={10} w={260} titolo="Giorni e orari" s={s.tu} />
         <Linea d="M360 66 V86 H500 V104" /><Linea d="M640 66 V86 H500" freccia={false} />
         <Box x={330} y={106} w={340} titolo="Approvi tu, uno a uno" s={s.approva} />
@@ -78,7 +78,7 @@ export default function OrganigrammaFlusso() {
         <Box x={520} y={516} w={300} titolo="Iscrizioni" s={s.iscrizioni} />
         <Linea d="M330 572 V592 H500 V610" /><Linea d="M670 572 V592 H500" freccia={false} />
         <Box x={330} y={612} w={340} titolo="Misura: visite, iscrizioni, Google" s={s.misura} />
-        <text x={500} y={700} textAnchor="middle" fontSize="12" fill="#6b7280">↻ ogni venerdì l'IA rilegge questi numeri e corregge il piano della settimana</text>
+        <text x={500} y={700} textAnchor="middle" fontSize="12" fill="#6b7280">↻ ogni settimana l'IA rilegge questi numeri e corregge il piano</text>
       </svg>
 
       <div>
@@ -90,13 +90,26 @@ export default function OrganigrammaFlusso() {
               <div key={r.da.toISOString()} className="rounded-xl border p-2.5" style={{ backgroundColor: c.f, borderColor: c.b }} title={r.note}>
                 <p className="text-xs font-semibold" style={{ color: c.t }}>dal {r.da.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</p>
                 <p className="text-[11px] font-medium" style={{ color: c.s }}>{STATO[r.stato].label}</p>
-                <p className="mt-1 text-[11px] text-gray-600 leading-snug">{r.creati} creati · {r.usciti} usciti{r.errori ? ` · ${r.errori} errori` : ''}<br />{r.contatti} email · {r.iscrizioni} iscritte</p>
+                <p className="mt-1 text-[11px] text-gray-600 leading-snug">{r.creati} creati · {r.usciti} usciti{r.errori ? ` · ${r.errori} errori` : ''}<br />{r.contatti} email · {r.iscrizioni} iscrizioni</p>
                 <p className="mt-1 text-[11px] leading-snug" style={{ color: c.s }}>{r.note}</p>
               </div>
             )
           })}
         </div>
       </div>
+    </div>
+  )
+}
+
+// Console → Flusso del marketing (2.0.1): l'organigramma in una scheda a parte, così il Riepilogo resta immediato
+export function PaginaFlusso() {
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Flusso del marketing</h1>
+        <p className="text-sm text-gray-500">Come gira la macchina, pezzo per pezzo, con lo stato di ognuno e la salute settimana per settimana.</p>
+      </div>
+      <OrganigrammaFlusso />
     </div>
   )
 }

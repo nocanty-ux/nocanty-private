@@ -1,3 +1,4 @@
+import { perCampo } from '@/lib/fuso'
 import { Facebook, Instagram, Linkedin, Music2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
@@ -32,34 +33,42 @@ export const FONTI = {
   linkedin: { label: 'LinkedIn', colore: '#0A66C2' },
   youtube: { label: 'YouTube', colore: '#FF0000' },
   whatsapp: { label: 'WhatsApp', colore: '#25D366' },
-  diretto: { label: 'Diretto', colore: '#ac4f61' },
+  diretto: { label: 'Diretto', colore: '#834520' },
   altro: { label: 'Altro', colore: '#9ca3af' },
 }
 
+// Supabase restituisce al massimo 1000 righe per richiesta: si legge a pagine (ordine stabile con l'id),
+// altrimenti con più di 1000 post i più recenti (e quelli da approvare) non arriverebbero al pannello
+async function aPagine(crea) {
+  const out = []
+  for (let da = 0; ; da += 1000) {
+    const { data, error } = await crea().range(da, da + 999)
+    if (error) throw error
+    out.push(...(data || []))
+    if (!data || data.length < 1000) return out
+  }
+}
+
 export async function fetchArticoliMkt() {
-  const { data, error } = await supabase.from('articoli_blog')
-    .select('id, titolo, slug, stato, lingua, gruppo_id, programmato_il, pubblicato_il, fonte, copertina_url, estratto')
-    .order('programmato_il', { ascending: true, nullsFirst: false })
-  if (error) throw error
-  return data || []
+  return aPagine(() => supabase.from('mkt_articoli_blog')
+    .select('id, titolo, slug, stato, lingua, gruppo_id, programmato_il, pubblicato_il, fonte, copertina_url, estratto, pubblico, revisione')
+    .order('programmato_il', { ascending: true, nullsFirst: false }).order('id'))
 }
 
 export async function fetchPostSocial() {
-  const { data, error } = await supabase.from('post_social')
-    .select('*').order('programmato_il', { ascending: true })
-  if (error) throw error
-  return data || []
+  return aPagine(() => supabase.from('mkt_post_social')
+    .select('*').order('programmato_il', { ascending: true }).order('id'))
 }
 
 export async function fetchVisite(giorni = 30) {
-  const da = new Date(Date.now() - giorni * 864e5).toISOString().slice(0, 10)
-  const { data, error } = await supabase.from('visite_pagine').select('giorno, pagina, fonte, visite').gte('giorno', da)
-  if (error) throw error
-  return data || []
+  const da = perCampo(new Date(Date.now() - giorni * 864e5).toISOString()).slice(0, 10) // giorno nel fuso del cliente
+  // Un rigo per giorno, pagina e provenienza: in 30-90 giorni si superano facilmente le 1000 righe
+  return aPagine(() => supabase.from('mkt_visite_pagine').select('giorno, pagina, fonte, visite').gte('giorno', da)
+    .order('giorno').order('pagina').order('fonte'))
 }
 
 export async function fetchCanali() {
-  const { data, error } = await supabase.from('canali_social').select('*')
+  const { data, error } = await supabase.from('mkt_canali_social').select('*')
   if (error) throw error
   return data || []
 }
@@ -73,7 +82,6 @@ export function formatQuando(iso) {
 
 export async function fetchIscrizioni(giorni = 30) {
   const da = new Date(Date.now() - giorni * 864e5).toISOString()
-  const { data, error } = await supabase.from('iscrizioni_origine').select('tipo, fonte, pagina, campagna, created_at').gte('created_at', da)
-  if (error) throw error
-  return data || []
+  return aPagine(() => supabase.from('mkt_iscrizioni').select('tipo, fonte, pagina, campagna, created_at').gte('created_at', da)
+    .order('created_at').order('profile_id'))
 }

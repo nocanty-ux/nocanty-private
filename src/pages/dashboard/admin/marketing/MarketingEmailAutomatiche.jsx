@@ -4,41 +4,41 @@ import { toast } from 'sonner'
 import { Zap, Pencil, Send, RotateCcw, Save, ChevronUp, Users, Briefcase, Heart, ShieldCheck, Download, Mail, Gift } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
-import { useLingueAttive, etichettaLunga } from '@/lib/lingue'
+import { useLingueAttive, etichettaLunga, lp } from '@/lib/lingue'
 
 const GRUPPI = [
-  ['clienti', 'Agli imprenditori', Heart], ['tutti', 'Agli imprenditori e all’Academy', Users],
+  ['principale', 'Al pubblico Imprenditori', Heart], ['tutti', 'Al pubblico Imprenditori e al pubblico Academy', Users],
   ['newsletter', 'A tutti gli iscritti alla newsletter', Mail],
   ['contatti', 'A chi chiede una guida gratuita (senza account)', Download],
   ['serie', "Serie di newsletter per chi ha lasciato l'email (portano all'iscrizione)", Send],
-  ['dopo', "Dopo l'iscrizione: chi si ferma a metà, consulenza, recensioni, passaparola", Gift],
-  ['professionisti', 'All’Academy', Briefcase],
-  ['serie_pro', 'Academy: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
+  ['dopo', 'Passaparola e recensioni (aggiunte)', Gift],
+  ['secondo', 'Al pubblico Academy', Briefcase],
+  ['serie_secondo', 'Academy: benvenuto e invito personale (a chi non è ancora iscritto, solo con consenso)', Briefcase],
   ['staff', 'Allo staff', ShieldCheck],
 ]
 const VAR = { nome: 'nome di chi riceve', con: "l'altra persona", quando: 'data e ora', prodotto: 'cosa ha comprato', titolo: 'titolo', fino: 'data di scadenza', importo: 'importo', guida: 'titolo della guida', estratto: "riassunto dell'articolo", sconto: 'percentuale di sconto', voto: 'stelle', messaggio: "il messaggio scritto nell'invito", mesi: 'mesi gratis' }
-const ESEMPIO = { nome: 'Marco', con: 'Antonio Nocera', quando: 'venerdì 11 dicembre, 10:30', prodotto: 'Academy Nocanty', titolo: 'Il mercato ricco', fino: '28 dicembre 2026', importo: '49,00 €', guida: 'La tua idea regge?', estratto: 'Prima di spendere, verifica che il problema esista e che qualcuno paghi già per risolverlo.', sconto: '10%', voto: '5', messaggio: 'Ciao, sto lanciando l\'Academy Nocanty e mi piacerebbe che la conoscessi.', mesi: '1' }
+const ESEMPIO = { nome: 'Marco', con: 'Antonio Nocera', quando: 'venerdì 11 dicembre, 10:30', prodotto: 'Prodotto di esempio', titolo: 'Titolo di esempio', fino: '28 dicembre 2026', importo: '49,00 EUR', guida: 'Guida di esempio', estratto: 'Estratto di esempio.', sconto: '10%', voto: '5', messaggio: 'Ciao, mi piacerebbe presentarti Nocanty.', mesi: '1' }
 const riempi = t => (t || '').replace(/\{([a-z_]+)\}/g, (_, k) => ESEMPIO[k] ?? '')
 
 function Interruttore({ acceso, onChange, disabled }) {
   return (
     <button type="button" role="switch" aria-checked={acceso} disabled={disabled} onClick={() => onChange(!acceso)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${acceso ? 'bg-green-500' : 'bg-gray-300'} disabled:opacity-50`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${acceso ? 'left-[22px]' : 'left-0.5'}`} />
+      className={`relative h-3.5 w-8 shrink-0 rounded-full transition-colors ${acceso ? 'bg-emerald-500' : 'bg-gray-300'} disabled:opacity-50`}>
+      <span className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white shadow transition-all ${acceso ? 'left-5' : 'left-0.5'}`} />
     </button>
   )
 }
 
 function Anteprima({ t }) {
   return (
-    <div className="rounded-2xl bg-[#faf3ef] p-4">
+    <div className="rounded-2xl bg-brand-50 p-4">
       <div className="rounded-xl bg-white p-5 shadow-sm">
         <p className="mb-3 border-b border-gray-100 pb-3 text-sm"><span className="text-gray-400">Oggetto: </span><span className="font-semibold text-gray-900">{riempi(t.oggetto) || '—'}</span></p>
-        <img src="/logo.webp" alt="" className="mb-3 h-9" />
+        <img src="/logo.png" alt="" className="mb-3 h-9" />
         <div className="space-y-3 text-[14px] leading-relaxed text-gray-800">
           {riempi(t.testo).split(/\n{2,}/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
         </div>
-        {t.pulsante && <span className="mt-4 inline-block rounded-full bg-[#ac4f61] px-5 py-2.5 text-sm font-bold text-white">{riempi(t.pulsante)}</span>}
+        {t.pulsante && <span className="mt-4 inline-block rounded-full bg-[#14100e] px-5 py-2.5 text-sm font-bold text-white">{riempi(t.pulsante)}</span>}
       </div>
       <p className="mt-2 text-center text-[11px] text-gray-400">Anteprima con dati di esempio</p>
     </div>
@@ -48,20 +48,21 @@ function Anteprima({ t }) {
 function Editor({ m, chiudi }) {
   const LINGUE = useLingueAttive().map(l => [l, etichettaLunga(l)])
   const qc = useQueryClient()
-  const [lingua, setLingua] = useState('it')
+  const [lingua, setLingua] = useState(() => (LINGUE.some(([l]) => l === lp()) ? lp() : LINGUE[0][0]))
   const [testi, setTesti] = useState(() => Object.fromEntries(LINGUE.map(([l]) => [l, { ...(m.testi?.[l] || m.testi_suggeriti[l] || {}) }])))
-  const t = testi[lingua]
+  // Una lingua attivata dopo l'apertura (o non ancora letta) non ha testi qui: si parte dal suggerito invece di rompere la pagina
+  const t = testi[lingua] || { ...(m.testi?.[lingua] || m.testi_suggeriti?.[lingua] || {}) }
   const cambia = (k, v) => setTesti({ ...testi, [lingua]: { ...t, [k]: v } })
   const suggerito = testi && JSON.stringify(testi) === JSON.stringify(Object.fromEntries(LINGUE.map(([l]) => [l, { ...m.testi_suggeriti[l] }])))
 
   const salva = useMutation({
-    mutationFn: async () => { const { error } = await supabase.from('email_automatiche').update({ testi: suggerito ? null : testi, updated_at: new Date().toISOString() }).eq('evento', m.evento); if (error) throw error },
+    mutationFn: async () => { const { error } = await supabase.from('mkt_email_automatiche').update({ testi: suggerito ? null : testi, updated_at: new Date().toISOString() }).eq('evento', m.evento); if (error) throw error },
     onSuccess: () => { toast.success('Testo salvato'); qc.invalidateQueries({ queryKey: ['email-automatiche'] }); chiudi() },
     onError: e => toast.error(e.message),
   })
   const prova = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke('invia-email', { body: { azione: 'prova_automatica', evento: m.evento, lingua, testi } })
+      const { data, error } = await supabase.functions.invoke('mkt-invia-email', { body: { azione: 'prova_automatica', evento: m.evento, lingua, testi } })
       if (error) { let msg = error.message; try { msg = (await error.context?.json())?.errore || msg } catch { /* */ } throw new Error(msg) }
       if (data?.errore) throw new Error(data.errore)
       return data
@@ -99,16 +100,16 @@ function Editor({ m, chiudi }) {
   )
 }
 
-/** Marketing → Email automatiche: per ogni evento del sito un interruttore e il testo in 4 lingue */
+/** Marketing → Email automatiche: per ogni evento del sito un interruttore e il testo in ogni lingua attiva */
 export default function MarketingEmailAutomatiche() {
   const qc = useQueryClient()
   const [aperta, setAperta] = useState(null)
   const { data: lista = [], isLoading } = useQuery({ queryKey: ['email-automatiche'], queryFn: async () => {
-    const { data, error } = await supabase.from('email_automatiche').select('*').order('ordine'); if (error) throw error; return data } })
+    const { data, error } = await supabase.from('mkt_email_automatiche').select('*').order('ordine'); if (error) throw error; return data } })
   const accendi = useMutation({
-    mutationFn: async ({ evento, attiva }) => { const { error } = await supabase.from('email_automatiche').update({ attiva }).eq('evento', evento); if (error) throw error; return attiva },
+    mutationFn: async ({ evento, attiva }) => { const { error } = await supabase.from('mkt_email_automatiche').update({ attiva }).eq('evento', evento); if (error) throw error; return attiva },
     onMutate: ({ evento, attiva }) => qc.setQueryData(['email-automatiche'], v => v?.map(x => x.evento === evento ? { ...x, attiva } : x)),
-    onSuccess: a => toast.success(a ? 'Email accesa' : 'Email spenta: resta solo l\'avviso nella campanella'),
+    onSuccess: a => toast.success(a ? 'Email accesa' : 'Email spenta: non parte più'),
     onError: e => { toast.error(e.message); qc.invalidateQueries({ queryKey: ['email-automatiche'] }) },
   })
   const accese = lista.filter(x => x.attiva).length
@@ -118,7 +119,7 @@ export default function MarketingEmailAutomatiche() {
       <PageHeader title="Email automatiche" subtitle="Le email che il sito manda da solo quando succede qualcosa. Accendi quelle che vuoi e cambia il testo se serve: parte nella lingua di chi la riceve." />
       <div className="card flex items-center gap-3 p-4 text-sm text-gray-600">
         <Zap className="w-5 h-5 text-amber-500" />
-        <span><b className="text-gray-900">{accese}</b> accese su {lista.length}. Quando un'email è spenta, la persona vede comunque l'avviso nella campanella del sito.</span>
+        <span><b className="text-gray-900">{accese}</b> accese su {lista.length}. Quando un'email è spenta non parte; gli avvisi allo staff restano comunque nei segnali in alto a destra.</span>
       </div>
       {isLoading && <div className="card p-8 text-center text-sm text-gray-400">Carico…</div>}
       {GRUPPI.map(([g, titolo, Icona]) => {
@@ -138,7 +139,7 @@ export default function MarketingEmailAutomatiche() {
                         {m.testi && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">Testo modificato</span>}
                       </div>
                       <p className="text-xs text-gray-400">{m.quando}</p>
-                      <p className="mt-0.5 truncate text-xs text-gray-500">«{(m.testi?.it || m.testi_suggeriti.it).oggetto}»</p>
+                      <p className="mt-0.5 truncate text-xs text-gray-500">«{(m.testi?.[lp()] || m.testi_suggeriti?.[lp()] || {}).oggetto || '—'}»</p>
                     </div>
                     <button onClick={() => setAperta(aperta === m.evento ? null : m.evento)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
                       {aperta === m.evento ? <><ChevronUp className="w-4 h-4" />Chiudi</> : <><Pencil className="w-4 h-4" />Apri</>}

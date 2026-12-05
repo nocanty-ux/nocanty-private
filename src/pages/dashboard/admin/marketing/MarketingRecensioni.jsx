@@ -7,27 +7,28 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 
 const STATI = [['in_attesa', 'Da approvare'], ['pubblicata', 'Pubblicate'], ['privata', 'Tenute private'], ['rifiutata', 'Rifiutate']]
-const BANDIERA = { it: '🇮🇹', en: '🇬🇧', fr: '🇫🇷', ru: '🇷🇺' }
+import { etichettaBreve } from '@/lib/lingue'
+const BANDIERA = new Proxy({}, { get: (_, l) => etichettaBreve(l) })
 const Stelle = ({ n }) => <span className="inline-flex">{[1, 2, 3, 4, 5].map(i => <Star key={i} className="h-4 w-4" style={{ color: '#e8a33d', fill: i <= n ? '#f5b94a' : 'transparent' }} />)}</span>
 
-/** Marketing → Recensioni: arrivano dopo la consulenza; si pubblicano sul sito (diventano testimonianze) o si tengono private. */
+/** Marketing → Recensioni (aggiunta): si pubblicano sul sito (diventano testimonianze) o si tengono private. */
 export default function MarketingRecensioni() {
   const [stato, setStato] = useState('in_attesa')
   const { data: lista = [], isLoading } = useQuery({
     queryKey: ['recensioni', stato],
     queryFn: async () => {
-      const { data, error } = await supabase.from('recensioni').select('*, persona:profiles(nome, cognome, email)').eq('stato', stato).order('created_at', { ascending: false })
+      const { data, error } = await supabase.from('mkt_recensioni').select('*').eq('stato', stato).order('created_at', { ascending: false })
       if (error) throw error
       return data || []
     },
   })
   const { data: conteggi = {} } = useQuery({
     queryKey: ['recensioni-conteggi'],
-    queryFn: async () => { const { data } = await supabase.from('recensioni').select('stato, voto'); const c = {}; let s = 0; for (const r of data || []) { c[r.stato] = (c[r.stato] || 0) + 1; s += r.voto } c.media = data?.length ? (s / data.length).toFixed(1) : null; c.tot = data?.length || 0; return c },
+    queryFn: async () => { const { data } = await supabase.from('mkt_recensioni').select('stato, voto'); const c = {}; let s = 0; for (const r of data || []) { c[r.stato] = (c[r.stato] || 0) + 1; s += r.voto } c.media = data?.length ? (s / data.length).toFixed(1) : null; c.tot = data?.length || 0; return c },
   })
   return (
     <div className="space-y-5">
-      <PageHeader title="Recensioni" subtitle="Arrivano il giorno dopo la consulenza con Antonio. Le approvi qui: se la cliente ha dato il consenso puoi pubblicarle sul sito, dove diventano testimonianze (Home e Risorse)." />
+      <PageHeader title="Recensioni" subtitle="Le lasciano i clienti dal prodotto (aggiunta «recensioni»). Le approvi qui: con il consenso puoi pubblicarle sul sito, dove diventano testimonianze." />
       {conteggi.tot > 0 && <p className="flex items-center gap-2 text-sm text-gray-600"><Stelle n={Math.round(conteggi.media)} /> media {conteggi.media} su {conteggi.tot} recensioni</p>}
       <div className="flex flex-wrap gap-2">
         {STATI.map(([s, l]) => (
@@ -51,19 +52,19 @@ function Scheda({ r }) { // eslint-disable-line react/prop-types
   const [modifica, setModifica] = useState(false)
   const aggiorna = () => { qc.invalidateQueries({ queryKey: ['recensioni'] }); qc.invalidateQueries({ queryKey: ['recensioni-conteggi'] }); qc.invalidateQueries({ queryKey: ['admin-avvisi'] }) }
   const pubblica = useMutation({
-    mutationFn: async () => { const { error } = await supabase.rpc('pubblica_recensione', { p_id: r.id, p_titolo: titolo, p_testo: testo, p_firma: firma }); if (error) throw error },
+    mutationFn: async () => { const { error } = await supabase.rpc('mkt_pubblica_recensione', { p_id: r.id, p_titolo: titolo, p_testo: testo, p_firma: firma }); if (error) throw error },
     onSuccess: () => { toast.success('Pubblicata sul sito tra le testimonianze'); aggiorna() }, onError: e => toast.error(e.message),
   })
   const cambia = useMutation({
-    mutationFn: async s => { const { error } = await supabase.from('recensioni').update({ stato: s }).eq('id', r.id); if (error) throw error },
+    mutationFn: async s => { const { error } = await supabase.from('mkt_recensioni').update({ stato: s }).eq('id', r.id); if (error) throw error },
     onSuccess: () => aggiorna(), onError: e => toast.error(e.message),
   })
-  const nome = r.persona ? `${r.persona.nome || ''} ${r.persona.cognome || ''}`.trim() : ''
+  const nome = r.firma || 'Anonimo'
   return (
     <div className={`card p-5 ${r.voto <= 2 && r.stato === 'in_attesa' ? 'ring-2 ring-red-200' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3"><Stelle n={r.voto} /><span className="text-sm text-gray-500">{BANDIERA[r.lingua]} {new Date(r.created_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
-        <Link to={`/dashboard/admin/clienti/${r.profile_id}`} className="text-sm text-bordeaux-700 hover:underline">{nome || r.persona?.email}</Link>
+        <div className="flex items-center gap-3"><Stelle n={r.voto} /><span className="text-sm text-gray-500">{BANDIERA[r.lingua]} {new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+        <span className="text-sm text-gray-600">{nome}{r.riferimento ? ` · ${r.riferimento}` : ''}</span>
       </div>
       {modifica ? (
         <div className="mt-3 space-y-2">
@@ -74,10 +75,10 @@ function Scheda({ r }) { // eslint-disable-line react/prop-types
       ) : (
         <>
           {r.testo ? <p className="mt-3 whitespace-pre-line text-gray-800">{r.testo}</p> : <p className="mt-3 text-sm italic text-gray-400">Solo le stelle, senza testo.</p>}
-          <p className="mt-2 text-sm text-gray-500">{r.pubblicabile ? <>Si può pubblicare, firmata «{r.firma || 'Anonima'}»</> : <span className="inline-flex items-center gap-1"><Lock className="h-3.5 w-3.5" />Non vuole che sia pubblicata</span>}</p>
+          <p className="mt-2 text-sm text-gray-500">{r.pubblicabile ? <>Si può pubblicare, firmata «{r.firma || 'Anonimo'}»</> : <span className="inline-flex items-center gap-1"><Lock className="h-3.5 w-3.5" />Non vuole che sia pubblicata</span>}</p>
         </>
       )}
-      {r.voto <= 2 && r.stato === 'in_attesa' && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Recensione bassa: meglio che Antonio le scriva di persona prima di decidere.{r.persona?.email && <> <a href={`mailto:${r.persona.email}`} className="font-medium underline">Scrivile</a></>}</p>}
+      {r.voto <= 2 && r.stato === 'in_attesa' && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">Recensione bassa: meglio che Antonio Nocera scriva di persona a chi l'ha lasciata prima di decidere.{r.persona?.email && <> <a href={`mailto:${r.persona.email}`} className="font-medium underline">Scrivi</a></>}</p>}
       {r.stato === 'in_attesa' && (
         <div className="mt-4 flex flex-wrap gap-2">
           {r.pubblicabile && r.testo && (modifica

@@ -17,7 +17,7 @@ export default function SezioneListe() {
   const salva = useMutation({
     mutationFn: async () => {
       const valide = righe.filter(r => r.nome.trim())
-      const { error } = await supabase.from('liste_newsletter').upsert(valide.map((r, i) => ({
+      const { error } = await supabase.from('mkt_liste_newsletter').upsert(valide.map((r, i) => ({
         codice: r.codice || codice(r.nome), nome: r.nome.trim(), descrizione: (r.descrizione || '').trim() || null, ordine: i + 1, attiva: r.attiva !== false,
       })))
       if (error) throw error
@@ -29,7 +29,7 @@ export default function SezioneListe() {
     <div className="card p-5 space-y-3">
       <div>
         <label className="block text-sm font-semibold text-gray-900">Liste della newsletter</label>
-        <p className="text-xs text-gray-500">Gli argomenti tra cui sceglie chi si iscrive. Ogni lista riceve una newsletter ogni 2 settimane, a turno con le altre. Chi era iscritto prima delle liste le riceve tutte finché non sceglie.</p>
+        <p className="text-xs text-gray-500">Gli argomenti tra cui sceglie chi si iscrive. Le newsletter escono a turno tra le liste, con il ritmo scelto all'installazione. Chi era iscritto prima delle liste le riceve tutte finché non sceglie.</p>
       </div>
       {righe.map((r, i) => (
         <div key={r.codice || i} className="flex flex-col gap-2 border-t border-gray-100 pt-3 sm:flex-row sm:items-start">

@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Megaphone, Target, AlertTriangle, ChevronRight, UserPlus, Briefcase, Mail, Download, Euro, Trophy, Star, Gift, CalendarDays } from 'lucide-react'
+import { Megaphone, Target, AlertTriangle, ChevronRight, UserPlus, Briefcase, Mail, Download, Banknote, Trophy, Star, Gift, CalendarDays } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 /**
  * Avvisi dello staff, in alto a destra:
- *  - obiettivo verde: le cose belle (iscritte, professionisti, newsletter, guide, pagamenti, traguardi)
+ *  - obiettivo verde: le cose belle (iscritti, newsletter, guide, pagamenti, traguardi)
  *  - triangolo giallo: le cose da fare entro 48 ore; spariscono da sole quando sono fatte
  *  - megafono rosso: le cose da fare entro 24 ore e i guasti (e una striscia rossa in cima alla pagina)
  */
 export function useAvvisi() {
   return useQuery({
     queryKey: ['admin-avvisi'],
-    queryFn: async () => { const { data, error } = await supabase.rpc('admin_avvisi'); if (error) throw error; return data || {} },
+    queryFn: async () => { const { data, error } = await supabase.rpc('mkt_avvisi'); if (error) throw error; return data || {} },
     refetchInterval: 60000,
   })
 }
@@ -24,7 +24,7 @@ const quando = iso => {
   if (min >= 60 && min < 1440) return `${Math.round(min / 60)} h fa`
   return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 }
-const ICONE = { iscritta: UserPlus, professionista: Briefcase, newsletter: Mail, guida: Download, pagamento: Euro, traguardo: Trophy, recensione: Star, passaparola: Gift, eventi: CalendarDays }
+const ICONE = { iscritta: UserPlus, secondo: Briefcase, newsletter: Mail, guida: Download, pagamento: Banknote, traguardo: Trophy, recensione: Star, passaparola: Gift, eventi: CalendarDays }
 
 function Tendina({ icona: Icona, colore, sfondo, n, etichetta, titolo, vuoto, voci, alApri, mostraQuando = true }) { // eslint-disable-line react/prop-types
   const [aperto, setAperto] = useState(false)
@@ -66,10 +66,10 @@ function Tendina({ icona: Icona, colore, sfondo, n, etichetta, titolo, vuoto, vo
 
 export default function AvvisiAdmin() {
   const { data = {} } = useAvvisi()
-  const [viste, setViste] = useState(() => { try { return Number(localStorage.getItem('df-novita-viste') || 0) } catch { return 0 } })
+  const [viste, setViste] = useState(() => { try { return Number(localStorage.getItem('mkt-novita-viste') || 0) } catch { return 0 } })
   const novita = data.novita || [], urgenti = data.urgenti || [], daFare = data.da_fare || []
   const nuove = novita.filter(v => new Date(v.quando).getTime() > viste).length
-  const vistoOra = () => { const t = Date.now(); setViste(t); try { localStorage.setItem('df-novita-viste', String(t)) } catch { /* facoltativo */ } }
+  const vistoOra = () => { const t = Date.now(); setViste(t); try { localStorage.setItem('mkt-novita-viste', String(t)) } catch { /* facoltativo */ } }
   return (
     <div className="flex items-center gap-2.5">
       <Tendina icona={Target} colore="#15803d" sfondo="#16a34a" n={nuove} etichetta="Traguardi raggiunti" titolo="Traguardi raggiunti e novità (ultimi 30 giorni)" vuoto="Ancora niente: arriveranno!" voci={novita} alApri={vistoOra} />

@@ -16,13 +16,17 @@ export const CATALOGO_LINGUE = {
   ar: { bandiera: '🇸🇦', sigla: 'AR', nome: 'العربية' },
   zh: { bandiera: '🇨🇳', sigla: 'ZH', nome: '中文' },
 }
-export const LINGUE_PREDEFINITE = ['it', 'en']
+export const LINGUE_PREDEFINITE = ['it']
+// Lingua principale (la prima delle attive): si aggiorna appena le lingue sono lette dal database
+let principale = LINGUE_PREDEFINITE[0]
+export const lp = () => principale
 export const etichettaBreve = l => (CATALOGO_LINGUE[l] ? `${CATALOGO_LINGUE[l].bandiera} ${CATALOGO_LINGUE[l].sigla}` : (l || '').toUpperCase())
 export const etichettaLunga = l => (CATALOGO_LINGUE[l] ? `${CATALOGO_LINGUE[l].bandiera} ${CATALOGO_LINGUE[l].nome}` : (l || '').toUpperCase())
 
 export async function leggiLingueAttive() {
-  const { data } = await supabase.from('impostazioni_sito').select('valore').eq('chiave', 'lingue_attive').maybeSingle()
-  try { const l = JSON.parse(data?.valore || 'null'); return Array.isArray(l) && l.length ? l : LINGUE_PREDEFINITE } catch { return LINGUE_PREDEFINITE }
+  const { data } = await supabase.from('mkt_impostazioni').select('valore').eq('chiave', 'lingue_attive').maybeSingle()
+  try { const l = JSON.parse(data?.valore || 'null'); if (Array.isArray(l) && l.length) { principale = l[0]; return l } } catch { /* valore non valido */ }
+  return LINGUE_PREDEFINITE
 }
 
 /** Le lingue attive del sito e del marketing, in ordine (la prima è la principale). */

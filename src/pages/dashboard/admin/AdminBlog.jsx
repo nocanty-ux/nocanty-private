@@ -1,4 +1,4 @@
-import { usaPubblico } from '@/components/admin/SchedeMarketing'
+import { usePubblico } from '@/components/admin/SchedeMarketing'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -12,6 +12,11 @@ import {
 } from 'lucide-react'
 import { STATI_MKT, LINGUE_CONTENUTI } from '@/lib/marketing'
 import { supabase } from '@/lib/supabase' // ⚠️ ADATTARE: se nel tuo progetto il client supabase è in un path diverso, modifica questa riga
+import { lp } from '@/lib/lingue'
+
+// Indirizzo pubblico di un articolo sul sito (come nelle email e nei post: lingua principale senza prefisso)
+const SITO = 'https://www.nocanty.com'
+const linkPubblico = a => `${SITO}${(a.lingua || lp()) === lp() ? '' : '/' + a.lingua}/blog/${a.slug}`
 
 /**
  * AdminBlog — lista articoli per area admin.
@@ -22,7 +27,7 @@ import { supabase } from '@/lib/supabase' // ⚠️ ADATTARE: se nel tuo progett
  * per coerenza visiva con le altre pagine admin.
  */
 export default function AdminBlog() {
-    const pubblico = usaPubblico()
+    const pubblico = usePubblico()
     const [articoli, setArticoli] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -33,11 +38,12 @@ export default function AdminBlog() {
         setLoading(true)
         setError(null)
         const { data, error } = await supabase
-            .from('articoli_blog')
+            .from('mkt_articoli_blog')
             .select('*')
+            .eq('pubblico', pubblico) // filtro nel database: Supabase restituisce al massimo 1000 righe
             .order('updated_at', { ascending: false })
         if (error) setError(error.message)
-        else setArticoli((data || []).filter(a => (a.pubblico || 'clienti') === pubblico))
+        else setArticoli(data || [])
         setLoading(false)
     }
 
@@ -47,7 +53,7 @@ export default function AdminBlog() {
 
     async function eliminaArticolo(id, titolo) {
         if (!window.confirm(`Eliminare definitivamente "${titolo}"?`)) return
-        const { error } = await supabase.from('articoli_blog').delete().eq('id', id)
+        const { error } = await supabase.from('mkt_articoli_blog').delete().eq('id', id)
         if (error) {
             alert('Errore eliminazione: ' + error.message)
             return
@@ -75,7 +81,7 @@ export default function AdminBlog() {
                         Gestisci gli articoli del blog pubblico.
                     </p>
                 </div>
-                <Link to={`/dashboard/admin/blog/nuovo${pubblico === 'professionisti' ? '?pubblico=professionisti' : ''}`} className="btn-primary">
+                <Link to={`/dashboard/admin/blog/nuovo${pubblico === 'secondo' ? '?pubblico=secondo' : ''}`} className="btn-primary">
                     <Plus size={16} className="mr-1.5" />
                     Nuovo articolo
                 </Link>
@@ -140,7 +146,7 @@ export default function AdminBlog() {
                             : 'Nessun articolo trovato con questi filtri.'}
                     </p>
                     {articoli.length === 0 && (
-                        <Link to={`/dashboard/admin/blog/nuovo${pubblico === 'professionisti' ? '?pubblico=professionisti' : ''}`} className="btn-primary mt-2">
+                        <Link to={`/dashboard/admin/blog/nuovo${pubblico === 'secondo' ? '?pubblico=secondo' : ''}`} className="btn-primary mt-2">
                             <Plus size={16} className="mr-1.5" />
                             Crea il primo articolo
                         </Link>
@@ -167,7 +173,7 @@ export default function AdminBlog() {
                                     className="transition-colors hover:bg-gray-50/40"
                                 >
                                     <td className="px-5 py-4">
-                                        <div className="font-medium text-gray-900"><span className="mr-1.5 text-xs text-gray-400">{LINGUE_CONTENUTI[a.lingua || 'it']}</span>{a.titolo}</div>
+                                        <div className="font-medium text-gray-900"><span className="mr-1.5 text-xs text-gray-400">{LINGUE_CONTENUTI[a.lingua || lp()]}</span>{a.titolo}</div>
                                         {a.estratto && (
                                             <div className="mt-1 line-clamp-1 text-xs text-gray-500">
                                                 {a.estratto}
@@ -191,7 +197,7 @@ export default function AdminBlog() {
                                         <div className="flex items-center justify-end gap-1">
                                             {a.stato === 'pubblicato' && a.slug && (
                                                 <a
-                                                    href={`/blog/${a.slug}`}
+                                                    href={linkPubblico(a)}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="btn-ghost"

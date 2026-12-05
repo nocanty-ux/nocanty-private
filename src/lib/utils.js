@@ -1,3 +1,4 @@
+import { FUSO } from '@/lib/fuso'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
@@ -10,6 +11,7 @@ export function cn(...inputs) {
 export function formatDate(date, options = {}) {
   if (!date) return '—'
   return new Intl.DateTimeFormat('it-IT', {
+    timeZone: FUSO,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -21,6 +23,7 @@ export function formatDate(date, options = {}) {
 export function formatDateTime(date) {
   if (!date) return '—'
   return new Intl.DateTimeFormat('it-IT', {
+    timeZone: FUSO,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -29,7 +32,7 @@ export function formatDateTime(date) {
   }).format(new Date(date))
 }
 
-// Formatta valuta in EUR
+// Formatta un importo nella valuta del cliente (domanda A9)
 export function formatCurrency(amount, currency = 'EUR') {
   if (amount == null) return '—'
   return new Intl.NumberFormat('it-IT', {
@@ -49,38 +52,6 @@ export function getInitials(nome, cognome) {
   const n = (nome || '').charAt(0).toUpperCase()
   const c = (cognome || '').charAt(0).toUpperCase()
   return `${n}${c}` || '??'
-}
-
-// Badge colore per stato appuntamento
-export function appointmentStatusBadge(stato) {
-  const map = {
-    richiesto: { label: 'Richiesto', class: 'badge-yellow' },
-    confermato: { label: 'Confermato', class: 'badge-green' },
-    annullato: { label: 'Annullato', class: 'badge-red' },
-    completato: { label: 'Completato', class: 'badge-blue' },
-    rimandato: { label: 'Rimandato', class: 'badge-gray' },
-  }
-  return map[stato] || { label: stato, class: 'badge-gray' }
-}
-
-export function ticketStatusBadge(stato) {
-  const map = {
-    aperto: { label: 'Aperto', class: 'badge-blue' },
-    chiuso: { label: 'Chiuso', class: 'badge-green' },
-  }
-  return map[stato] || { label: 'Aperto', class: 'badge-blue' }
-}
-
-// Badge colore per ruolo
-export function roleBadge(role) {
-  const map = {
-    admin: { label: 'Admin', class: 'badge-purple' },
-    manager: { label: 'Manager', class: 'badge-blue' },
-    professionista: { label: 'Professionista', class: 'badge-green' },
-    cliente: { label: 'Cliente', class: 'badge-yellow' },
-    utente: { label: 'Utente', class: 'badge-gray' },
-  }
-  return map[role] || { label: role, class: 'badge-gray' }
 }
 
 // Truncate testo

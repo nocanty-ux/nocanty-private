@@ -5,13 +5,14 @@ import { Send, Link2, Search, Zap, Hand, AlertTriangle, Unlink } from 'lucide-re
 import { supabase } from '@/lib/supabase'
 import { PageHeader } from '@/components/shared'
 import { LINGUE_GRUPPI, COLLEGAMENTI } from '@/lib/gruppi'
+import { lp, useLingueAttive, etichettaLunga } from '@/lib/lingue'
 
 /** Impostazioni marketing → Gruppi Telegram e altri: collegare gruppi e canali al bot, e lo stato delle altre piattaforme. */
 export default function MarketingCollegamenti() {
   const qc = useQueryClient()
   const { data: gruppi = [] } = useQuery({
     queryKey: ['mkt-gruppi'],
-    queryFn: async () => { const { data, error } = await supabase.from('gruppi_community').select('*').order('created_at', { ascending: false }); if (error) throw error; return data || [] },
+    queryFn: async () => { const { data, error } = await supabase.from('mkt_gruppi_community').select('*').order('created_at', { ascending: false }); if (error) throw error; return data || [] },
   })
   const aggiorna = () => { ['mkt-gruppi', 'admin-contatori'].forEach(k => qc.invalidateQueries({ queryKey: [k] })) }
   return (
@@ -26,25 +27,26 @@ export default function MarketingCollegamenti() {
 function Collegamenti({ gruppi, aggiorna }) { // eslint-disable-line react/prop-types
   const [trovati, setTrovati] = useState(null)
   const [lingue, setLingue] = useState({})
+  const lingueAttive = useLingueAttive()
   const { data: bot, isLoading } = useQuery({
     queryKey: ['telegram-bot'],
-    queryFn: async () => { const { data, error } = await supabase.functions.invoke('telegram', { body: { azione: 'stato' } }); if (error) throw error; return data },
+    queryFn: async () => { const { data, error } = await supabase.functions.invoke('mkt-telegram', { body: { azione: 'stato' } }); if (error) throw error; return data },
   })
-  const chiama = async body => { const { data, error } = await supabase.functions.invoke('telegram', { body }); if (error || data?.errore) throw new Error(data?.errore || error.message); return data }
+  const chiama = async body => { const { data, error } = await supabase.functions.invoke('mkt-telegram', { body }); if (error || data?.errore) throw new Error(data?.errore || error.message); return data }
   const cerca = useMutation({ mutationFn: () => chiama({ azione: 'cerca' }), onSuccess: d => setTrovati(d.chat || []), onError: e => toast.error(e.message) })
   const prova = useMutation({ mutationFn: id => chiama({ azione: 'prova', gruppo_id: id }), onSuccess: () => { toast.success('Messaggio di prova inviato'); aggiorna() }, onError: e => toast.error(e.message) })
   const collega = useMutation({
     mutationFn: async c => {
-      const dati = { piattaforma: 'telegram', nome: c.titolo, link: c.username ? `https://t.me/${c.username}` : 'https://t.me/', lingua: lingue[c.id] || 'it', stato: 'nostro',
+      const dati = { piattaforma: 'telegram', nome: c.titolo, link: c.username ? `https://t.me/${c.username}` : 'https://t.me/', lingua: lingue[c.id] || lp(), stato: 'nostro',
         privacy: c.username ? 'pubblico' : 'privato', collegato: true, telegram_chat_id: c.id, telegram_tipo: c.tipo, aggiornato_il: new Date().toISOString() }
       const esistente = gruppi.find(g => g.telegram_chat_id === c.id)
-      const { error } = esistente ? await supabase.from('gruppi_community').update({ ...dati, nome: esistente.nome, collegato: true }).eq('id', esistente.id) : await supabase.from('gruppi_community').insert(dati)
+      const { error } = esistente ? await supabase.from('mkt_gruppi_community').update({ ...dati, nome: esistente.nome, collegato: true }).eq('id', esistente.id) : await supabase.from('mkt_gruppi_community').insert(dati)
       if (error) throw error
     },
     onSuccess: () => { toast.success('Collegato: da ora i post escono da soli'); aggiorna() }, onError: e => toast.error(e.message),
   })
   const imposta = useMutation({
-    mutationFn: async ({ id, ...v }) => { const { error } = await supabase.from('gruppi_community').update({ ...v, aggiornato_il: new Date().toISOString() }).eq('id', id); if (error) throw error },
+    mutationFn: async ({ id, ...v }) => { const { error } = await supabase.from('mkt_gruppi_community').update({ ...v, aggiornato_il: new Date().toISOString() }).eq('id', id); if (error) throw error },
     onSuccess: aggiorna, onError: e => toast.error(e.message),
   })
   const miei = gruppi.filter(g => g.piattaforma === 'telegram' && g.telegram_chat_id)
@@ -81,7 +83,7 @@ function Collegamenti({ gruppi, aggiorna }) { // eslint-disable-line react/prop-
                 <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 p-3">
                   <div className="flex-1 min-w-[200px]"><p className="font-medium text-gray-900">{c.titolo}</p><p className="text-xs text-gray-500">{c.tipo}{c.username ? ` · t.me/${c.username}` : ' · privato'}{c.admin === false ? ' · il bot non è amministratore' : ''}</p></div>
                   {gia ? <span className="badge badge-green">Già collegato</span> : <>
-                    <select className="input !w-auto !py-1.5 text-sm" value={lingue[c.id] || 'it'} onChange={e => setLingue({ ...lingue, [c.id]: e.target.value })}>{Object.entries(LINGUE_GRUPPI).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                    <select className="input !w-auto !py-1.5 text-sm" value={lingue[c.id] || lp()} onChange={e => setLingue({ ...lingue, [c.id]: e.target.value })}>{lingueAttive.map(k => <option key={k} value={k}>{etichettaLunga(k)}</option>)}</select>
                     <button onClick={() => collega.mutate(c)} className="btn-primary text-sm inline-flex items-center gap-1.5"><Link2 className="w-4 h-4" />Collega</button>
                   </>}
                 </div>

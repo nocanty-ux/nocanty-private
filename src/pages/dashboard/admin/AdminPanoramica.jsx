@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, Trophy, UserPlus, Mail, Download, Briefcase, Star, Gift, Euro, CalendarDays, RefreshCw } from 'lucide-react'
+import { ChevronRight, Trophy, UserPlus, Mail, Download, Briefcase, Star, Gift, Banknote, CalendarDays, RefreshCw } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useAvvisi } from '@/components/AvvisiAdmin'
+import { useAggiunte } from '@/lib/aggiunte'
 
 /**
  * Panoramica: il cruscotto di tutto. In alto la linea delle prossime 48 ore (cosa esce e cosa aspetta te),
- * poi i numeri dei tre prodotti del sito, l'andamento, il percorso dal sito al cliente, social, liste, incassi,
+ * poi i numeri principali, l'andamento, il percorso dal sito al cliente, social, liste, incassi,
  * ingranaggi e ultime novità. Si aggiorna da sola ogni minuto.
  */
 const B = '/dashboard/admin'
-const C = { rame: '#834520', sky: '#2f6f9f', ok: '#3f7d5a', warn: '#b7791f', bad: '#b42318', muted: '#7a6a5e', line: '#e8ddd0' }
+const C = { rame: '#14100e', sky: '#2f6f9f', ok: '#3f7d5a', warn: '#b7791f', bad: '#b42318', muted: '#7a6a5e', line: '#e8ddd0' }
 const CANALE = {
   facebook: ['#1877F2', 'f', 'Facebook'], instagram: ['#C13584', 'ig', 'Instagram'], linkedin: ['#0A66C2', 'in', 'LinkedIn'], tiktok: ['#111111', 'tt', 'TikTok'],
-  blog: ['#834520', 'b', 'Blog'], newsletter: ['#b7791f', 'n', 'Newsletter'], gruppi: ['#7c3aed', 'g', 'Gruppi'],
+  blog: ['#14100e', 'b', 'Blog'], newsletter: ['#b7791f', 'n', 'Newsletter'], gruppi: ['#7c3aed', 'g', 'Gruppi'],
 }
 const fmt = n => Number(n || 0).toLocaleString('it-IT')
 const ora = iso => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })
@@ -159,7 +160,7 @@ function Andamento({ dati, giorni }) {
   )
 }
 
-const ICONE = { iscritta: UserPlus, professionista: Briefcase, newsletter: Mail, guida: Download, pagamento: Euro, traguardo: Trophy, recensione: Star, passaparola: Gift, eventi: CalendarDays }
+const ICONE = { iscritta: UserPlus, secondo: Briefcase, newsletter: Mail, guida: Download, pagamento: Banknote, traguardo: Trophy, recensione: Star, passaparola: Gift, eventi: CalendarDays }
 const STATO_COL = { ok: C.ok, attenzione: C.warn, rotto: C.bad, spento: '#a8998c' }
 
 export default function AdminPanoramica() {
@@ -169,22 +170,23 @@ export default function AdminPanoramica() {
   const [giorni, setGiorni] = useState(30)
   const { data: p = {}, dataUpdatedAt, isFetching, refetch } = useQuery({
     queryKey: ['panoramica', giorni, pub],
-    queryFn: async () => { const { data, error } = await supabase.rpc('panoramica', { p_giorni: giorni, p_pubblico: pub }); if (error) throw error; return data || {} },
+    queryFn: async () => { const { data, error } = await supabase.rpc('mkt_panoramica', { p_giorni: giorni, p_pubblico: pub }); if (error) throw error; return data || {} },
     refetchInterval: 60000, placeholderData: prev => prev,
   })
   const { data: ingranaggi = [] } = useQuery({
     queryKey: ['allarmi'],
-    queryFn: async () => { const [a, b] = await Promise.all([supabase.rpc('stato_ingranaggi'), supabase.rpc('stato_siti')]); return [...(a.data || []), ...(b.data || [])] },
+    queryFn: async () => { const [a, b] = await Promise.all([supabase.rpc('mkt_stato_ingranaggi'), supabase.rpc('mkt_stato_siti')]); return [...(a.data || []), ...(b.data || [])] },
     refetchInterval: 60000,
   })
   const { data: avvisi = {} } = useAvvisi()
+  const conSecondo = (useAggiunte() || []).includes('secondo_pubblico')
   const k = p.kpi || {}
   const prossime = p.prossime || []
   const daApprovare = prossime.filter(v => v.stato === 'da_approvare')
   const entro24 = daApprovare.filter(v => new Date(v.quando) - Date.now() < 864e5).length
   const rotti = ingranaggi.filter(v => v.stato === 'rotto').length
   const h = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'Europe/Zurich' }))
-  const nome = profile?.nome || 'Antonio'
+  const nome = profile?.nome || 'Antonio Nocera'
   const frase = [
     rotti ? `${rotti} ${rotti === 1 ? 'ingranaggio rotto' : 'ingranaggi rotti'}: guarda gli Allarmi.` : 'Tutto funziona.',
     daApprovare.length ? `${entro24} ${entro24 === 1 ? 'cosa' : 'cose'} da approvare entro 24 ore e ${daApprovare.length - entro24} entro 48.` : 'Niente da approvare nelle prossime 48 ore.',
@@ -200,10 +202,10 @@ export default function AdminPanoramica() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">{h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'}, {nome}</h1>
-          <p className="mt-1 max-w-2xl text-gray-600"><span className={rotti ? 'font-semibold text-red-700' : ''}>{frase}</span>{k.newsletter && ` In ${giorni} giorni: ${fmt(k.newsletter.nuovi)} nuovi iscritti e ${fmt(k.coaching?.nuovi)} progetti proposti.`}</p>
+          <p className="mt-1 max-w-2xl text-gray-600"><span className={rotti ? 'font-semibold text-red-700' : ''}>{frase}</span>{k.newsletter && ` In ${giorni} giorni: ${fmt(k.newsletter.nuovi)} nuovi iscritti e ${fmt(k.richieste?.nuovi)} richieste.`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Segmenti etichetta="Pubblico" valore={pub} onChange={setPub} scelte={[['tutti', 'Tutti'], ['imp', 'Imprenditori'], ['aca', 'Academy']]} />
+          {conSecondo && <Segmenti etichetta="Pubblico" valore={pub} onChange={setPub} scelte={[['tutti', 'Tutti'], ['principale', 'Imprenditori'], ['secondo', 'Academy']]} />}
           <Segmenti etichetta="Periodo" valore={giorni} onChange={setGiorni} scelte={[[7, '7 giorni'], [30, '30 giorni'], [90, '90 giorni']]} />
           <button onClick={() => refetch()} title={dataUpdatedAt ? `Aggiornato alle ${new Date(dataUpdatedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"><RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} /></button>
         </div>
@@ -212,11 +214,11 @@ export default function AdminPanoramica() {
       <Linea48 voci={prossime} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Numero titolo="Iscritti alla newsletter" valore={k.newsletter?.ora} nuovi={k.newsletter?.nuovi} prima={k.newsletter?.nuovi_prima} colore={C.sky} serie={k.newsletter?.serie} link={`${B}/newsletter`} giorni={giorni} spento={pub === 'aca'} />
-        <Numero titolo="Progetti proposti (coaching)" valore={k.coaching?.ora} nuovi={k.coaching?.nuovi} prima={k.coaching?.nuovi_prima} colore={C.rame} serie={k.coaching?.serie} link={`${B}/idee`} giorni={giorni} spento={pub === 'aca'}
-          nota={k.coaching?.da_leggere ? `${k.coaching.da_leggere} da leggere` : undefined} />
-        <Numero titolo="Iscritti all'Academy" valore={k.academy?.ora} nuovi={k.academy?.nuovi} prima={k.academy?.nuovi_prima} colore={C.ok} serie={k.academy?.serie} link={`${B}/academy`} giorni={giorni} spento={pub === 'imp'}
-          nota={k.academy && !k.academy.ora ? `${fmt(k.academy.contatti)} contatti interessati` : undefined} />
+        <Numero titolo="Iscritti alla newsletter" valore={k.newsletter?.ora} nuovi={k.newsletter?.nuovi} prima={k.newsletter?.nuovi_prima} colore={C.sky} serie={k.newsletter?.serie} link={`${B}/newsletter`} giorni={giorni} spento={pub === 'secondo'} />
+        <Numero titolo="Progetti proposti" valore={k.richieste?.ora} nuovi={k.richieste?.nuovi} prima={k.richieste?.nuovi_prima} colore={C.rame} serie={k.richieste?.serie} link={`${B}/marketing`} giorni={giorni} spento={pub === 'secondo'}
+          nota={k.richieste?.da_leggere ? `${k.richieste.da_leggere} da leggere` : undefined} />
+        {conSecondo && <Numero titolo="Iscritti al pubblico Academy" valore={k.pubblico_2?.ora} nuovi={k.pubblico_2?.nuovi} prima={k.pubblico_2?.nuovi_prima} colore={C.ok} serie={k.pubblico_2?.serie} link={`${B}/marketing/secondo/contatti`} giorni={giorni} spento={pub === 'principale'}
+          nota={k.pubblico_2 && !k.pubblico_2.ora ? `${fmt(k.pubblico_2.contatti)} contatti interessati` : undefined} />}
         <Numero titolo="Visite al sito" valore={k.visite?.ora} nuovi={k.visite?.ora} prima={k.visite?.prima} colore={C.warn} serie={k.visite?.serie} link={`${B}/marketing/statistiche`} giorni={giorni}
           nota={k.visite ? `${k.visite.prima ? `${k.visite.ora >= k.visite.prima ? '▲' : '▼'} ${Math.abs(Math.round(((k.visite.ora - k.visite.prima) / k.visite.prima) * 100))}% rispetto ai ${giorni} giorni prima` : `negli ultimi ${giorni} giorni`}` : undefined} />
       </div>
@@ -269,7 +271,7 @@ export default function AdminPanoramica() {
           ))}
         </section>
         <section className="card p-5 lg:col-span-4">
-          <div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-gray-900">Incassi</h2><Link to={`${B}/contabilita`} className="text-xs font-medium text-bordeaux-700 hover:underline">Incassi e pagamenti</Link></div>
+          <div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-gray-900">Incassi</h2><Link to={`${B}/marketing/chi-paga`} className="text-xs font-medium text-bordeaux-700 hover:underline">Chi paga</Link></div>
           <p className="mt-2 text-3xl font-bold tabular-nums">{Number(p.incassi?.mese || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })}</p>
           <p className="text-xs text-gray-500">questo mese · {p.incassi?.pagamenti || 0} pagamenti</p>
           <div className="mt-3 flex h-24 items-end gap-1.5">

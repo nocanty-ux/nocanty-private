@@ -5,25 +5,31 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, SearchInput } from '@/components/shared'
 import { formatDate } from '@/lib/utils'
 
-const LINGUA = { it: '🇮🇹', en: '🇬🇧', fr: '🇫🇷', ru: '🇷🇺' }
+import { etichettaBreve } from '@/lib/lingue'
+const LINGUA = new Proxy({}, { get: (_, l) => etichettaBreve(l) })
 const GUIDE = {}
 
-// Iscritte alla newsletter (con account + solo email) e contatti arrivati dalle guide gratuite
+// Iscritti alla newsletter e contatti arrivati dalle guide gratuite (tabella mkt_contatti del modulo)
+// Supabase restituisce al massimo 1000 righe per richiesta: si leggono a pagine, altrimenti oltre i 1000 iscritti i numeri sarebbero sbagliati
+async function tutteLeRighe(tabella, colonne, ordine) {
+  const out = []
+  for (let da = 0; ; da += 1000) {
+    const { data, error } = await supabase.from(tabella).select(colonne).order(ordine).range(da, da + 999)
+    if (error) throw error
+    out.push(...(data || []))
+    if (!data || data.length < 1000) return out
+  }
+}
 async function fetchTutto() {
-  const [{ data: profili }, { data: contatti }, { data: richieste }] = await Promise.all([
-    supabase.from('profiles').select('id, nome, cognome, email, role, lingua, newsletter, newsletter_consenso_il, created_at').eq('newsletter', true).in('role', ['cliente', 'utente', 'professionista']),
-    supabase.from('contatti_email').select('id, nome, email, lingua, newsletter, newsletter_consenso_il, fonte, created_at'),
-    supabase.from('richieste_guide').select('contatto_id, guida'),
+  const [contatti, richieste] = await Promise.all([
+    tutteLeRighe('mkt_contatti', 'id, nome, email, lingua, newsletter, newsletter_consenso_il, fonte, created_at', 'id'),
+    tutteLeRighe('mkt_richieste_guide', 'id, contatto_id, guida', 'id'),
   ])
-  const conAccount = new Set((profili || []).map(p => (p.email || '').toLowerCase()))
   const guideDi = {}
   for (const r of richieste || []) (guideDi[r.contatto_id] ||= new Set()).add(r.guida)
-  return [
-    ...(profili || []).map(p => ({ chiave: 'p' + p.id, nome: [p.nome, p.cognome].filter(Boolean).join(' '), email: p.email, tipo: p.role === 'professionista' ? 'Professionista' : 'Cliente con account',
-      account: true, newsletter: true, lingua: p.lingua, dal: p.newsletter_consenso_il || p.created_at, guide: [] })),
-    ...(contatti || []).filter(c => !conAccount.has(c.email)).map(c => ({ chiave: 'c' + c.id, nome: c.nome || '', email: c.email, tipo: 'Solo email', account: false,
-      newsletter: c.newsletter, lingua: c.lingua, dal: c.newsletter_consenso_il || c.created_at, guide: [...(guideDi[c.id] || [])], fonte: c.fonte })),
-  ].sort((a, b) => new Date(b.dal) - new Date(a.dal))
+  return (contatti || []).map(c => ({ chiave: 'c' + c.id, nome: c.nome || '', email: c.email, tipo: c.fonte ? `Dal sito (${c.fonte})` : 'Dal sito',
+    newsletter: c.newsletter, lingua: c.lingua, dal: c.newsletter_consenso_il || c.created_at, guide: [...(guideDi[c.id] || [])], fonte: c.fonte }))
+    .sort((a, b) => new Date(b.dal) - new Date(a.dal))
 }
 
 function csv(righe) {
@@ -36,34 +42,30 @@ function csv(righe) {
   a.click()
 }
 
-/** Persone → Iscritti alla newsletter: chi riceve la newsletter (con account o solo email) e chi ha chiesto solo una guida. */
+/** Persone → Iscritti alla newsletter: chi riceve la newsletter e chi ha chiesto solo una guida. */
 export default function AdminNewsletter() {
-  const { data = [], isLoading } = useQuery({ queryKey: ['admin-newsletter'], queryFn: fetchTutto })
+  const { data = [], isLoading, error } = useQuery({ queryKey: ['admin-newsletter'], queryFn: fetchTutto })
   const [filtro, setFiltro] = useState('newsletter')
   const [cerca, setCerca] = useState('')
   const iscritte = data.filter(r => r.newsletter)
   const schede = [
     ['newsletter', 'Ricevono la newsletter', iscritte.length],
-    ['account', 'Con account', iscritte.filter(r => r.account).length],
-    ['email', 'Solo email', iscritte.filter(r => !r.account).length],
     ['guide', 'Solo guide (senza newsletter)', data.filter(r => !r.newsletter).length],
   ]
   const righe = useMemo(() => {
     let r = filtro === 'guide' ? data.filter(x => !x.newsletter) : iscritte
-    if (filtro === 'account') r = r.filter(x => x.account)
-    if (filtro === 'email') r = r.filter(x => !x.account)
     const c = cerca.trim().toLowerCase()
     return c ? r.filter(x => `${x.nome} ${x.email}`.toLowerCase().includes(c)) : r
   }, [data, filtro, cerca]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Iscritti alla newsletter" subtitle="Chi riceve la newsletter, con un account o solo con l'email lasciata per una guida gratuita."
+      <PageHeader title="Iscritti alla newsletter" subtitle="Chi riceve la newsletter e chi ha lasciato l'email per una guida gratuita."
         action={<button onClick={() => csv(righe)} className="btn-secondary inline-flex items-center gap-2"><FileDown className="w-4 h-4" />Esporta CSV</button>} />
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card p-4"><p className="text-xs text-gray-500 inline-flex items-center gap-1.5"><Mail className="w-3.5 h-3.5" />Ricevono la newsletter</p><p className="mt-1 text-2xl font-semibold text-gray-900">{iscritte.length}</p></div>
-        <div className="card p-4"><p className="text-xs text-gray-500 inline-flex items-center gap-1.5"><UserCheck className="w-3.5 h-3.5" />Con account</p><p className="mt-1 text-2xl font-semibold text-gray-900">{iscritte.filter(r => r.account).length}</p></div>
-        <div className="card p-4"><p className="text-xs text-gray-500 inline-flex items-center gap-1.5"><AtSign className="w-3.5 h-3.5" />Solo email (dalle guide)</p><p className="mt-1 text-2xl font-semibold text-gray-900">{iscritte.filter(r => !r.account).length}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500 inline-flex items-center gap-1.5"><UserCheck className="w-3.5 h-3.5" />Nuovi negli ultimi 30 giorni</p><p className="mt-1 text-2xl font-semibold text-gray-900">{iscritte.filter(r => new Date(r.dal) > new Date(Date.now() - 30 * 864e5)).length}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500 inline-flex items-center gap-1.5"><AtSign className="w-3.5 h-3.5" />Solo guide (senza newsletter)</p><p className="mt-1 text-2xl font-semibold text-gray-900">{data.filter(r => !r.newsletter).length}</p></div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1">
@@ -78,11 +80,12 @@ export default function AdminNewsletter() {
           <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500"><th className="px-4 py-3 font-medium">Persona</th><th className="px-4 py-3 font-medium">Tipo</th><th className="px-4 py-3 font-medium">Lingua</th><th className="px-4 py-3 font-medium">Dal</th><th className="px-4 py-3 font-medium">Guide richieste</th></tr></thead>
           <tbody>
             {isLoading && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Caricamento…</td></tr>}
-            {!isLoading && righe.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Nessuno, per ora.</td></tr>}
+            {error && <tr><td colSpan={5} className="px-4 py-8 text-center text-red-600">Non riesco a leggere gli iscritti: {error.message}</td></tr>}
+            {!isLoading && !error && righe.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Nessuno, per ora.</td></tr>}
             {righe.map(r => (
               <tr key={r.chiave} className="border-b border-gray-50">
                 <td className="px-4 py-3"><p className="font-medium text-gray-900">{r.nome || '—'}</p><p className="text-gray-500">{r.email}</p></td>
-                <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.account ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{r.tipo}</span></td>
+                <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.newsletter ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>{r.tipo}</span></td>
                 <td className="px-4 py-3">{LINGUA[r.lingua] || r.lingua || '—'}</td>
                 <td className="px-4 py-3 text-gray-600">{r.dal ? formatDate(r.dal) : '—'}</td>
                 <td className="px-4 py-3 text-gray-600">{r.guide.length ? <span className="inline-flex flex-wrap gap-1">{r.guide.map(g => <span key={g} className="inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs"><Download className="w-3 h-3" />{GUIDE[g] || g}</span>)}</span> : '—'}</td>

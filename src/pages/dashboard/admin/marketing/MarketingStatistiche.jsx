@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { perCampo } from '@/lib/fuso'
 import { useQuery } from '@tanstack/react-query'
 import { PageHeader } from '@/components/shared'
 import { FONTI, fetchVisite, fetchIscrizioni } from '@/lib/marketing'
@@ -17,20 +18,21 @@ export default function MarketingStatistiche() {
   const perFonte = somma('fonte')
   const blog = perPagina.filter(([p]) => p.startsWith('/blog/')).reduce((s, [, n]) => s + n, 0)
   const conta = (lista, f) => Object.entries(lista.reduce((acc, x) => { const k = f(x); acc[k] = (acc[k] || 0) + 1; return acc }, {})).sort((a, b) => b[1] - a[1])
-  const clienti = iscrizioni.filter(i => i.tipo === 'cliente').length
+  const clienti = iscrizioni.filter(i => i.tipo === 'principale').length
   const isPerFonte = conta(iscrizioni, i => i.fonte)
   const isPerPagina = conta(iscrizioni.filter(i => i.pagina), i => i.campagna && !i.pagina.includes(i.campagna) ? `${i.pagina} · ${i.campagna}` : i.pagina)
   const visitePerFonte = Object.fromEntries(perFonte)
-  const oggi = new Date().toISOString().slice(0, 10)
+  const giornoDi = x => perCampo(new Date(x).toISOString()).slice(0, 10) // giorno nel fuso del cliente
+  const oggi = giornoDi(Date.now())
   const vg = Object.fromEntries(perGiorno)
-  const giornate = giorniTra(new Date(Date.now() - (giorni - 1) * 864e5).toISOString().slice(0, 10), oggi).map(g => ({
+  const giornate = giorniTra(giornoDi(Date.now() - (giorni - 1) * 864e5), oggi).map(g => ({
     g, visite: vg[g] || 0,
-    clienti: iscrizioni.filter(i => i.tipo === 'cliente' && i.created_at.slice(0, 10) === g).length,
-    professionisti: iscrizioni.filter(i => i.tipo !== 'cliente' && i.created_at.slice(0, 10) === g).length,
+    principale: iscrizioni.filter(i => i.tipo === 'principale' && giornoDi(i.created_at) === g).length,
+    secondo: iscrizioni.filter(i => i.tipo !== 'principale' && giornoDi(i.created_at) === g).length,
   }))
   const etG = d => giornoBreve(d.g)
   const etGl = (d, lungo) => giornoBreve(d.g, lungo)
-  const sIsc = [{ k: 'clienti', label: 'Imprenditori', colore: COLORI.bordeaux }, { k: 'professionisti', label: 'Academy', colore: COLORI.viola }]
+  const sIsc = [{ k: 'principale', label: 'Imprenditori', colore: COLORI.bordeaux }, { k: 'secondo', label: 'Academy', colore: COLORI.viola }]
 
   return (
     <div className="space-y-6">

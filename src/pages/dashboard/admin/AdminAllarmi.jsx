@@ -33,7 +33,7 @@ function Anello({ voci }) {
           strokeDasharray={`${Math.max(p.lung - 2, 0)} ${c}`} strokeDashoffset={-p.inizio} />
       ))}
       <g className="rotate-90" style={{ transformOrigin: '70px 70px' }}>
-        <text x="70" y="76" textAnchor="middle" fontSize="26" fontWeight="750" fill="#2a1e17">{ok}/{voci.length}</text>
+        <text x="70" y="76" textAnchor="middle" fontSize="26" fontWeight="750" fill="#111827">{ok}/{voci.length}</text>
       </g>
     </svg>
   )
@@ -41,10 +41,10 @@ function Anello({ voci }) {
 
 export default function AdminAllarmi() {
   const navigate = useNavigate()
-  const { data: voci = [], dataUpdatedAt, refetch, isFetching } = useQuery({
+  const { data: voci = [], dataUpdatedAt, refetch, isFetching, isLoading } = useQuery({
     queryKey: ['allarmi'],
     queryFn: async () => {
-      const [a, b] = await Promise.all([supabase.rpc('stato_ingranaggi'), supabase.rpc('stato_siti')])
+      const [a, b] = await Promise.all([supabase.rpc('mkt_stato_ingranaggi'), supabase.rpc('mkt_stato_siti')])
       if (a.error) throw a.error
       return [...(a.data || []), ...(b.data || [])]
     },
@@ -52,7 +52,9 @@ export default function AdminAllarmi() {
   })
   const conta = s => voci.filter(v => v.stato === s).length
   const gruppi = [...new Set([...Object.keys(GRUPPI), ...voci.map(v => v.gruppo)])].filter(g => voci.some(v => v.gruppo === g))
-  const frase = !voci.length ? 'Controllo in corso…'
+  // Le funzioni dei controlli rispondono solo a un amministratore: per gli altri la lista arriva vuota
+  const frase = isLoading ? 'Controllo in corso…'
+    : !voci.length ? 'Nessun controllo da mostrare: gli allarmi li vede un amministratore.'
     : conta('rotto') ? `${conta('rotto')} ${conta('rotto') === 1 ? 'ingranaggio è rotto' : 'ingranaggi sono rotti'}: trovi qui sotto cosa fare.`
     : conta('attenzione') ? `Niente di rotto. ${conta('attenzione')} ${conta('attenzione') === 1 ? 'cosa da guardare' : 'cose da guardare'} quando hai tempo.`
     : 'Niente di rotto: tutto funziona.'
@@ -79,15 +81,15 @@ export default function AdminAllarmi() {
 
       {gruppi.map(g => {
         const IconaGruppo = GRUPPI[g] || Cog
-        const delGruppo = voci.filter(v => v.gruppo === g).sort((a, b) => STATI[a.stato].ordine - STATI[b.stato].ordine)
-        const peggiore = delGruppo[0]?.stato || 'ok'
+        const delGruppo = voci.filter(v => v.gruppo === g).sort((a, b) => (STATI[a.stato] || STATI.attenzione).ordine - (STATI[b.stato] || STATI.attenzione).ordine)
+        const peggiore = STATI[delGruppo[0]?.stato] ? delGruppo[0].stato : 'attenzione'
         return (
           <section key={g} className="card overflow-hidden">
             <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-3">
               <span className="grid h-8 w-8 place-items-center rounded-lg" style={{ backgroundColor: STATI[peggiore].sfondo, color: STATI[peggiore].colore }}><IconaGruppo className="h-4 w-4" /></span>
               <h2 className="text-sm font-semibold text-gray-900">{g}</h2>
               <div className="ml-auto flex gap-1">
-                {delGruppo.map((v, i) => <span key={i} title={v.nome} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STATI[v.stato].colore }} />)}
+                {delGruppo.map((v, i) => <span key={i} title={v.nome} className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: (STATI[v.stato] || STATI.attenzione).colore }} />)}
               </div>
             </div>
             <div className="divide-y divide-gray-100">

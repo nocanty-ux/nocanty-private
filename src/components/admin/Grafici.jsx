@@ -1,5 +1,5 @@
 // Grafici leggeri (senza librerie): barre affiancate e barre di quota
-export const COLORI = { bordeaux: '#AC4F61', pesca: '#E89066', viola: '#826FDC', verde: '#3F9C78', grigio: '#C9C3C6' }
+export const COLORI = { bordeaux: '#834520', pesca: '#E89066', viola: '#826FDC', verde: '#3F9C78', grigio: '#C9C3C6' }
 
 const tondo = max => { if (max <= 4) return 4; const p = 10 ** Math.floor(Math.log10(max)); return Math.ceil(max / p) * p }
 

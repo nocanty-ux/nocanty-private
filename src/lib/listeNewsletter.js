@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 export function useListeNewsletter() {
   const { data = [] } = useQuery({
     queryKey: ['liste-newsletter'],
-    queryFn: async () => { const { data, error } = await supabase.from('liste_newsletter').select('*').order('ordine'); if (error) throw error; return data || [] },
+    queryFn: async () => { const { data, error } = await supabase.from('mkt_liste_newsletter').select('*').order('ordine'); if (error) throw error; return data || [] },
   })
   return data
 }

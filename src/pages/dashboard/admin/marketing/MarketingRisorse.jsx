@@ -1,6 +1,6 @@
-import { CATALOGO_LINGUE, etichettaLunga } from '@/lib/lingue'
+import { CATALOGO_LINGUE, etichettaLunga, lp } from '@/lib/lingue'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Plus, Pencil, Trash2, X, Save, Headphones, Quote, Mail, Eye, EyeOff, ImagePlus, ExternalLink, BookOpen } from 'lucide-react'
@@ -9,22 +9,21 @@ import { PageHeader } from '@/components/shared'
 
 const TIPI = { testimonianza: ['Testimonianze', Quote], lettera: ['Lettere', Mail], audiolibro: ['Audiolibri', Headphones] }
 const LINGUE = { ...Object.fromEntries(Object.keys(CATALOGO_LINGUE).map(l => [l, etichettaLunga(l)])), tutte: '🌍 Tutte le lingue' }
-const vuota = tipo => ({ tipo, lingua: 'it', titolo: '', autore: '', testo: '', copertina_url: '', link: '', durata: '', consenso: false, pubblicato: false, ordine: 0 })
+const vuota = tipo => ({ tipo, lingua: lp(), titolo: '', autore: '', testo: '', copertina_url: '', link: '', durata: '', consenso: false, pubblicato: false, ordine: 0 })
 const AIUTO = {
-  testimonianza: { autore: 'Chi la racconta (es. «Anna, 38 anni, Milano» o «Testimonianza anonima»)', testo: 'La storia, con le sue parole' },
-  lettera: { autore: 'Firma (es. «Antonio»)', testo: 'Il testo della lettera' },
+  testimonianza: { autore: 'Chi la racconta (es. «Nome, età, città» o «Testimonianza anonima»)', testo: 'La storia, con le sue parole' },
+  lettera: { autore: 'Firma (es. «Antonio Nocera»)', testo: 'Il testo della lettera' },
   audiolibro: { autore: 'Autore o voce', testo: 'Descrizione breve' },
 }
 
-/** Marketing → Risorse: testimonianze, lettere e audiolibri della sezione pubblica «Risorse». I libri restano in Prodotti. */
+/** Marketing → Risorse: testimonianze, lettere e audiolibri della sezione pubblica «Risorse». */
 export default function MarketingRisorse() {
-  const { pathname } = useLocation()
-  const base = pathname.startsWith('/dashboard/manager') ? '/dashboard/manager' : '/dashboard/admin'
+  const base = '/dashboard/admin'
   const qc = useQueryClient()
   const [tipo, setTipo] = useState('testimonianza')
   const [form, setForm] = useState(null)
   const { data: voci = [], isLoading } = useQuery({ queryKey: ['admin-risorse'], queryFn: async () => {
-    const { data, error } = await supabase.from('risorse').select('*').order('tipo').order('ordine').order('created_at', { ascending: false }); if (error) throw error; return data } })
+    const { data, error } = await supabase.from('mkt_risorse').select('*').order('tipo').order('ordine').order('created_at', { ascending: false }); if (error) throw error; return data } })
   const aggiorna = () => { qc.invalidateQueries({ queryKey: ['admin-risorse'] }); qc.invalidateQueries({ queryKey: ['risorse'] }) }
 
   const salva = useMutation({
@@ -34,12 +33,12 @@ export default function MarketingRisorse() {
       let copertina = f.copertina_url || null
       if (f.file) {
         const percorso = `${f.tipo}/${crypto.randomUUID()}-${f.file.name.replace(/[^\w.-]+/g, '_')}`
-        const { error: e } = await supabase.storage.from('risorse').upload(percorso, f.file); if (e) throw e
-        copertina = supabase.storage.from('risorse').getPublicUrl(percorso).data.publicUrl
+        const { error: e } = await supabase.storage.from('mkt_risorse').upload(percorso, f.file); if (e) throw e
+        copertina = supabase.storage.from('mkt_risorse').getPublicUrl(percorso).data.publicUrl
       }
       const riga = { tipo: f.tipo, lingua: f.lingua, titolo: f.titolo.trim(), autore: f.autore?.trim() || null, testo: f.testo?.trim() || null, copertina_url: copertina,
         link: f.link?.trim() || null, durata: f.durata?.trim() || null, consenso: !!f.consenso, pubblicato: !!f.pubblicato, ordine: Number(f.ordine) || 0, updated_at: new Date().toISOString() }
-      const { error } = f.id ? await supabase.from('risorse').update(riga).eq('id', f.id) : await supabase.from('risorse').insert(riga)
+      const { error } = f.id ? await supabase.from('mkt_risorse').update(riga).eq('id', f.id) : await supabase.from('mkt_risorse').insert(riga)
       if (error) throw error
     },
     onSuccess: () => { toast.success('Salvato'); setForm(null); aggiorna() },
@@ -48,13 +47,13 @@ export default function MarketingRisorse() {
   const pubblica = useMutation({
     mutationFn: async v => {
       if (v.tipo === 'testimonianza' && !v.pubblicato && !v.consenso) throw new Error('Prima segna che la persona ha dato il consenso')
-      const { error } = await supabase.from('risorse').update({ pubblicato: !v.pubblicato }).eq('id', v.id); if (error) throw error; return !v.pubblicato
+      const { error } = await supabase.from('mkt_risorse').update({ pubblicato: !v.pubblicato }).eq('id', v.id); if (error) throw error; return !v.pubblicato
     },
     onSuccess: p => { toast.success(p ? 'Pubblicato sul sito' : 'Tolto dal sito'); aggiorna() },
     onError: e => toast.error(e.message),
   })
   const elimina = useMutation({
-    mutationFn: async v => { const { error } = await supabase.from('risorse').delete().eq('id', v.id); if (error) throw error },
+    mutationFn: async v => { const { error } = await supabase.from('mkt_risorse').delete().eq('id', v.id); if (error) throw error },
     onSuccess: () => { toast.success('Eliminato'); aggiorna() },
     onError: e => toast.error(e.message),
   })
@@ -63,7 +62,7 @@ export default function MarketingRisorse() {
   const [Nome] = TIPI[tipo]
   return (
     <div className="space-y-6">
-      <PageHeader title="Risorse" subtitle="Testimonianze, lettere e audiolibri della sezione «Risorse» del sito. Gli articoli sono nel Blog, i libri in Prodotti."
+      <PageHeader title="Risorse" subtitle="Testimonianze, lettere e audiolibri della sezione «Risorse» del sito. Gli articoli sono nel Blog."
         action={<button onClick={() => setForm(vuota(tipo))} className="btn-primary inline-flex items-center gap-2 text-sm"><Plus className="w-4 h-4" />Aggiungi</button>} />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -74,8 +73,7 @@ export default function MarketingRisorse() {
         ))}
         <span className="mx-2 h-5 w-px bg-gray-200" />
         <Link to={`${base}/blog`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900"><BookOpen className="w-4 h-4" />Articoli</Link>
-        <Link to={`${base}/prodotti`} className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900"><BookOpen className="w-4 h-4" />Libri</Link>
-        <a href="/risorse" target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900">Vedi sul sito<ExternalLink className="w-3.5 h-3.5" /></a>
+        <a href="https://www.nocanty.com/risorse" target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900">Vedi sul sito<ExternalLink className="w-3.5 h-3.5" /></a>
       </div>
 
       <div className="card divide-y divide-gray-100 overflow-hidden">
@@ -105,7 +103,7 @@ export default function MarketingRisorse() {
           <form onClick={e => e.stopPropagation()} onSubmit={e => { e.preventDefault(); salva.mutate(form) }} className="w-full max-w-2xl space-y-4 rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between"><h3 className="text-lg font-semibold text-gray-900">{form.id ? 'Modifica' : 'Nuova'} · {TIPI[form.tipo][0].toLowerCase().replace(/e$/, 'a').replace(/i$/, 'o')}</h3><button type="button" onClick={() => setForm(null)} className="text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button></div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-sm sm:col-span-2"><span className="mb-1 block text-gray-600">Titolo</span><input className="input" value={form.titolo} onChange={e => setForm({ ...form, titolo: e.target.value })} placeholder={form.tipo === 'testimonianza' ? 'Es. «Ho ritrovato la forza di ricominciare»' : form.tipo === 'lettera' ? 'Es. «A te che stai pensando di andartene»' : 'Titolo dell\'audiolibro'} /></label>
+              <label className="block text-sm sm:col-span-2"><span className="mb-1 block text-gray-600">Titolo</span><input className="input" value={form.titolo} onChange={e => setForm({ ...form, titolo: e.target.value })} placeholder={form.tipo === 'testimonianza' ? 'Titolo della testimonianza' : form.tipo === 'lettera' ? 'Titolo della lettera' : 'Titolo dell\'audiolibro'} /></label>
               <label className="block text-sm"><span className="mb-1 block text-gray-600">{AIUTO[form.tipo].autore}</span><input className="input" value={form.autore} onChange={e => setForm({ ...form, autore: e.target.value })} /></label>
               <label className="block text-sm"><span className="mb-1 block text-gray-600">Lingua</span><select className="input" value={form.lingua} onChange={e => setForm({ ...form, lingua: e.target.value })}>{Object.entries(LINGUE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
               <label className="block text-sm sm:col-span-2"><span className="mb-1 block text-gray-600">{AIUTO[form.tipo].testo} <span className="text-gray-400">(una riga vuota = nuovo paragrafo)</span></span><textarea className="input min-h-[200px] leading-relaxed" value={form.testo} onChange={e => setForm({ ...form, testo: e.target.value })} /></label>

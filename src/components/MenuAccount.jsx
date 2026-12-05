@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { KeyRound, ShieldCheck, Sun, Moon, Monitor, LogOut, X, Check } from 'lucide-react'
+import { KeyRound, ShieldCheck, Sun, Moon, Monitor, LogOut, X, Check, Send } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 import { useLingua } from '@/i18n'
@@ -14,7 +15,13 @@ export default function MenuAccount() {
   const { profile, user, signOut } = useAuth()
   const navigate = useNavigate()
   const [aperto, setAperto] = useState(false)
-  const [finestra, setFinestra] = useState(null) // 'password' | '2fa'
+  const [finestra, setFinestra] = useState(null) // 'password' | '2fa' | 'telegram'
+  // Avvisi su Telegram (domanda F7): la voce c'è solo se gli avvisi vanno su Telegram
+  const { data: canaleAvvisi } = useQuery({
+    queryKey: ['mkt-avvisi-canale'],
+    queryFn: async () => (await supabase.from('mkt_impostazioni').select('valore').eq('chiave', 'avvisi_canale').maybeSingle()).data?.valore || 'email',
+    staleTime: 5 * 60_000,
+  })
   const [tema, setTema] = useState(leggiTema())
   const rif = useRef(null)
   useEffect(() => {
@@ -41,6 +48,7 @@ export default function MenuAccount() {
           <div className="my-1 border-t border-gray-100" />
           <button onClick={() => { setFinestra('password'); setAperto(false) }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><KeyRound className="h-4 w-4" />{t('acc.password')}</button>
           <button onClick={() => { setFinestra('2fa'); setAperto(false) }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><ShieldCheck className="h-4 w-4" />{t('acc.2fa')}</button>
+          {canaleAvvisi === 'telegram' && <button onClick={() => { setFinestra('telegram'); setAperto(false) }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"><Send className="h-4 w-4" />Avvisi su Telegram</button>}
           <div className="my-1 border-t border-gray-100" />
           <p className="px-3 pt-1 text-xs text-gray-400">{t('acc.tema')}</p>
           <div className="m-2 grid grid-cols-3 gap-1 rounded-lg bg-gray-100 p-1">
@@ -54,6 +62,7 @@ export default function MenuAccount() {
       )}
       {finestra === 'password' && <Password chiudi={() => setFinestra(null)} />}
       {finestra === '2fa' && <DuePassaggi chiudi={() => setFinestra(null)} />}
+      {finestra === 'telegram' && <AvvisiTelegram chiudi={() => setFinestra(null)} />}
     </div>
   )
 }
@@ -146,6 +155,40 @@ function DuePassaggi({ chiudi }) { // eslint-disable-line react/prop-types
         </form>
       )}
       {errore && <p className="mt-3 text-sm text-red-600">{errore}</p>}
+    </Finestra>
+  )
+}
+
+/** Collega il proprio Telegram: si apre il bot con un codice personale, poi «Fatto» */
+function AvvisiTelegram({ chiudi }) { // eslint-disable-line react/prop-types
+  const [link, setLink] = useState(null)
+  const [occupato, setOccupato] = useState(false)
+  const chiama = async fase => {
+    setOccupato(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('mkt-telegram', { body: { azione: 'mio_telegram', fase } })
+      if (error) { let m = error.message; try { m = (await error.context?.json())?.errore || m } catch { /* niente corpo */ } throw new Error(m) }
+      return data
+    } catch (e) { toast.error(e.message); return null } finally { setOccupato(false) }
+  }
+  const inizia = async () => { const d = await chiama('inizia'); if (d?.link) { setLink(d.link); window.open(d.link, '_blank', 'noopener') } }
+  const verifica = async () => {
+    const d = await chiama('verifica')
+    if (d?.collegato) { toast.success('Telegram collegato: gli avvisi arrivano lì'); chiudi() }
+    else if (d) toast.error('Non ancora: apri il bot e premi «Avvia», poi riprova')
+  }
+  const scollega = async () => { if (await chiama('scollega')) { toast.success('Telegram scollegato: gli avvisi tornano per email'); chiudi() } }
+  return (
+    <Finestra titolo="Avvisi su Telegram" chiudi={chiudi}>
+      <p className="text-sm text-gray-600">Gli avvisi del marketing (contenuti da approvare, guasti) ti arrivano su Telegram invece che per email.</p>
+      {!link
+        ? <button disabled={occupato} onClick={inizia} className="btn-primary mt-4 w-full">Collega Telegram</button>
+        : <>
+            <p className="mt-4 text-sm text-gray-600">Si è aperto il bot: premi <b>Avvia</b>, poi torna qui.</p>
+            <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-xs text-bordeaux-700 underline">{link}</a>
+            <button disabled={occupato} onClick={verifica} className="btn-primary mt-4 w-full">Fatto</button>
+          </>}
+      <button disabled={occupato} onClick={scollega} className="btn-secondary mt-2 w-full text-sm">Scollega il mio Telegram</button>
     </Finestra>
   )
 }
