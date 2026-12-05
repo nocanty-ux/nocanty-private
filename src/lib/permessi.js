@@ -14,7 +14,7 @@ export const SEZIONI = [
 /** permessi null = admin completo */
 export function puo(profile, sezione) {
   if (!profile) return false
-  if (profile.role === 'manager') return ['calendario', 'assistenza', 'clienti', 'professionisti', 'vendite'].includes(sezione)
+  if (profile.role === 'manager') return Array.isArray(profile.permessi) ? profile.permessi.includes(sezione) : ['calendario', 'assistenza', 'clienti', 'professionisti', 'vendite'].includes(sezione)
   if (profile.role !== 'admin') return false
   return !profile.permessi || profile.permessi.includes(sezione)
 }

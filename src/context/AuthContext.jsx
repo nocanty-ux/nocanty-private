@@ -17,6 +17,14 @@ export function AuthProvider({ children }) {
         .eq('id', userId)
         .maybeSingle()
       if (error) throw error
+      if (['admin', 'manager'].includes(data?.role)) return data
+      // Collaboratori invitati dal Team di SteadyPost: stanno in mkt_staff, con il loro ruolo e le sezioni scelte
+      const { data: staff } = await supabase
+        .from('mkt_staff')
+        .select('utente_id, email, nome, cognome, ruolo, permessi')
+        .eq('utente_id', userId)
+        .maybeSingle()
+      if (staff) return { ...(data || {}), ...staff, id: userId, role: staff.ruolo, permessi: staff.ruolo === 'admin' ? null : (staff.permessi || []) }
       return data
     } catch (err) {
       console.error('loadProfile error:', err.message)
