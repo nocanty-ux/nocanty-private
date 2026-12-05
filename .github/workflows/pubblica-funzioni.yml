@@ -20,6 +20,6 @@ jobs:
       - name: Pubblica
         run: |
           for f in mkt-bozze mkt-ia mkt-invia-email mkt-pubblica-social mkt-telegram mkt-sito mkt-social-collega mkt-google-dati mkt-crm; do
-            supabase functions deploy "$f" --project-ref "$PROGETTO" --no-verify-jwt --use-api
+            supabase functions deploy "$f" --project-ref "$PROGETTO" --no-verify-jwt --use-api --yes
           done
-          supabase functions deploy mkt-foto-copertina --project-ref "$PROGETTO" --use-api
+          supabase functions deploy mkt-foto-copertina --project-ref "$PROGETTO" --use-api --yes
