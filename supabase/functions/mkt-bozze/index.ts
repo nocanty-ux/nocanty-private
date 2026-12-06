@@ -1079,7 +1079,7 @@ async function istruzioneDi(l: any, passo: string, ctx: any, conv: string | null
     const { data: imm } = await db.from('mkt_immagini_ia').select('id, tipo, rif, url').eq('lavoro_id', l.id).eq('stato', 'fatta')
     const immagini = (imm || []).map((x: any) => ({ immagine_id: x.id, tipo: x.tipo, contenuto: x.rif, url: x.url }))
     const suImmagini = immagini.length ? ` Guarda anche le immagini in immagini (create con l'IA): bocciale per marchio sbagliato, scritte o lettere storte, mani o volti deformati, cose fuori tema o di cattivo gusto, con una riga in "immagini_revisione": [{ "immagine_id": "<id>", "esito": "ok" | "rifare", "motivo": "<solo se rifare>" }].` : ''
-    return { sistema: 'team', web: false, extra: { contenuti, immagini, dna: await dnaAziendale() }, testo: `${testa}PASSO «controllo» (sei il Brand Controller): rileggi UNO PER UNO i contenuti in contenuti prima che arrivino al cliente.${suImmagini} Bocci solo per motivi concreti: tono sbagliato per le linee editoriali, parole vietate, promesse di risultato, prezzi o sconti che non sono nel DNA aziendale, errori di fatto, rischi per la reputazione, testo che non c'entra con il compito. Rispondi {"revisione": [{ "tipo": "<tipo>", "id": "<id>", "esito": "ok" | "rifare", "motivo": "<solo se rifare: una frase>", "lezione": "<solo se rifare: la regola generale da imparare, una frase>" }], "messaggio": "<al team: quanti ok, quanti da rifare e perché>"}. Ogni contenuto di contenuti deve avere la sua riga.` }
+    return { sistema: 'team', web: false, extra: { contenuti, immagini, dna: await dnaAziendale() }, testo: `${testa}PASSO «controllo» (sei il Brand Controller): rileggi UNO PER UNO i contenuti in contenuti prima che arrivino al cliente.${suImmagini} Bocci solo per motivi concreti: tono sbagliato per le linee editoriali, parole vietate, promesse di risultato, prezzi o sconti che non sono nel DNA aziendale, errori di fatto, rischi per la reputazione, testo che non c'entra con il compito. Rispondi {"revisione": [{ "tipo": "<tipo>", "id": "<id>", "esito": "ok" | "rifare", "motivo": "<solo se rifare: una frase>", "lezione": "<solo se rifare: la regola generale da imparare, una frase>" }], "messaggio": "<al team: quanti ok, quanti da rifare e perché>"}. Ogni contenuto di contenuti deve avere la sua riga.${l.tipo === 'richiesta' ? ' Questo contenuto l\'ha chiesto il cliente in chat: il tuo "messaggio" va a lui. Se va bene diglielo in una frase; se lo bocci spiega perché in parole semplici e che lo specialista lo rifà. La decisione finale resta del cliente: se lo approva si pubblica lo stesso.' : ''}` }
   }
   if (passo.startsWith('rifai:')) {
     const { data: b } = await db.from('mkt_bocciati').select('id, tipo, contenuto_id, dove, prima, motivo').eq('lavoro_id', l.id).eq('specialista', spec).is('dopo', null)
@@ -1129,11 +1129,15 @@ async function prossimoPasso(): Promise<any> {
   const { data: fermi } = await db.from('mkt_ia_lavori').select('*').eq('stato', 'in_corso').lt('aggiornato_il', limite)
   for (const f of fermi || []) await fallito(f, 'passo interrotto: il lavoro si è fermato a metà (tempo scaduto)')
   // Le richieste del pannello diventano lavori
-  const { data: coda } = await db.from('mkt_richieste_ia').select('id, tipo, canale, pubblico').eq('stato', 'in_coda').order('created_at').limit(20)
+  const { data: coda } = await db.from('mkt_richieste_ia').select('id, tipo, canale, pubblico, dati').eq('stato', 'in_coda').order('created_at').limit(20)
+  const brandAcceso = (await ruoliIa()).brand !== false
   for (const q of coda || []) {
     const { data: preso } = await db.from('mkt_richieste_ia').update({ stato: 'in_corso' }).eq('id', q.id).eq('stato', 'in_coda').select('id')
     if (!preso?.length) continue
-    await db.from('mkt_ia_lavori').insert({ tipo: 'richiesta', richiesta_id: q.id, richiesta_tipo: q.tipo, canale: q.canale, pubblico: q.pubblico === 'secondo' ? 'secondo' : 'principale', passi: [q.tipo] })
+    // un contenuto chiesto in chat passa anche dal Brand Controller, che risponde in chat (se lo boccia dice perché)
+    const dallaChat = q.tipo === 'su_richiesta' && q.dati?.conversazione_id
+    await db.from('mkt_ia_lavori').insert({ tipo: 'richiesta', richiesta_id: q.id, richiesta_tipo: q.tipo, canale: q.canale, pubblico: q.pubblico === 'secondo' ? 'secondo' : 'principale',
+      passi: dallaChat && brandAcceso ? [q.tipo, 'controllo'] : [q.tipo], ...(dallaChat ? { conversazione_id: q.dati.conversazione_id } : {}) })
   }
   // Prima la chat (c'è qualcuno che aspetta), poi le richieste, poi la riunione della settimana
   for (const tipo of ['chat', 'richiesta', 'settimana']) {
@@ -1219,7 +1223,7 @@ async function chiudiLavoro(l: any, stato: string, esito: string) {
 }
 // A lavoro finito niente resta nascosto: quello che il Brand Controller non ha riletto diventa visibile, quello bocciato e non rifatto con l'avviso
 async function fineLavoro(l: any) {
-  if (l.tipo !== 'settimana') return
+  if (l.tipo !== 'settimana' && !(l.tipo === 'richiesta' && (l.passi || []).includes('controllo'))) return
   const { data: b } = await db.from('mkt_bocciati').select('tipo, contenuto_id').eq('lavoro_id', l.id).is('dopo', null)
   for (const x of b || []) await segnaRevisione(x.tipo, x.contenuto_id, 'bocciato')
   for (const t of Object.values(TABELLA)) await db.from(t).update({ revisione: 'ok' }).eq('lavoro_id', l.id).eq('revisione', 'attesa')
@@ -1309,7 +1313,7 @@ async function esitoPasso(body: any): Promise<Response> {
         nImm++
       }
       if (nImm) await db.rpc('mkt_immagini_sveglia').then(() => null, () => null)
-      await scrive(conv, 'brand', ['team'], body.messaggio)
+      await scrive(conv, 'brand', l.tipo === 'richiesta' ? ['cliente'] : ['team'], body.messaggio)
       // i passi per rifare, prima della chiusura del direttore
       if (n) {
         const { data: spec2 } = await db.from('mkt_bocciati').select('specialista').eq('lavoro_id', l.id).is('dopo', null)
@@ -1370,8 +1374,10 @@ async function esitoPasso(body: any): Promise<Response> {
     // Passi che producono contenuti (specialisti e richieste): li salva salva(), come sempre «da approvare»
     const campi = ['articoli', 'post', 'newsletter', 'newsletter_pro', 'post_gruppi', 'gruppi_proposti', 'annunci', 'campagne_pubblicita', 'frasi']
     const corpo: any = Object.fromEntries(campi.filter(k => body[k] !== undefined).map(k => [k, body[k]]))
-    if (l.tipo === 'richiesta') corpo.richiesta_id = l.richiesta_id
-    else {
+    if (l.tipo === 'richiesta') {
+      corpo.richiesta_id = l.richiesta_id
+      if ((l.passi || []).includes('controllo')) { corpo.lavoro_contenuti = l.id; corpo.revisione_iniziale = 'attesa' }
+    } else {
       corpo.giro_ia = { piano_id: l.piano_id, piano_pro_id: l.piano_pro_id }
       corpo.lavoro_contenuti = l.id
       corpo.manuale = l.manuale
@@ -1387,7 +1393,7 @@ async function esitoPasso(body: any): Promise<Response> {
       const { data: rq } = await db.from('mkt_richieste_ia').select('tipo, dati').eq('id', l.richiesta_id).maybeSingle()
       if (rq?.dati?.conversazione_id) {
         await scrive(rq.dati.conversazione_id, spec, ['direttore'], body.messaggio)
-        await scrive(rq.dati.conversazione_id, 'direttore', ['cliente'], 'Fatto: è pronto in Da approvare.')
+        await scrive(rq.dati.conversazione_id, 'direttore', ['cliente'], (l.passi || []).includes('controllo') ? 'Fatto: lo passo al Brand Controller per la rilettura, poi arriva in Da approvare.' : 'Fatto: è pronto in Da approvare.')
       }
       await db.from('mkt_richieste_ia').update({ stato: 'fatta', fatta_il: ora() }).eq('id', l.richiesta_id).in('stato', ['in_coda', 'in_corso'])
     }

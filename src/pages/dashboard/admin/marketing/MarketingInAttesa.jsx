@@ -28,7 +28,7 @@ const ImmagineIA = ({ s }) => s === 'da_fare' || s === 'in_corso'
 // Segnale della revisione del Brand Controller (2.0.0)
 const Revisione = ({ r }) => r === 'rifatto'
   ? <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-indigo-700">rifatto dopo la revisione</span>
-  : r === 'bocciato' ? <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-red-700">bocciato dal Brand Controller e non rifatto</span>
+  : r === 'bocciato' ? <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-red-700" title="Il motivo è in Direttore IA → Chat. Se lo approvi, si pubblica lo stesso.">bocciato dal Brand Controller: se lo approvi si pubblica lo stesso</span>
   : r === 'ok' ? <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-emerald-700">riletto</span> : null
 
 /** Marketing — tutto ciò che aspetta: i contenuti da approvare. */
