@@ -1,8 +1,10 @@
 // Nocanty — porta pubblica del modulo per il sito (qualsiasi sito: basta il file collegamento-sito/mkt-sito.js)
 //   POST { azione: 'iscrivi', email, nome?, lingua?, newsletter, consenso, liste?, guida?, origine? } → iscrizione alla newsletter o richiesta di una guida
 //   POST { azione: 'secondo', email, nome?, cognome?, categoria?, citta?, lingua?, consenso, origine? } → richiesta di informazioni del secondo pubblico (aggiunta)
-//   POST { azione: 'conferma', token }              → conferma l'iscrizione alla newsletter o la richiesta del secondo pubblico (doppio consenso, link nell’email)
-//   POST { azione: 'disiscrivi', token }            → cancella dalla newsletter (link nelle email)
+//   POST { azione: 'conferma', token }              → conferma l'iscrizione alla newsletter o la richiesta del secondo pubblico (doppio consenso, link nell'email)
+//   POST { azione: 'disiscrivi', token }            → cancella dalla newsletter (pulsante della pagina /newsletter/disiscriviti)
+//   POST ?azione=disiscrivi&t=TOKEN                 → disiscrizione a un clic del programma di posta (intestazione List-Unsubscribe):
+//                                                     solo POST; un GET (antivirus che aprono i link) non fa niente
 //   POST { azione: 'preferenze', token }            → liste scelte e liste disponibili
 //   POST { azione: 'salva_preferenze', token, liste } → salva le liste scelte (nessuna = cancellato)
 //   POST { azione: 'articoli', lingua?, pubblico?, limite? } / { azione: 'articolo', slug, lingua? } → blog pubblicato
@@ -29,6 +31,13 @@ Deno.serve(async req => {
   const risposta = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: h })
   if (req.method === 'OPTIONS') return new Response('ok', { headers: h })
   if (req.method !== 'POST') return risposta({ errore: 'Metodo non ammesso' }, 405)
+  // 2.0.6 (C2): disiscrizione a un clic (RFC 8058). Gmail e gli altri mandano un POST con corpo «List-Unsubscribe=One-Click»;
+  // il token sta nell'indirizzo. Due disiscrizioni non scrivono due righe nel registro dei consensi.
+  const qs = new URL(req.url).searchParams
+  if (qs.get('azione') === 'disiscrivi') {
+    const { data } = await db.rpc('mkt_newsletter_disiscrivi', { p_token: String(qs.get('t') || '') })
+    return risposta({ ok: !!data }, data ? 200 : 400)
+  }
   const b = await req.json().catch(() => ({}))
   try {
     switch (b.azione) {
@@ -44,11 +53,13 @@ Deno.serve(async req => {
         })
         if (error) return risposta({ errore: error.message }, 400)
         if (origine.campagna) await db.from('mkt_contatti').update({ campagna: String(origine.campagna).slice(0, 100) }).eq('id', data.id).is('campagna', null)
-        // la guida e l’email di conferma dell'iscrizione (doppio consenso) partono subito
+        // 2.0.6 (C3): il testo del consenso mostrato; entra nel registro dei consensi quando la persona conferma
+        if (b.newsletter && b.versione_consenso) await db.from('mkt_contatti').update({ consenso_versione: String(b.versione_consenso).slice(0, 300) }).eq('id', data.id).eq('newsletter', false)
+        // la guida e l'email di conferma dell'iscrizione (doppio consenso) partono subito
         if (b.guida || data?.da_confermare) await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/mkt-invia-email`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: 'guide' }) }).catch(() => null)
         return risposta({ ok: true, nuovo: data?.nuovo ?? false, da_confermare: !!data?.da_confermare })
       }
-      // Secondo pubblico (aggiunta): entra nella serie solo dopo il clic nell’email di conferma, che parte subito
+      // Secondo pubblico (aggiunta): entra nella serie solo dopo il clic nell'email di conferma, che parte subito
       case 'secondo': {
         if (b.sito_web) return risposta({ ok: true })
         const email = String(b.email || '').trim().toLowerCase()
@@ -62,7 +73,7 @@ Deno.serve(async req => {
         await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/mkt-invia-email`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: 'conferme' }) }).catch(() => null)
         return risposta({ ok: true, da_confermare: true })
       }
-      // Doppio consenso: il clic sul link dell’email di conferma (pagina /newsletter/conferma?t=TOKEN del sito).
+      // Doppio consenso: il clic sul link dell'email di conferma (pagina /newsletter/conferma?t=TOKEN del sito).
       // Lo stesso link vale per la newsletter e per il secondo pubblico (se l'aggiunta non c'è, la seconda prova non trova niente)
       case 'conferma': {
         const token = String(b.token || '')

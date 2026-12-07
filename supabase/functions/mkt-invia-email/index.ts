@@ -4,7 +4,7 @@
 //   POST { azione: 'prova_automatica', evento, lingua, testi? } → prova di un'email automatica all'admin
 //   POST { azione: 'guide' } (dal sito, anche senza account) → manda subito le guide gratuite richieste
 //   POST { azione: 'riepilogo_seo' } (cron del lunedì, x-chiave-cron) → riepilogo Google della settimana allo staff Marketing
-//   POST ?webhook=<CHIAVE_WEBHOOK_EMAIL>  (da Resend) → aperture, clic e rimbalzi per le statistiche
+//   POST ?webhook=<CHIAVE_WEBHOOK_EMAIL>  (da Resend) → aperture, clic, rimbalzi e spam (rimbalzo permanente e spam bloccano l'indirizzo)
 //          (segreto proprio, così la chiave dei lavori programmati non finisce nella configurazione di Resend;
 //           le installazioni precedenti senza CHIAVE_WEBHOOK_EMAIL continuano con CHIAVE_CRON)
 // Segreti: RESEND_API_KEY, CHIAVE_CRON (lo stesso della funzione social)
@@ -91,7 +91,7 @@ const tr = (o: Record<string, string> | undefined, l: string) => (o && (o[l] || 
 const riempi = (testo: string, dati: Record<string, string>) => Object.entries(dati).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v ?? '')), testo)
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-// Testo semplice (righe vuote = paragrafi) → HTML dell’email
+// Testo semplice (righe vuote = paragrafi) → HTML dell'email
 const paragrafi = (t: string) => t.split(/\n{2,}/).map(x => `<p style="margin:0 0 14px">${esc(x).replace(/\n/g, '<br>')}</p>`).join('')
 
 // Modelli delle email automatiche (Marketing → Email automatiche)
@@ -140,6 +140,26 @@ async function inviaLotto(email: any[]) {
   return ids
 }
 
+// 2.0.6 (C1 + C5): il marketing parte solo verso indirizzi non bloccati (rimbalzo permanente, spam), non esclusi e non dello staff.
+// Le email che una persona ha appena chiesto (guida, conferma dell'iscrizione) e quelle allo staff non passano da qui.
+async function soloAmmessi<T extends { email?: string | null }>(lista: T[]): Promise<T[]> {
+  if (!lista.length) return lista
+  const ok = new Set<string>()
+  for (let i = 0; i < lista.length; i += 1000) {
+    const { data, error } = await db.rpc('mkt_email_ammesse', { p_email: lista.slice(i, i + 1000).map(x => String(x.email || '')) })
+    if (error) throw new Error(`Controllo degli indirizzi bloccati: ${error.message}`)
+    for (const e of (data as string[]) || []) ok.add(e)
+  }
+  return lista.filter(x => ok.has(String(x.email || '').trim().toLowerCase()))
+}
+// 2.0.6 (C2): disiscrizione a un clic vera. Il programma di posta (Gmail, Apple Mail, Outlook) manda un POST a questo indirizzo
+// e la funzione mkt-sito disiscrive subito; un'apertura con GET (antivirus che seguono i link) non fa niente.
+const FUNZIONE_SITO = `${Deno.env.get('SUPABASE_URL')}/functions/v1/mkt-sito`
+const disiscrizione = (token: string) => ({
+  'List-Unsubscribe': `<${FUNZIONE_SITO}?azione=disiscrivi&t=${encodeURIComponent(token)}>`,
+  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+})
+
 function emailCampagna(c: any, p: { id?: string | null; email: string; lingua: string; newsletter_token: string }, mitt: any) {
   const l = c.contenuto?.[p.lingua] ? p.lingua : LP
   const link = `${SITE}/newsletter/disiscriviti?t=${p.newsletter_token}`
@@ -148,7 +168,7 @@ function emailCampagna(c: any, p: { id?: string | null; email: string; lingua: s
   return {
     from: mitt.newsletter, to: [p.email], reply_to: mitt.risposte, subject: tr(c.oggetto, l),
     html: cornice(preheader + tr(c.contenuto, l), `${(p as any).pro ? tr(T.piede_pro, l) : tr(T.piede_newsletter, l)} <a href="${(p as any).pro ? link : scegli}" style="color:#8a7d74">${(p as any).pro ? tr(T.disiscriviti, l) : tr(T.preferenze, l)}</a>`),
-    headers: { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    headers: disiscrizione(p.newsletter_token),
   }
 }
 
@@ -170,6 +190,7 @@ async function inviaCampagne(mitt: any) {
       }
       // Newsletter di una lista: solo a chi l'ha scelta (liste vuote = iscritto a tutte, chi c'era prima delle liste)
       if (c.lista) lista = lista.filter(p => !Array.isArray(p.liste) || !p.liste.length || p.liste.includes(c.lista))
+      lista = await soloAmmessi(lista)
       const ids = await inviaLotto(lista.map(p => emailCampagna(c, p, mitt)))
       if (lista.length) await db.from('mkt_invii_email').insert(lista.map((p, i) => ({ campagna_id: c.id, profile_id: p.id, email: p.email, tipo: 'newsletter', resend_id: ids[i] })))
       await db.from('mkt_campagne_email').update({ stato: 'inviata', inviata_il: new Date().toISOString(), n_destinatari: lista.length, n_inviate: ids.filter(Boolean).length, errore: null }).eq('id', c.id)
@@ -281,7 +302,7 @@ async function inviaGuide(mitt: any) {
   }
   return email.length
 }
-// Doppio consenso: a chi si è iscritto dal sito parte subito l’email con il link di conferma (una volta, entro 30 giorni).
+// Doppio consenso: a chi si è iscritto dal sito parte subito l'email con il link di conferma (una volta, entro 30 giorni).
 // Parte sempre, anche se nel pannello il modello risulta spento: senza conferma nessuno entra in newsletter.
 async function inviaConferme(mitt: any) {
   let { data: chi } = await db.from('mkt_contatti').select('id, email, nome, lingua, newsletter, newsletter_token')
@@ -306,7 +327,7 @@ async function inviaConferme(mitt: any) {
 }
 
 // 3 giorni dopo la prima guida: invito a iscriversi, una volta sola, solo a chi non ha ancora un account
-// Doppio consenso del secondo pubblico (aggiunta): come per la newsletter, l’email con il link di conferma parte subito e sempre.
+// Doppio consenso del secondo pubblico (aggiunta): come per la newsletter, l'email con il link di conferma parte subito e sempre.
 async function inviaConfermeSecondo(mitt: any) {
   let { data: chi, error } = await db.from('mkt_contatti_secondo').select('id, email, nome, lingua, token')
     .eq('stato', 'da_confermare').is('conferma_inviata_il', null)
@@ -334,7 +355,7 @@ async function inviaInviti(mitt: any) {
   if (!chi?.length) return
   // come per le guide: si mandano solo gli inviti presi da questa chiamata (due giri insieme non mandano doppioni)
   const { data: presi } = await db.from('mkt_contatti').update({ invito_inviato_il: new Date().toISOString() }).in('id', chi.map(x => x.id)).is('invito_inviato_il', null).select('id')
-  const mie = new Set((presi || []).map(x => x.id)); chi = chi.filter(x => mie.has(x.id))
+  const mie = new Set((presi || []).map(x => x.id)); chi = await soloAmmessi(chi.filter(x => mie.has(x.id)))
   if (!chi.length) return
   const { data: conAccount } = await db.from('mkt_persone').select('email').in('email', chi.map(x => x.email))
   const gia = new Set((conAccount || []).map(x => (x.email || '').toLowerCase()))
@@ -369,7 +390,7 @@ async function inviaRiepilogoArticoli(mitt: any) {
   for (const a of nuovi) (gruppi[a.gruppo_id || a.id] ||= []).push(a)
   const { data: altre } = await db.from('mkt_articoli_blog').select('id, gruppo_id, titolo, slug, lingua, estratto').eq('stato', 'pubblicato').in('gruppo_id', Object.keys(gruppi))
   for (const a of altre || []) if (!gruppi[a.gruppo_id].some(x => x.id === a.id)) gruppi[a.gruppo_id].push(a)
-  const lista = await tutteLeRighe(() => db.from('mkt_contatti').select('id, email, nome, lingua, newsletter_token').eq('newsletter', true))
+  const lista = await soloAmmessi(await tutteLeRighe(() => db.from('mkt_contatti').select('id, email, nome, lingua, newsletter_token').eq('newsletter', true)))
   const email = lista.map((p: any) => {
     const l = lin(p.lingua)
     const t = testoModello(m, l)
@@ -384,14 +405,14 @@ async function inviaRiepilogoArticoli(mitt: any) {
     const via = `${SITE}/newsletter/disiscriviti?t=${p.newsletter_token}`
     return { from: mitt.newsletter, to: [p.email], reply_to: mitt.risposte, subject: riempi(t.oggetto || 'Nocanty', d).trim(),
       html: cornice(paragrafi(testo) + elenco + (t.pulsante ? pulsante(esc(riempi(t.pulsante, d)), `${SITE}${pre(l)}/blog`) : ''), `${tr(T.piede_newsletter, l)} <a href="${via}" style="color:#8a7d74">${tr(T.disiscriviti, l)}</a>`),
-      headers: { 'List-Unsubscribe': `<${via}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }
+      headers: disiscrizione(p.newsletter_token) }
   })
   if (email.length) await inviaLotto(email)
   return email.length
 }
 
-// Serie di 6 email sui temi del cliente (domanda E2) per chi ha lasciato l’email (una a settimana dal giorno 7), solo con consenso e senza account.
-// I giorni si contano dal più recente tra il giorno in cui ha lasciato l’email e quello del consenso: chi lascia l’email per una guida
+// Serie di 6 email sui temi del cliente (domanda E2) per chi ha lasciato l'email (una a settimana dal giorno 7), solo con consenso e senza account.
+// I giorni si contano dal più recente tra il giorno in cui ha lasciato l'email e quello del consenso: chi lascia l'email per una guida
 // e conferma la newsletter due mesi dopo non riceve le 6 email tutte insieme. E in un giro una persona riceve al massimo un'email della serie.
 const SERIE_GIORNI = [7, 14, 21, 28, 35, 42]
 async function inviaSerie(mitt: any) {
@@ -407,7 +428,7 @@ async function inviaSerie(mitt: any) {
     for (const x of chi) fatti.add(x.id)
     // si mandano solo a chi è passato al passo k con questa chiamata (due giri insieme non mandano la stessa email due volte)
     const { data: presi } = await db.from('mkt_contatti').update({ serie_passo: k }).in('id', chi.map(x => x.id)).eq('serie_passo', k - 1).select('id')
-    const mie = new Set((presi || []).map(x => x.id)); chi = chi.filter(x => mie.has(x.id))
+    const mie = new Set((presi || []).map(x => x.id)); chi = await soloAmmessi(chi.filter(x => mie.has(x.id)))
     if (!chi.length) continue
     const m = mod[`serie_${k}`]
     if (!m?.attiva) continue                       // spenta: si passa alla successiva senza mandarla
@@ -416,7 +437,7 @@ async function inviaSerie(mitt: any) {
     const email = chi.filter(x => !gia.has(x.email)).map(x => {
       const l = lin(x.lingua)
       const e = emailContatto(m, x, { nome: x.nome || '' }, `${SITE}${pre(l)}/newsletter`, mitt)
-      return { ...e, from: mitt.newsletter, headers: { 'List-Unsubscribe': `<${SITE}/newsletter/disiscriviti?t=${x.newsletter_token}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }
+      return { ...e, from: mitt.newsletter, headers: disiscrizione(x.newsletter_token) }
     })
     if (email.length) { await inviaLotto(email); n += email.length }
   }
@@ -434,7 +455,7 @@ function emailPro(m: any, x: any, d: Record<string, string>, mitt: any, piede: s
   return { from: mitt.newsletter, to: [x.email], reply_to: mitt.risposte,
     subject: riempi(t.oggetto || 'Nocanty', d).replace(/\{[a-z_]+\}/g, '').replace(/^, /, '').trim().replace(/^./, (c: string) => c.toUpperCase()),
     html: cornice(paragrafi(testo) + (t.pulsante ? pulsante(esc(riempi(t.pulsante, d)), link) : ''), `${piede} <a href="${via}" style="color:#8a7d74">${tr(T.disiscriviti, l)}</a>`),
-    headers: { 'List-Unsubscribe': `<${via}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }
+    headers: disiscrizione(x.token) }
 }
 // (come la serie della newsletter: i giorni si contano dal più recente tra ingresso e consenso, al massimo un'email per giro)
 async function inviaSeriePro(mitt: any) {
@@ -450,7 +471,7 @@ async function inviaSeriePro(mitt: any) {
     if (!chi.length) continue
     for (const x of chi) fatti.add(x.id)
     const { data: presi } = await db.from('mkt_contatti_secondo').update({ serie_passo: k, stato: 'in_serie', ultimo_invio_il: new Date().toISOString() }).in('id', chi.map(x => x.id)).eq('serie_passo', k - 1).select('id')
-    const mie = new Set((presi || []).map(x => x.id)); chi = chi.filter(x => mie.has(x.id))
+    const mie = new Set((presi || []).map(x => x.id)); chi = await soloAmmessi(chi.filter(x => mie.has(x.id)))
     if (!chi.length) continue
     const m = mod[`pro_serie_${k}`]
     if (!m?.attiva) continue
@@ -464,7 +485,7 @@ async function inviaInvitiPro(mitt: any) {
   let { data: chi } = await db.from('mkt_contatti_secondo').select('id, email, nome, lingua, token, messaggio, fonte_dettaglio').eq('fonte', 'personale').eq('stato', 'invitato').is('invito_inviato_il', null).limit(50)
   if (!chi?.length) return 0
   const { data: presi } = await db.from('mkt_contatti_secondo').update({ invito_inviato_il: new Date().toISOString(), ultimo_invio_il: new Date().toISOString() }).in('id', chi.map(x => x.id)).is('invito_inviato_il', null).select('id')
-  const mie = new Set((presi || []).map(x => x.id)); chi = chi.filter(x => mie.has(x.id))
+  const mie = new Set((presi || []).map(x => x.id)); chi = await soloAmmessi(chi.filter(x => mie.has(x.id)))
   if (!chi.length) return 0
   const m = (await modelli()).pro_invito_personale
   if (!m?.attiva) return 0
@@ -575,13 +596,29 @@ async function inviaRiepilogo(mitt: any, soloA?: { email: string; nome: string; 
   return 'ok'
 }
 
-// Statistiche da Resend: una sola apertura e un solo clic contano per persona
+// Statistiche da Resend: una sola apertura e un solo clic contano per persona.
+// 2.0.6 (C1): rimbalzo permanente e segnalazione di spam bloccano l'indirizzo (niente più marketing finché non
+// si iscrive di nuovo con il doppio consenso); il rimbalzo temporaneo resta solo sull'invio.
 async function webhook(ev: any) {
-  const id = ev?.data?.email_id
-  if (!id) return
-  const { data: inv } = await db.from('mkt_invii_email').select('id, campagna_id, stato').eq('resend_id', id).maybeSingle()
+  const tipo = ev?.type
+  const d = ev?.data || {}
+  const id = d.email_id
+  const destinatario = String((Array.isArray(d.to) ? d.to[0] : d.to) || '').trim().toLowerCase()
+  const { data: inv } = id ? await db.from('mkt_invii_email').select('id, campagna_id, stato, email').eq('resend_id', id).maybeSingle() : { data: null }
+  const indirizzo = String(inv?.email || destinatario || '').trim().toLowerCase()
+  if (tipo === 'email.bounced') {
+    if (inv) await db.from('mkt_invii_email').update({ stato: 'rimbalzata' }).eq('id', inv.id)
+    // Resend: bounce.type «Permanent» (indirizzo inesistente) o «Transient» (casella piena, server giù)
+    const permanente = !/transient|temporary|soft/i.test(String(d.bounce?.type || d.bounce?.subType || 'Permanent'))
+    if (permanente && indirizzo) await db.rpc('mkt_email_blocca', { p_email: indirizzo, p_motivo: 'rimbalzo', p_dettaglio: String(d.bounce?.message || d.bounce?.subType || '').slice(0, 300) || null })
+    return
+  }
+  if (tipo === 'email.complained') {
+    if (inv) await db.from('mkt_invii_email').update({ stato: 'spam' }).eq('id', inv.id)
+    if (indirizzo) await db.rpc('mkt_email_blocca', { p_email: indirizzo, p_motivo: 'spam', p_dettaglio: 'Segnalata come spam' })
+    return
+  }
   if (!inv) return
-  const tipo = ev.type
   if (tipo === 'email.opened' && inv.stato === 'inviata') {
     await db.from('mkt_invii_email').update({ stato: 'aperta' }).eq('id', inv.id)
     if (inv.campagna_id) await db.rpc('mkt_conta_campagna', { p_id: inv.campagna_id, p_campo: 'aperte' })
@@ -589,8 +626,6 @@ async function webhook(ev: any) {
     if (inv.stato === 'inviata' && inv.campagna_id) await db.rpc('mkt_conta_campagna', { p_id: inv.campagna_id, p_campo: 'aperte' })
     await db.from('mkt_invii_email').update({ stato: 'cliccata' }).eq('id', inv.id)
     if (inv.campagna_id) await db.rpc('mkt_conta_campagna', { p_id: inv.campagna_id, p_campo: 'click' })
-  } else if (tipo === 'email.bounced') {
-    await db.from('mkt_invii_email').update({ stato: 'rimbalzata' }).eq('id', inv.id)
   }
 }
 
@@ -639,7 +674,7 @@ Deno.serve(async req => {
     return risposta({ guide, conferme })
   }
 
-  // Prova: solo admin con permesso Marketing, all’email di chi la chiede
+  // Prova: solo admin con permesso Marketing, all'email di chi la chiede
   const { data: { user } } = await db.auth.getUser((req.headers.get('Authorization') || '').replace('Bearer ', ''))
   if (!user) return risposta({ errore: 'Accesso richiesto' }, 401)
   const { data: io } = await db.from('mkt_staff').select('ruolo, permessi, email, nome').eq('utente_id', user.id).maybeSingle()

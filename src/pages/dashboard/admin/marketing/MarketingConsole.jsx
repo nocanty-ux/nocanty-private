@@ -41,7 +41,7 @@ async function fetchTutto() {
     supabase.from('mkt_canali_social').select('canale, collegato').eq('pubblico', 'principale'),
     supabase.from('mkt_email_automatiche').select('titolo, attiva'),
     supabase.from('mkt_marketing_piani').select('settimana, created_at').order('created_at', { ascending: false }).limit(1),
-    supabase.from('mkt_impostazioni').select('valore').eq('chiave', 'approvazione_automatica').maybeSingle(),
+    supabase.from('mkt_impostazioni').select('chiave, valore').in('chiave', ['approvazione_automatica', 'settore_sensibile']),
   ])
   const voci = []
   const gruppiArt = {}
@@ -64,7 +64,8 @@ async function fetchTutto() {
     voci: voci.filter(v => v.quando && v.stato).sort((a, b) => new Date(a.quando) - new Date(b.quando)),
     ia, canali: canali.data || [], automatiche: auto.data || [], ultimoPiano: piani.data?.[0] || null,
     // Approvazione automatica dei post a basso rischio (Marketing automatico IA): accesa se non è stata spenta
-    approvaDaSola: (appr.data?.valore ?? 'si') === 'si',
+    // 2.0.6: nei settori sensibili niente esce da solo
+    approvaDaSola: (appr.data?.find(r => r.chiave === 'approvazione_automatica')?.valore ?? 'si') === 'si' && appr.data?.find(r => r.chiave === 'settore_sensibile')?.valore !== 'si',
   }
 }
 

@@ -29,7 +29,7 @@ function useIscritti() {
       const [{ data }, { count }] = await Promise.all([
         supabase.rpc('mkt_newsletter_iscritti'),
         // chi ha lasciato l'email senza iscriversi alla newsletter (per esempio solo per una guida)
-        supabase.from('mkt_contatti').select('id', { count: 'exact', head: true }).eq('newsletter', false),
+        supabase.from('mkt_contatti').select('id', { count: 'exact', head: true }).eq('newsletter', false).is('escluso', null),
       ])
       return { ...(data?.[0] || {}), soloEmail: count || 0 }
     },

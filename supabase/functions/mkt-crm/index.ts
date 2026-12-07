@@ -53,7 +53,8 @@ function filtroDopo(q: any, tipo: string, dopo: string | null) {
 }
 const chiaveDi = (x: any) => `${x.creato_il}|${x.tipo}|${x.id}`
 async function contatti(dal: string | null, limite: number, dopo: string | null) {
-  let q = db.from('mkt_contatti').select('*, guide:mkt_richieste_guide(guida, created_at)').order('created_at').order('id').limit(limite)
+  // 2.0.6 (C5): i contatti esclusi (prova, staff, tecnico) non vanno al CRM
+  let q = db.from('mkt_contatti').select('*, guide:mkt_richieste_guide(guida, created_at)').is('escluso', null).order('created_at').order('id').limit(limite)
   if (dal) q = q.gte('created_at', dal)
   q = filtroDopo(q, 'iscritto', dopo)
   const { data: a, error } = await q
@@ -93,6 +94,8 @@ async function svuotaCoda() {
     if (x.tipo === 'prova') { evento = 'prova'; dati = { messaggio: 'Prova del collegamento da SteadyPost' } }
     else if (x.tipo === 'contatto' || x.tipo === 'guida') {
       const { data: c } = await db.from('mkt_contatti').select('*, guide:mkt_richieste_guide(guida, created_at)').eq('id', x.rif).maybeSingle()
+      // 2.0.6 (C5): un contatto escluso esce dalla coda senza andare al CRM
+      if (c?.escluso) { await db.from('mkt_crm_invii').delete().eq('id', x.id); continue }
       evento = x.tipo === 'guida' ? 'contatto.guida' : 'contatto.aggiornato'; dati = c ? contatto(c) : null
     } else if (x.tipo === 'contatto_secondo') {
       const { data: c } = await db.from('mkt_contatti_secondo').select('*').eq('id', x.rif).maybeSingle()

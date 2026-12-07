@@ -10,3 +10,5 @@
 ## Correzioni fatte qui e non ancora nel pacchetto
 - 5/12/2026, mkt_giro(): la chiamata a mkt-pubblica-social non aveva timeout (5 secondi di default) e Allarmi segnava «Rotto» anche quando i post uscivano. Aggiunto `timeout_milliseconds := 120000`. Dalla 2.0.4 è anche nel pacchetto (2.0.4-correzioni.sql).
 - 5/12/2026, mkt-pubblica-social: su Facebook il carosello usciva con la sola prima immagine. Ora carica tutte le immagini (published=false) e pubblica un post con attached_media. Se un aggiornamento riscrive la funzione senza questa correzione, va rimessa.
+- mkt-invia-email: le email usano il colore accento (#834520) al posto di {{COLORE_PRINCIPALE}} (#14100e). A ogni aggiornamento, dopo i segnaposto, rimettere #834520 nella testata, nel pulsante e nei link.
+- 2.0.6: SETTORE_SENSIBILE = no (consulenza d’impresa, non salute/legale/finanza). Si cambia in mkt_impostazioni.settore_sensibile.
