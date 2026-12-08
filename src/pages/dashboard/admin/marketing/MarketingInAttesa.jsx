@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/shared'
 import { CANALI, LINGUE_CONTENUTI, fetchArticoliMkt, fetchPostSocial, formatQuando } from '@/lib/marketing'
 import GalleriaPost from '@/components/admin/GalleriaPost'
 import { lp } from '@/lib/lingue'
-import { useApprovazioneAutomatica } from '@/components/admin/ApprovazioneAutomatica'
+import { useApprovazioneAutomatica, useSettoreSensibile } from '@/components/admin/ApprovazioneAutomatica'
 
 export async function fetchCampagneDaApprovare() {
   const { data, error } = await supabase.from('mkt_campagne_email').select('id, titolo, oggetto, programmata_il, stato, created_at, destinatari, fonte, revisione').eq('stato', 'da_approvare').order('programmata_il', { ascending: true })
@@ -26,8 +26,9 @@ const ImmagineIA = ({ s }) => s === 'da_fare' || s === 'in_corso'
   : s === 'attesa_budget' ? <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-amber-700">immagine IA ferma: budget finito</span> : null
 
 // Segnale della revisione del Brand Controller (2.0.0)
-const Revisione = ({ r }) => r === 'rifatto'
+const Revisione = ({ r, s }) => r === 'rifatto'
   ? <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-indigo-700">rifatto dopo la revisione</span>
+  : r === 'bocciato' && s ? <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-red-700" title="Settore sensibile: un contenuto bocciato non si pubblica nemmeno se lo approvi. Il motivo è in Direttore IA → Chat.">bocciato dal Brand Controller: settore sensibile, va rifatto</span>
   : r === 'bocciato' ? <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-red-700" title="Il motivo è in Direttore IA → Chat. Se lo approvi, si pubblica lo stesso.">bocciato dal Brand Controller: se lo approvi si pubblica lo stesso</span>
   : r === 'ok' ? <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-emerald-700">riletto</span> : null
 
@@ -41,6 +42,10 @@ export default function MarketingInAttesa({ incorporato = false }) {
   const pubblico = usePubblico()
   // L'etichetta «esce anche se non lo approvi» è vera solo con l'approvazione automatica accesa
   const { data: approvaDaSola = false } = useApprovazioneAutomatica()
+  // 2.0.7: nei settori sensibili un contenuto bocciato dal Brand Controller non si approva (lo blocca anche il database)
+  const { data: sensibile = false } = useSettoreSensibile()
+  const bloccato = r => sensibile && r === 'bocciato'
+  const Rifallo = () => <Link to="/dashboard/admin/marketing/ia" title="Settore sensibile: un contenuto bocciato non si pubblica. Chiedi al direttore di rifarlo, oppure scartalo." className="btn-secondary text-xs px-3 py-2 shrink-0 inline-flex items-center gap-1">Chiedi di rifarlo</Link>
   // «Tutti»: i due pubblici insieme nella stessa coda. Quello che il Brand Controller sta ancora rileggendo non si vede.
   const pronto = x => x?.revisione !== 'attesa'
   const delPubblico = x => pubblico === 'tutti' || (x?.pubblico || 'principale') === pubblico
@@ -128,7 +133,7 @@ export default function MarketingInAttesa({ incorporato = false }) {
             <div className="card p-4 flex items-center gap-4">
               <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#fef3c7' }}><Mail className="w-5 h-5" style={{ color: '#b45309' }} /></div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Newsletter · {c.programmata_il ? formatQuando(c.programmata_il) : 'senza data'}{<Revisione r={c.revisione} />}</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Newsletter · {c.programmata_il ? formatQuando(c.programmata_il) : 'senza data'}{<Revisione s={sensibile} r={c.revisione} />}</p>
                 <p className="font-semibold text-gray-900 truncate">{c.oggetto?.[lp()] || c.titolo}</p>
               </div>
               <Link to={`/dashboard/admin/marketing/email/${c.id}`} className="btn-primary text-xs px-3 py-2 shrink-0">Apri e approva</Link>
@@ -143,12 +148,12 @@ export default function MarketingInAttesa({ incorporato = false }) {
                   ? <img src={it.copertina_url} alt="" className="w-14 h-10 rounded-lg object-cover shrink-0" />
                   : <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#8345201a' }}><FileText className="w-5 h-5" style={{ color: '#834520' }} /></div>}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Articolo · esce {formatQuando(it.programmato_il)}{<Revisione r={(g.find(a => a.revisione) || {}).revisione} />}{<ImmagineIA s={(g.find(a => a.immagine_ia) || {}).immagine_ia} />}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Articolo · esce {formatQuando(it.programmato_il)}{<Revisione s={sensibile} r={(g.find(a => a.revisione) || {}).revisione} />}{<ImmagineIA s={(g.find(a => a.immagine_ia) || {}).immagine_ia} />}</p>
                   <p className="font-semibold text-gray-900 truncate">{it.titolo}</p>
                   <p className="text-xs text-gray-500 mt-0.5">{g.map(a => LINGUE_CONTENUTI[a.lingua]).join('  ')}</p>
                 </div>
                 <Link to={`/dashboard/admin/blog/${it.id}`} className="btn-secondary text-xs px-3 py-2 shrink-0">Leggi</Link>
-                <button onClick={() => aggiorna.mutate({ tabella: 'articoli_blog', ids: g.map(a => a.id), stato: 'programmato', quando: it.programmato_il })} className="btn-primary text-xs px-3 py-2 shrink-0 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>
+                {bloccato((g.find(a => a.revisione) || {}).revisione) ? <Rifallo /> : <button onClick={() => aggiorna.mutate({ tabella: 'articoli_blog', ids: g.map(a => a.id), stato: 'programmato', quando: it.programmato_il })} className="btn-primary text-xs px-3 py-2 shrink-0 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>}
               </div>
             )
   }
@@ -159,12 +164,12 @@ export default function MarketingInAttesa({ incorporato = false }) {
               <div className="card p-4 flex items-start gap-4">
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: c.sfondo }}><c.icona className="w-5 h-5" style={{ color: c.colore }} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{c.label} · {formatQuando(p.programmato_il)} · {p.lingue.length} lingue{p.rischio === 'basso' && approvaDaSola && <span title="Se nessuno lo approva, esce da solo all'orario (approvazione automatica dei contenuti a basso rischio)" className="ml-2 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-emerald-700">basso rischio: esce anche se non lo approvi</span>}{<Revisione r={p.revisione} />}{<ImmagineIA s={p.immagine_ia} />}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{c.label} · {formatQuando(p.programmato_il)} · {p.lingue.length} lingue{p.rischio === 'basso' && approvaDaSola && <span title="Se nessuno lo approva, esce da solo all'orario (approvazione automatica dei contenuti a basso rischio)" className="ml-2 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-emerald-700">basso rischio: esce anche se non lo approvi</span>}{<Revisione s={sensibile} r={p.revisione} />}{<ImmagineIA s={p.immagine_ia} />}</p>
                   <p className="text-sm text-gray-800 line-clamp-3 whitespace-pre-line">{p.testo}</p>
                 </div>
                 <GalleriaPost piccola immagini={p.immagini?.length ? p.immagini : [p.immagine_url]} />
                 <div className="flex flex-col gap-1.5 shrink-0">
-                  <button onClick={() => aggiorna.mutate({ tabella: 'post_social', ids: p.ids, stato: 'programmato', quando: p.programmato_il })} className="btn-primary text-xs px-3 py-2 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>
+                  {bloccato(p.revisione) ? <Rifallo /> : <button onClick={() => aggiorna.mutate({ tabella: 'post_social', ids: p.ids, stato: 'programmato', quando: p.programmato_il })} className="btn-primary text-xs px-3 py-2 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>}
                   {['foto', 'carosello'].includes(p.stile) && <button onClick={() => setCambiaFoto(p)} className="btn-secondary text-xs px-3 py-2 inline-flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5" />Cambia foto</button>}
                   <button onClick={() => aggiorna.mutate({ tabella: 'post_social', ids: p.ids, stato: 'scartato' })} className="text-xs text-gray-400 hover:text-red-600 inline-flex items-center justify-center gap-1"><X className="w-3.5 h-3.5" />Scarta</button>
                 </div>
@@ -176,11 +181,11 @@ export default function MarketingInAttesa({ incorporato = false }) {
               <div className="card p-4 flex items-start gap-4">
                 <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: '#ede9fe' }}><Users className="w-5 h-5" style={{ color: '#7c3aed' }} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{PIATTAFORME[x.gruppo?.piattaforma] || 'Gruppo'} · {x.gruppo?.nome} · {LINGUE_GRUPPI[x.gruppo?.lingua] || x.gruppo?.lingua} · dal {formatQuando(x.dal)}{x.rischio === 'basso' && approvaDaSola && <span title="Se nessuno lo approva, esce da solo all'orario (approvazione automatica dei contenuti a basso rischio)" className="ml-2 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-emerald-700">basso rischio: esce anche se non lo approvi</span>}{<Revisione r={x.revisione} />}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{PIATTAFORME[x.gruppo?.piattaforma] || 'Gruppo'} · {x.gruppo?.nome} · {LINGUE_GRUPPI[x.gruppo?.lingua] || x.gruppo?.lingua} · dal {formatQuando(x.dal)}{x.rischio === 'basso' && approvaDaSola && <span title="Se nessuno lo approva, esce da solo all'orario (approvazione automatica dei contenuti a basso rischio)" className="ml-2 rounded-full bg-emerald-50 px-1.5 py-px text-[10px] font-medium normal-case tracking-normal text-emerald-700">basso rischio: esce anche se non lo approvi</span>}{<Revisione s={sensibile} r={x.revisione} />}</p>
                   <p className="text-sm text-gray-800 line-clamp-3 whitespace-pre-line">{x.testo}</p>
                 </div>
                 <div className="flex flex-col gap-1.5 shrink-0">
-                  <button onClick={() => aggiorna.mutate({ tabella: 'post_gruppi', ids: [x.id], stato: 'da_pubblicare', quando: x.dal })} className="btn-primary text-xs px-3 py-2 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>
+                  {bloccato(x.revisione) ? <Rifallo /> : <button onClick={() => aggiorna.mutate({ tabella: 'post_gruppi', ids: [x.id], stato: 'da_pubblicare', quando: x.dal })} className="btn-primary text-xs px-3 py-2 inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Approva</button>}
                   <button onClick={() => aggiorna.mutate({ tabella: 'post_gruppi', ids: [x.id], stato: 'scartato' })} className="text-xs text-gray-400 hover:text-red-600 inline-flex items-center justify-center gap-1"><X className="w-3.5 h-3.5" />Scarta</button>
                 </div>
               </div>
