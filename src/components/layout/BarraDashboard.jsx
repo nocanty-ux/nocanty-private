@@ -2,8 +2,6 @@ import { useEffect } from 'react'
 import { Menu } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import MenuAccount from '@/components/MenuAccount'
-import AiutoPagina from '@/components/AiutoPagina'
-import AvvisiAdmin, { StrisciaUrgenti } from '@/components/AvvisiAdmin'
 import { applicaTema, togliTema } from '@/lib/tema'
 
 /** Barra in alto nelle dashboard: menu (solo telefono), titolo, lingua, notifiche e menu del profilo. */
@@ -26,13 +24,9 @@ export default function BarraDashboard({ titolo, onMenu }) {
         <span className="lg:hidden font-semibold text-sm truncate">{titolo}</span>
       </div>
       <div className="flex items-center gap-1">
-        {staff && <AiutoPagina />}
-        {staff && <AvvisiAdmin />}
         <MenuAccount />
       </div>
     </header>
-    {/* Striscia rossa delle cose urgenti (entro 24 ore e guasti), solo per lo staff */}
-    {staff && <StrisciaUrgenti />}
     </>
   )
 }

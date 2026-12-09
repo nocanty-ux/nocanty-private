@@ -16,7 +16,6 @@ import { UserCog, ShieldOff, Mail, Sparkles, FileText, MonitorDot, Lightbulb, Gr
 import { puo } from '@/lib/permessi'
 import { useAggiunte } from '@/lib/aggiunte'
 import { useLingueAttive } from '@/lib/lingue'
-import InterruttoreSteadyPost, { StatoSteadyPost } from '@/components/admin/InterruttoreSteadyPost'
 import { Target, CalendarDays, CheckCheck } from 'lucide-react'
 
 function NavItem({ to, icon: Icon, label, end = false, anche, n = 0, giallo = 0, spia = false }) {
@@ -43,7 +42,7 @@ function NavItem({ to, icon: Icon, label, end = false, anche, n = 0, giallo = 0,
 }
 
 // Icona di ogni sezione del menu
-const ICONE_SEZIONI = { persone: Users, amministrazione: Wallet, marketing: Megaphone, ia: Bot, prodotti: BookOpen, lavoro: Briefcase }
+const ICONE_SEZIONI = { persone: Users, amministrazione: Wallet, steadypost: Megaphone, ia: Bot, prodotti: BookOpen, lavoro: Briefcase }
 
 export default function AdminLayout({ isManager = false }) {
   const { lingua } = useLingua()
@@ -55,7 +54,6 @@ export default function AdminLayout({ isManager = false }) {
   const base = isManager ? '/dashboard/manager' : '/dashboard/admin'
   const aggiunte = useAggiunte() || []
   useLingueAttive()
-  const impostazioniPer = puo(profile, 'impostazioni') ? 'impostazioni' : puo(profile, 'team') ? 'team' : 'marketing'
 
   // Menu diviso in sezioni apribili: la sezione della pagina aperta resta sempre aperta
   const gruppi = [
@@ -67,18 +65,8 @@ export default function AdminLayout({ isManager = false }) {
     { id: 'amministrazione', titolo: 'Amministrazione', voci: [
       { to: `${base}/contabilita`, icon: Wallet, label: 'Incassi e pagamenti', permesso: 'contabilita' },
     ] },
-    { id: 'marketing', titolo: 'Marketing SteadyPost', logo: '/steadypost-icona.png', interruttore: true, voci: [
-      { to: `${base}/marketing/console`, icon: MonitorDot, label: 'Console', permesso: 'marketing', conta: 'console', anche: ['/panoramica', '/marketing/percorso', '/marketing/flusso'] },
-      { to: `${base}/marketing/obiettivi`, icon: Target, label: 'Obiettivi e risultati', permesso: 'marketing', anche: ['/marketing$', '/marketing/statistiche', '/marketing/orari', '/marketing/google', '/marketing/chi-paga', '/marketing/secondo$', '/marketing/secondo/contatti'] },
-      { to: `${base}/marketing/calendario`, icon: CalendarDays, label: 'Calendario', permesso: 'marketing' },
-      { to: `${base}/marketing/in-attesa`, icon: CheckCheck, label: 'Da approvare', permesso: 'marketing', conta: 'contenuti', anche: ['/marketing/secondo/in-attesa'] },
-      { to: `${base}/marketing/social`, icon: FileText, label: 'Contenuti', permesso: 'marketing', conta: 'gruppi', anche: ['/blog', '/newsletter', '/frasi', '/marketing/email', '/marketing/risorse', '/marketing/recensioni', '/marketing/gruppi', '/marketing/pubblicita', '/marketing/secondo/blog', '/marketing/secondo/social', '/marketing/secondo/newsletter', '/marketing/secondo/benvenuto', '/marketing/secondo/gruppi'] },
-      { to: `${base}/marketing/ia`, icon: Bot, label: 'Direttore IA', permesso: 'marketing', conta: 'direttore' },
-      { to: `${base}/allarmi`, icon: Siren, label: 'Allarmi', conta: 'allarmi', spia: true },
-      { to: impostazioniPer === 'impostazioni' ? `${base}/marketing/impostazioni` : impostazioniPer === 'team' ? `${base}/team` : `${base}/marketing/email-automatiche`,
-        icon: SlidersHorizontal, label: 'Impostazioni', permesso: impostazioniPer, conta: 'impostazioni',
-        anche: ['/marketing/impostazioni', '/marketing/dna', '/marketing/crm', '/marketing/canali', '/marketing/collegamenti', '/marketing/passaparola', '/marketing/formati', '/marketing/intelligenza-artificiale', '/marketing/email-automatiche', '/team', '/marketing/secondo/regole', '/marketing/secondo/formati'] },
-      { to: `${base}/marketing/guida`, icon: BookOpen, label: 'Guida', permesso: 'marketing' },
+    { id: 'steadypost', titolo: 'Marketing SteadyPost', logo: '/steadypost-icona.png', voci: [
+      { to: `${base}/steadypost/console`, icon: MonitorDot, label: 'Console', permesso: 'impostazioni' },
     ] },
     { id: 'ia', titolo: 'IA', voci: [
       { to: `${base}/ia`, icon: Bot, label: 'IA e crediti', permesso: 'impostazioni' },
@@ -98,8 +86,8 @@ export default function AdminLayout({ isManager = false }) {
   const { data: contatori = {} } = useQuery({
     queryKey: ['admin-contatori'],
     queryFn: async () => {
-      const [a, m] = await Promise.all([supabase.rpc('admin_contatori'), supabase.rpc('mkt_contatori')])
-      return { ...(a.data || {}), ...(m.data || {}) }
+      const { data } = await supabase.rpc('admin_contatori')
+      return data || {}
     },
     refetchInterval: 60000,
   })
@@ -152,13 +140,10 @@ export default function AdminLayout({ isManager = false }) {
                   {g.logo
                     ? <img src={g.logo} alt="" className="h-6 w-6 shrink-0 rounded-md bg-white object-contain p-px ring-1 ring-gray-200" />
                     : (() => { const I = ICONE_SEZIONI[g.id] || Users; return <span className={`grid h-6 w-6 place-items-center rounded-md ${contieneAttiva ? 'bg-bordeaux-700 text-white' : 'bg-gray-100 text-gray-600'}`}><I className="h-3.5 w-3.5" /></span> })()}
-                  {g.interruttore
-                    ? <span className="flex flex-col leading-tight"><span className="whitespace-nowrap pt-1 text-[12px]">{g.titolo}</span><span className="mt-1.5 pb-0.5"><StatoSteadyPost guasti={contatori.allarmi || 0} avvisi={contatori.allarmi_gialli || 0} /></span></span>
-                    : g.titolo}
+                  {g.titolo}
                   {!aperto && g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0) > 0 && <span className="rounded-full bg-bordeaux-700 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white normal-case tracking-normal">{g.voci.reduce((t, v) => t + (contatori[v.conta] || 0), 0)}</span>}</span>
-                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${aperto ? '' : '-rotate-90'} ${contieneAttiva ? 'opacity-40' : ''} ${g.interruttore ? 'self-start mt-1' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${aperto ? '' : '-rotate-90'} ${contieneAttiva ? 'opacity-40' : ''}`} />
               </button>
-              {g.interruttore && <div className="absolute right-2 bottom-1.5"><InterruttoreSteadyPost puoCambiare={puo(profile, 'marketing')} /></div>}
               </div>
               {aperto && <div className="mt-1 mb-1 ml-5 space-y-0.5 border-l-2 border-gray-200 pl-2">{g.voci.map(v => <NavItem key={v.to} {...v} n={contatori[v.conta] || 0} giallo={contatori[v.conta + '_gialli'] || 0} />)}</div>}
             </div>

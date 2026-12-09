@@ -1,6 +1,5 @@
 import { createElement as h } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
 
 // Le aggiunte facoltative di Pilota. Ogni aggiunta installata scrive il suo nome in mkt_impostazioni.aggiunte
 // (lo fa il file SQL dell'aggiunta): il pannello mostra le sue pagine solo se è installata.
@@ -12,8 +11,8 @@ export const AGGIUNTE = {
 }
 
 export async function leggiAggiunte() {
-  const { data } = await supabase.from('mkt_impostazioni').select('valore').eq('chiave', 'aggiunte').maybeSingle()
-  return String(data?.valore || '').split(',').map(x => x.trim()).filter(Boolean)
+  // Il marketing è in SteadyPost: nel pannello non ci sono più aggiunte
+  return []
 }
 
 /** Elenco delle aggiunte installate (null mentre si carica). */

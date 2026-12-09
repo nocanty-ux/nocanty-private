@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
 
 // Tutte le lingue che si possono attivare (Impostazioni marketing → Lingue)
 export const CATALOGO_LINGUE = {
@@ -24,8 +23,7 @@ export const etichettaBreve = l => (CATALOGO_LINGUE[l] ? `${CATALOGO_LINGUE[l].b
 export const etichettaLunga = l => (CATALOGO_LINGUE[l] ? `${CATALOGO_LINGUE[l].bandiera} ${CATALOGO_LINGUE[l].nome}` : (l || '').toUpperCase())
 
 export async function leggiLingueAttive() {
-  const { data } = await supabase.from('mkt_impostazioni').select('valore').eq('chiave', 'lingue_attive').maybeSingle()
-  try { const l = JSON.parse(data?.valore || 'null'); if (Array.isArray(l) && l.length) { principale = l[0]; return l } } catch { /* valore non valido */ }
+  // Le lingue del marketing ora stanno in SteadyPost
   return LINGUE_PREDEFINITE
 }
 
