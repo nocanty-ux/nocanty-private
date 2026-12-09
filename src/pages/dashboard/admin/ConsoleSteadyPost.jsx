@@ -70,13 +70,13 @@ export default function ConsoleSteadyPost({ supabase = supabaseCrm, nomeCrm = ''
             <p className="font-semibold text-gray-900">Collegato</p>
             <p className="truncate text-sm text-gray-500">{salvato.url.replace('https://', '')}{quando ? ` · dal ${quando}` : ''}</p>
           </div>
-          <a href={`${APP}/console`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"><ExternalLink className="h-4 w-4" />Apri in una scheda</a>
+          <a href={`${APP}/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"><ExternalLink className="h-4 w-4" />Apri in una scheda</a>
           <button type="button" onClick={() => setModifica(m => !m)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"><Settings2 className="h-4 w-4" />{modifica ? 'Chiudi' : 'Cambia collegamento'}</button>
         </div>
       )}
 
       {salvato && !modifica && (
-        <iframe title="Console SteadyPost" src={`${APP}/console`} className="block h-[calc(100vh-13rem)] min-h-[560px] w-full rounded-xl border border-gray-200 bg-white" />
+        <iframe title="Console SteadyPost" src={`${APP}/`} className="block h-[calc(100vh-13rem)] min-h-[560px] w-full rounded-xl border border-gray-200 bg-white" />
       )}
 
       {modulo && (
